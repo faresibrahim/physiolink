@@ -13,13 +13,15 @@ namespace PhysioLink.Tests;
 // Patient rescheduling (POST /patients/me/appointments/{id}/reschedule) and how the
 // clinic's accept / reject settle it. Runs against the local dev Postgres like the
 // other DB tests (needs TEST_DB_PASSWORD and the AddAppointmentRescheduleLink
-// migration applied). Test rows live in 2099 on seeded therapist C1T1 and are
+// migration applied). Test rows live in 2099 on an active clinic-1 therapist
+// (C1T1 when present), for a throwaway patient the fixture creates, and are all
 // removed afterwards.
 public class RescheduleTests : IAsyncLifetime
 {
     private static readonly Guid Clinic1Id = new("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid TherapistId = new("11111111-1111-1111-1111-100000000001");
-    private const string PatientUsername = "alice.cooper"; // seeded, assigned to C1T1
+    private static readonly Guid SeededTherapistId = new("11111111-1111-1111-1111-100000000001"); // C1T1, preferred
+    private Guid TherapistId; // an active clinic-1 therapist, picked per test
+    private const string TestUsernamePrefix = "reschedule.test."; // fixture patient, created and removed per test
 
     private static readonly DateTime SlotA = new(2099, 3, 1, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime SlotB = new(2099, 3, 2, 9, 0, 0, DateTimeKind.Utc);
@@ -48,16 +50,48 @@ public class RescheduleTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await using var db = CreateContext();
-        var patient = await db.Patients.AsNoTracking().FirstAsync(p => p.Username == PatientUsername);
-        _userId = patient.ApplicationUserId;
-        _patientId = patient.PatientId;
+
+        // Any active clinic-1 therapist will do; prefer the seeded C1T1. The
+        // service copies the therapist's name onto new appointments, so a
+        // deleted or deactivated one would fail for reasons unrelated to
+        // rescheduling.
+        TherapistId = await db.Therapists.AsNoTracking()
+            .OrderBy(t => t.TherapistId == SeededTherapistId ? 0 : 1)
+            .ThenBy(t => t.TherapistId)
+            .Select(t => (Guid?)t.TherapistId)
+            .FirstOrDefaultAsync()
+            ?? throw new InvalidOperationException("RescheduleTests needs at least one active clinic-1 therapist in the local DB.");
+
         await CleanupAsync(db);
+        await RemoveTestPatientsAsync(db); // leftovers from an aborted run
+
+        // The test brings its own patient (assigned to that therapist, where the
+        // slots are seeded) instead of borrowing a seeded one: local databases drift, and a
+        // missing or reassigned demo patient shouldn't read as a reschedule bug.
+        var user = new ApplicationUser("Reschedule", "Test", $"{TestUsernamePrefix}{Guid.NewGuid():N}@example.test",
+            "not-a-real-hash", "Patient", Clinic1Id)
+        {
+            Username = $"{TestUsernamePrefix}{Guid.NewGuid():N}"
+        };
+        var patient = new Patient("Reschedule", "Test", "+970599000000", user.ApplicationUserId,
+            user.Username, user.Email, "Test fixture")
+        {
+            ClinicId = Clinic1Id,
+            TherapistId = TherapistId
+        };
+        db.Users.Add(user);
+        db.Patients.Add(patient);
+        await db.SaveChangesAsync();
+
+        _userId = user.ApplicationUserId;
+        _patientId = patient.PatientId;
     }
 
     public async Task DisposeAsync()
     {
         await using var db = CreateContext();
         await CleanupAsync(db);
+        await RemoveTestPatientsAsync(db);
     }
 
     [Fact]
@@ -249,6 +283,30 @@ public class RescheduleTests : IAsyncLifetime
             .Where(s => s.TherapistId == TherapistId && times.Contains(s.ScheduledAt))
             .ToListAsync();
         db.AppointmentSlots.RemoveRange(slots);
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task RemoveTestPatientsAsync(PhysioLinkDbContext db)
+    {
+        var patients = await db.Patients.IgnoreQueryFilters()
+            .Where(p => p.Username.StartsWith(TestUsernamePrefix))
+            .ToListAsync();
+        var patientIds = patients.Select(p => p.PatientId).ToList();
+
+        // Anything else the services wrote for these patients (any time, any status).
+        var appointments = await db.Appointments.IgnoreQueryFilters()
+            .Where(a => patientIds.Contains(a.PatientId))
+            .ToListAsync();
+        foreach (var a in appointments) a.RescheduleOfAppointmentId = null;
+        await db.SaveChangesAsync();
+        db.Appointments.RemoveRange(appointments);
+        db.Patients.RemoveRange(patients);
+        await db.SaveChangesAsync();
+
+        var users = await db.Users.IgnoreQueryFilters()
+            .Where(u => u.Username != null && u.Username.StartsWith(TestUsernamePrefix))
+            .ToListAsync();
+        db.Users.RemoveRange(users);
         await db.SaveChangesAsync();
     }
 
