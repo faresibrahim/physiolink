@@ -4,65 +4,57 @@
     ViewData["Title"] = "Exercises";
 }
 
-@* =========================================================================
-   PAGE HEADER — shares .page-header with every other listing.
-   Create CTA is intentionally absent — exercises are curated centrally.
-   ========================================================================= *@
-<div class="page-header">
-    <div>
-        <h1 class="page-title">@L["Exercise library"]</h1>
-        <p class="page-sub">@L[Model.TotalCount == 1 ? "{0} exercise available to assign" : "{0} exercises available to assign", Model.TotalCount]</p>
-    </div>
-</div>
-
-@* =========================================================================
-   FILTER BAR — search input + difficulty dropdown
-   ========================================================================= *@
-<section class="library-filters">
-    @{
-        bool allSelected      = string.IsNullOrEmpty(Model.DifficultyFilter);
-        bool easySelected     = Model.DifficultyFilter == "Easy";
-        bool moderateSelected = Model.DifficultyFilter == "Moderate";
-        bool hardSelected     = Model.DifficultyFilter == "Hard";
-    }
-    <form method="get" asp-action="Index" class="filter-form">
-        @* Preserve the active category when the user searches or changes difficulty *@
-        <input type="hidden" name="category" value="@Model.CategoryFilter" />
-
-        <div class="search-field">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text"
-                   name="search"
-                   value="@Model.SearchQuery"
-                   placeholder="@L["Search exercises..."]"
-                   class="search-input"
-                   autocomplete="off" />
-        </div>
-
-        <div class="select-field">
-            <select name="difficulty" class="filter-select" aria-label="@L["Filter by difficulty"]" onchange="this.form.submit()">
-                <option value="" selected="@allSelected">@L["All difficulties"]</option>
-                <option value="Easy" selected="@easySelected">@L["Easy"]</option>
-                <option value="Moderate" selected="@moderateSelected">@L["Moderate"]</option>
-                <option value="Hard" selected="@hardSelected">@L["Hard"]</option>
-            </select>
-        </div>
-    </form>
-</section>
-
-@* =========================================================================
-   CATEGORY CHIPS — one chip per ExerciseCategory enum value.
-   Each is a GET link that re-enters Index with ?category=<Value>,
-   preserving the active search and difficulty filters.
-   ========================================================================= *@
 @{
     var categories = new[] { "Shoulder", "Elbow", "Wrist", "Spine", "Core", "Hip", "Knee", "Ankle" };
     bool allActive = string.IsNullOrEmpty(Model.CategoryFilter);
 }
-<nav class="chip-row" aria-label="@L["Filter by body region"]">
+
+@* Same data-table card as Patients, Therapists and Appointments: title and
+   controls in the card header, body-region chips in the sub-bar, the exercise
+   cards as the body, entry count + pagination in the footer.
+   No create CTA — exercises are curated centrally. *@
+<div class="dt-card">
+
+<div class="dt-header">
+    <div>
+        <h1 class="dt-title">@L["Exercise library"]</h1>
+        <p class="dt-subtitle">@L[Model.TotalCount == 1 ? "{0} exercise available to assign" : "{0} exercises available to assign", Model.TotalCount]</p>
+    </div>
+
+    <div class="dt-tools">
+        <form method="get" asp-action="Index" class="dt-filters" role="search">
+            @* Preserve the active category when the user searches or changes difficulty *@
+            <input type="hidden" name="category" value="@Model.CategoryFilter" />
+
+            <div class="dt-search">
+                <svg class="dt-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text"
+                       name="search"
+                       value="@Model.SearchQuery"
+                       placeholder="@L["Search exercises..."]"
+                       aria-label="@L["Search exercises..."]"
+                       class="dt-input dt-search-input"
+                       autocomplete="off" />
+            </div>
+
+            <select name="difficulty" class="dt-input dt-select" aria-label="@L["Filter by difficulty"]" onchange="this.form.submit()">
+                <option value="" selected="@string.IsNullOrEmpty(Model.DifficultyFilter)">@L["All difficulties"]</option>
+                <option value="Easy" selected="@(Model.DifficultyFilter == "Easy")">@L["Easy"]</option>
+                <option value="Moderate" selected="@(Model.DifficultyFilter == "Moderate")">@L["Moderate"]</option>
+                <option value="Hard" selected="@(Model.DifficultyFilter == "Hard")">@L["Hard"]</option>
+            </select>
+
+            <button type="submit" class="dt-btn dt-btn-outline">@L["Search"]</button>
+        </form>
+    </div>
+</div>
+
+@* Body-region chips — each is a GET link that re-enters Index with
+   ?category=<Value>, preserving the active search and difficulty filters. *@
+<nav class="dt-subbar chip-row" aria-label="@L["Filter by body region"]">
     <a asp-action="Index"
        asp-route-search="@Model.SearchQuery"
        asp-route-difficulty="@Model.DifficultyFilter"
@@ -85,9 +77,10 @@
 @* =========================================================================
    GRID
    ========================================================================= *@
+<div class="exercise-grid dt-cards">
 @if (Model.Exercises.Count == 0)
 {
-    <div class="card empty-state">
+    <div class="empty-state grid-span-all">
         <h2 class="empty-state-title">@L["No exercises match these filters"]</h2>
         <p class="empty-state-subtitle">@L["Try a different search term, region or difficulty."]</p>
         <div class="empty-state-action">
@@ -97,7 +90,6 @@
 }
 else
 {
-    <div class="exercise-grid">
         @foreach (var exercise in Model.Exercises)
         {
             string difficultyClass = exercise.Difficulty switch
@@ -143,21 +135,17 @@ else
                 </div>
             </article>
         }
-    </div>
 }
+</div>
 
-@* =========================================================================
-   PAGINATION — the same data-table footer as Patients and Appointments
-   (entry count + first/prev/numbers/next/last), in its own card under the grid.
-   ========================================================================= *@
-<div class="dt-card exercise-pager">
-    @await Html.PartialAsync("_DataTableFooter", new PhysioLink.AdminPanel.ViewModels.Shared.DataTableFooterViewModel
-    {
-        TotalCount = Model.TotalCount,
-        PageSize = Model.PageSize,
-        ItemCount = Model.Exercises.Count,
-        Pagination = Model.Pagination
-    })
+@await Html.PartialAsync("_DataTableFooter", new PhysioLink.AdminPanel.ViewModels.Shared.DataTableFooterViewModel
+{
+    TotalCount = Model.TotalCount,
+    PageSize = Model.PageSize,
+    ItemCount = Model.Exercises.Count,
+    Pagination = Model.Pagination
+})
+
 </div>
 
 @* Exercise detail modal (video + description) — shared partial *@

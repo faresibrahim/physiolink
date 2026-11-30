@@ -2524,10 +2524,20 @@ textarea.input {
     padding: 0 var(--space-4) var(--space-2);
 }
 
-    .dt-cards .therapist-card {
+    .dt-cards .therapist-card,
+    .dt-cards .exercise-card {
         border-color: var(--dt-border);
         border-radius: var(--dt-radius);
     }
+
+    .dt-cards .exercise-card:hover {
+        border-color: var(--border-hover);
+    }
+
+/* Chip row as a data-table sub-bar (Exercises: body-region filter) */
+.dt-subbar.chip-row {
+    margin-bottom: 0;
+}
 
     .dt-cards .empty-state {
         padding: var(--space-6) var(--space-3);
@@ -2548,10 +2558,6 @@ textarea.input {
 /* =============================================================================
    EXERCISE LIBRARY
    ============================================================================= */
-
-.library-filters {
-    margin-bottom: var(--space-3);
-}
 
 .exercise-card {
     background: var(--surface);
@@ -3988,11 +3994,6 @@ textarea.input {
     }
 
 /* ---- Footer: entry count + pagination ---- */
-/* Pager card under the exercise card grid */
-.exercise-pager {
-    margin-top: var(--space-4);
-}
-
 .dt-footer {
     display: flex;
     flex-wrap: wrap;
