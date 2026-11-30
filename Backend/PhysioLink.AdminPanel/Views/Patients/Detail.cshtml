@@ -42,6 +42,10 @@
                 </div>
 
                 <div class="profile-actions">
+                    <a asp-action="Progress" asp-route-id="@Model.Patient.PatientId" class="btn btn-secondary btn-sm pp-open-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+                        @L["View progress"]
+                    </a>
                     <button type="button" class="btn btn-ghost btn-sm" onclick="openEditPatientModal()">
                         @L["Edit Patient"]
                     </button>

@@ -281,6 +281,10 @@ public class ApiClient
         => ExecuteWithRefreshAsync(
                c => c.DeleteAsync($"api/v1/admin/patients/{id}"));
 
+    public Task<PatientProgressResponse?> GetPatientProgressAsync(Guid patientId, int weekOffset)
+        => ExecuteWithRefreshAsync<PatientProgressResponse>(
+               c => c.GetAsync($"api/v1/admin/patients/{patientId}/progress?weekOffset={weekOffset}"));
+
     // -------------------------------------------------------------------------
     // Patient attachments
     // -------------------------------------------------------------------------
