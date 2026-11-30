@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using PhysioLink.Application.Common;
 using PhysioLink.Application.DTOs;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Application.DTOs.Exercises;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Infrastructure.Data;
@@ -9,10 +12,13 @@ namespace PhysioLink.Infrastructure.Repositories
     public class ExerciseRepository : IExerciseRepository
     {
        private readonly PhysioLinkDbContext _dbContext;
+       private readonly TimeProvider _timeProvider;
 
-       public ExerciseRepository(PhysioLinkDbContext dbContext)
+       // TimeProvider is optional so DI needs no extra registration; tests pass a fixed one.
+       public ExerciseRepository(PhysioLinkDbContext dbContext, TimeProvider? timeProvider = null)
         {
             _dbContext = dbContext;
+            _timeProvider = timeProvider ?? TimeProvider.System;
         }
 
         public async Task<PagedResult<AssignedExerciseDto>> GetPatientExercisesAsync(int pageSize, int page, Guid patientId)
@@ -65,12 +71,65 @@ namespace PhysioLink.Infrastructure.Repositories
             if (assignment == null)
                 return false;
 
-            
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            var day = DateOnly.FromDateTime(ClinicTime.ToLocal(now));
+
+            // The assignment keeps the latest log (admin panel, reminders); the
+            // completion row is the per-day history. Rating twice in one clinic
+            // day updates that day's row.
             assignment.Feedback = request.Rating;
-            assignment.CompletedAt = DateTime.UtcNow;
-            await _dbContext.SaveChangesAsync();
+            assignment.CompletedAt = now;
+
+            var completion = await _dbContext.ExerciseCompletions
+                .FirstOrDefaultAsync(c => c.ExerciseAssignmentId == id && c.Day == day);
+            if (completion == null)
+            {
+                _dbContext.ExerciseCompletions.Add(
+                    new ExerciseCompletion(id, callerPatientId, day, request.Rating, now));
+            }
+            else
+            {
+                completion.Rating = request.Rating;
+                completion.CompletedAt = now;
+            }
+
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // A concurrent submit (e.g. a double tap) inserted today's row
+                // first. Fold this rating into it rather than failing the request.
+                _dbContext.ChangeTracker.Clear();
+                await _dbContext.ExerciseCompletions
+                    .Where(c => c.ExerciseAssignmentId == id && c.Day == day)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(c => c.Rating, request.Rating)
+                        .SetProperty(c => c.CompletedAt, now));
+                await _dbContext.ExerciseAssignments
+                    .Where(a => a.ExerciseAssignmentId == id)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(a => a.Feedback, request.Rating)
+                        .SetProperty(a => a.CompletedAt, now)
+                        .SetProperty(a => a.UpdatedAt, now));
+            }
             return true;
         }
+
+        public Task<List<ExerciseCompletionDto>> GetCompletionsAsync(Guid patientId, DateOnly fromDay) =>
+            _dbContext.ExerciseCompletions
+                .AsNoTracking()
+                .Where(c => c.PatientId == patientId && c.Day >= fromDay)
+                .OrderBy(c => c.Day).ThenBy(c => c.CompletedAt)
+                .Select(c => new ExerciseCompletionDto
+                {
+                    ExerciseAssignmentId = c.ExerciseAssignmentId,
+                    Day = c.Day,
+                    Rating = c.Rating,
+                    CompletedAt = c.CompletedAt,
+                })
+                .ToListAsync();
 
       
     }
