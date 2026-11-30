@@ -1,0 +1,405 @@
+@model PhysioLink.AdminPanel.ViewModels.PatientProgressViewModel
+@using PhysioLink.AdminPanel.ViewModels
+@{
+    ViewData["Title"] = "Patient Progress";
+    ViewData["ActivePage"] = "Patients";
+
+    var p        = Model.Progress;
+    var patient  = Model.Patient;
+    var weekEnd  = p.WeekStart.AddDays(6);
+    var isThisWeek = p.WeekOffset == 0;
+    var hasHistory = p.Exercises.Count > 0 || p.RecentLogs.Count > 0 || p.Weeks.Any(w => w.Due > 0);
+
+    string WeekName(int offset) => offset switch
+    {
+        0  => L["This week"].Value,
+        -1 => L["Last week"].Value,
+        _  => L["{0} weeks ago", -offset].Value,
+    };
+
+    string RelativeDay(DateOnly day)
+    {
+        var diff = p.Today.DayNumber - day.DayNumber;
+        return diff switch
+        {
+            0 => L["Today"].Value,
+            1 => L["Yesterday"].Value,
+            _ => day.ToString(DatePatterns.MonthDay),
+        };
+    }
+
+    var initials = $"{patient.FirstName.FirstOrDefault()}{patient.LastName.FirstOrDefault()}".ToUpperInvariant();
+
+    var ratingDelta = p.WeekAverageRating.HasValue && p.PreviousWeekAverageRating.HasValue
+        ? Math.Round(p.WeekAverageRating.Value - p.PreviousWeekAverageRating.Value, 1)
+        : (double?)null;
+
+    var trendWithDue = p.Weeks.Where(w => w.Due > 0).ToList();
+    var trendAverage = trendWithDue.Count == 0
+        ? (int?)null
+        : (int)Math.Round(trendWithDue.Average(w => PatientProgressViewModel.Percent(w.Done, w.Due)));
+}
+
+<a asp-action="Detail" asp-route-id="@patient.PatientId" class="back-link">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    @L["Back to {0}'s profile", patient.FirstName]
+</a>
+
+@* =========================================================================
+   HERO — who, and which week. The week navigator drives everything below.
+   ========================================================================= *@
+<section class="card pp-hero">
+    <div class="pp-hero-id">
+        <span class="pp-avatar" aria-hidden="true">@initials</span>
+        <div class="pp-hero-text">
+            <p class="pp-eyebrow">@L["Exercise progress"]</p>
+            <h1 class="pp-hero-name">@patient.FirstName @patient.LastName</h1>
+            <p class="pp-hero-meta">
+                @if (!string.IsNullOrWhiteSpace(patient.Diagnosis))
+                {
+                    <span>@patient.Diagnosis</span>
+                    <span class="pp-dot-sep" aria-hidden="true">·</span>
+                }
+                @if (p.LastLoggedOn is { } last)
+                {
+                    <span class="pp-live @(p.Today.DayNumber - last.DayNumber <= 1 ? "is-active" : "")">
+                        @L["Last active {0}", RelativeDay(last).ToLower()]
+                    </span>
+                }
+                else
+                {
+                    <span>@L["No exercises logged yet"]</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    <nav class="pp-week-nav" aria-label="@L["Choose a week"]">
+        @if (p.WeekOffset > p.OldestWeekOffset)
+        {
+            <a class="btn btn-ghost btn-sm pp-week-step" asp-action="Progress" asp-route-id="@patient.PatientId" asp-route-week="@(p.WeekOffset - 1)"
+               aria-label="@L["Previous week"]" title="@L["Previous week"]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+        }
+        else
+        {
+            <span class="btn btn-ghost btn-sm pp-week-step is-disabled" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </span>
+        }
+
+        <div class="pp-week-label">
+            <span class="pp-week-name">@WeekName(p.WeekOffset)</span>
+            <span class="pp-week-range">@p.WeekStart.ToString(DatePatterns.MonthDay) – @weekEnd.ToString(DatePatterns.MonthDayYear)</span>
+        </div>
+
+        @if (!isThisWeek)
+        {
+            <a class="btn btn-ghost btn-sm pp-week-step" asp-action="Progress" asp-route-id="@patient.PatientId" asp-route-week="@(p.WeekOffset + 1)"
+               aria-label="@L["Next week"]" title="@L["Next week"]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            <a class="btn btn-secondary btn-sm" asp-action="Progress" asp-route-id="@patient.PatientId">@L["This week"]</a>
+        }
+        else
+        {
+            <span class="btn btn-ghost btn-sm pp-week-step is-disabled" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+        }
+    </nav>
+</section>
+
+@if (!hasHistory)
+{
+    <div class="card">
+        <div class="empty-state">
+            <h4 class="empty-state-title">@L["No exercise program yet"]</h4>
+            <p class="empty-state-subtitle">@L["Assign exercises to {0} and their daily progress will show up here.", patient.FirstName]</p>
+            <a asp-action="Detail" asp-route-id="@patient.PatientId" class="btn btn-primary">@L["Go to profile"]</a>
+        </div>
+    </div>
+}
+else
+{
+    @* =====================================================================
+       KPI STRIP — same hairline-split surface as the dashboard.
+       ===================================================================== *@
+    <div class="stats-row pp-stats">
+        <div class="card stat-card pp-stat">
+            <p class="stat-label">@L["Weekly adherence"]</p>
+            <div class="pp-ring pp-ring-@(Model.WeekPercent >= 80 ? "good" : Model.WeekPercent >= 50 ? "fair" : "low")"
+                 style="--pp-target: @Model.WeekPercent" role="img"
+                 aria-label="@L["{0}% of due exercises done", Model.WeekPercent]">
+                <span class="pp-ring-value">@Model.WeekPercent<small>%</small></span>
+            </div>
+            <p class="pp-stat-foot">@L["{0} of {1} exercises done", p.WeekDone, p.WeekDue]</p>
+        </div>
+
+        <div class="card stat-card pp-stat">
+            <p class="stat-label">@L["Current streak"]</p>
+            <span class="stat-icon pp-flame @(p.CurrentStreak > 0 ? "is-lit" : "")" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 3.5-1.5 5.5-3 7.5C7.6 11.4 7 13 7 14.5 7 18 9.2 21 12 21s5-2.6 5-6c0-2.2-1-4-2-5.2.1 1.7-.6 3-1.7 3.7.3-3.4-.6-8.4-1.3-11.5Z"/></svg>
+            </span>
+            <p class="stat-value">@p.CurrentStreak <span class="pp-unit">@L[p.CurrentStreak == 1 ? "day" : "days"]</span></p>
+            <p class="pp-stat-foot">@L["Best: {0} days", p.LongestStreak]</p>
+        </div>
+
+        <div class="card stat-card pp-stat">
+            <p class="stat-label">@L["Active days"]</p>
+            <p class="stat-value">@p.WeekActiveDays<span class="pp-unit">/7</span></p>
+            <div class="pp-mini-days" aria-hidden="true">
+                @foreach (var day in p.Days)
+                {
+                    <span class="pp-mini-day @(day.Done > 0 ? "is-done" : day.IsFuture ? "is-future" : "")"></span>
+                }
+            </div>
+        </div>
+
+        <div class="card stat-card pp-stat">
+            <p class="stat-label">@L["Average effort"]</p>
+            @if (p.WeekAverageRating is { } avg)
+            {
+                <p class="stat-value pp-effort-text-@PatientProgressViewModel.EffortBand(avg)">@avg.ToString("0.#")<span class="pp-unit">/10</span></p>
+                <p class="pp-stat-foot">
+                    @L[PatientProgressViewModel.EffortLabel((int)Math.Round(avg)), (int)Math.Round(avg)]
+                    @if (ratingDelta is { } delta && delta != 0)
+                    {
+                        <span class="pp-delta @(delta > 0 ? "is-up" : "is-down")" title="@L["Change from the week before"]">
+                            @(delta > 0 ? "▲" : "▼") @Math.Abs(delta).ToString("0.#")
+                        </span>
+                    }
+                </p>
+            }
+            else
+            {
+                <p class="stat-value pp-muted">—</p>
+                <p class="pp-stat-foot">@L["No ratings this week"]</p>
+            }
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-main">
+
+            @* --- Day strip ------------------------------------------------ *@
+            <section class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h3 class="card-title">@L["Daily completion"]</h3>
+                        <p class="card-subtitle">@L["Each assigned exercise is due once a day"]</p>
+                    </div>
+                </div>
+
+                <ol class="pp-days">
+                    @foreach (var (day, i) in p.Days.Select((d, i) => (d, i)))
+                    {
+                        var pct = PatientProgressViewModel.Percent(day.Done, day.Due);
+                        var state = day.IsFuture ? "future"
+                                  : day.Due == 0 ? (day.Done > 0 ? "complete" : "rest")
+                                  : day.Done >= day.Due ? "complete"
+                                  : day.Done > 0 ? "partial"
+                                  : day.IsToday ? "pending"
+                                  : "missed";
+                        <li class="pp-day pp-day-@state @(day.IsToday ? "is-today" : "")" style="--i: @i">
+                            <span class="pp-day-name">@day.Day.ToString("ddd")</span>
+                            <span class="pp-day-ring" style="--pp-target: @(state == "complete" ? 100 : pct)">
+                                @if (state == "complete")
+                                {
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                                }
+                                else
+                                {
+                                    <span>@day.Day.Day</span>
+                                }
+                            </span>
+                            <span class="pp-day-count">
+                                @if (day.IsFuture) { <text>—</text> }
+                                else if (day.Due == 0) { @L["Rest"] }
+                                else { <text>@day.Done/@day.Due</text> }
+                            </span>
+                            <span class="visually-hidden">
+                                @day.Day.ToString(DatePatterns.WeekdayMonthDay):
+                                @(day.IsFuture ? L["upcoming"].Value : L["{0} of {1} done", day.Done, day.Due].Value)
+                            </span>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            @* --- Exercise × day matrix ------------------------------------ *@
+            <section class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h3 class="card-title">@L["Exercise log"]</h3>
+                        <p class="card-subtitle">@L["Numbers are the effort the patient rated, 1–10"]</p>
+                    </div>
+                </div>
+
+                @if (p.Exercises.Count == 0)
+                {
+                    <div class="empty-state">
+                        <h4 class="empty-state-title">@L["Nothing was due this week"]</h4>
+                        <p class="empty-state-subtitle">@L["No exercises were assigned or logged in this week."]</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="pp-matrix-scroll">
+                        <table class="pp-matrix">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="pp-matrix-ex">@L["Exercise"]</th>
+                                    @foreach (var day in p.Days)
+                                    {
+                                        <th scope="col" class="@(day.IsToday ? "is-today" : "")">
+                                            <span class="pp-matrix-dname">@day.Day.ToString("ddd")</span>
+                                            <span class="pp-matrix-dnum">@day.Day.Day</span>
+                                        </th>
+                                    }
+                                    <th scope="col" class="pp-matrix-total">@L["Week"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var ex in p.Exercises)
+                                {
+                                    <tr class="@(ex.IsRemoved ? "is-removed" : "")">
+                                        <th scope="row" class="pp-matrix-ex">
+                                            <span class="pp-ex-name">@ex.ExerciseName</span>
+                                            <span class="pp-ex-meta">
+                                                @ex.Sets × @ex.Reps · @L["{0} min", ex.DurationMinutes]
+                                                @if (ex.IsRemoved)
+                                                {
+                                                    <span class="pp-tag">@L["Removed"]</span>
+                                                }
+                                                else if (ex.Status != "Active")
+                                                {
+                                                    <span class="pp-tag">@L[ex.Status]</span>
+                                                }
+                                            </span>
+                                        </th>
+                                        @foreach (var cell in ex.Cells)
+                                        {
+                                            var isToday = cell.Day == p.Today;
+                                            <td class="@(isToday ? "is-today" : "")">
+                                                @switch (cell.State)
+                                                {
+                                                    case "Done":
+                                                        var r = cell.Rating ?? 0;
+                                                        <span class="pp-cell pp-cell-done pp-effort-@PatientProgressViewModel.EffortBand(r)"
+                                                              title="@L[PatientProgressViewModel.EffortLabel(r), r] · @cell.Day.ToString(DatePatterns.ShortWeekdayMonthDay)">@r</span>
+                                                        break;
+                                                    case "Missed":
+                                                        <span class="pp-cell pp-cell-missed" title="@L["Missed"] · @cell.Day.ToString(DatePatterns.ShortWeekdayMonthDay)">
+                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                                            <span class="visually-hidden">@L["Missed"]</span>
+                                                        </span>
+                                                        break;
+                                                    case "Upcoming":
+                                                        <span class="pp-cell pp-cell-upcoming" title="@L["Due"]"><span class="visually-hidden">@L["Due"]</span></span>
+                                                        break;
+                                                    default:
+                                                        <span class="pp-cell pp-cell-none" title="@L["Not due"]"><span class="visually-hidden">@L["Not due"]</span></span>
+                                                        break;
+                                                }
+                                            </td>
+                                        }
+                                        <td class="pp-matrix-total">
+                                            @if (ex.WeekDue > 0)
+                                            {
+                                                var exPct = PatientProgressViewModel.Percent(ex.WeekDone, ex.WeekDue);
+                                                <span class="pp-total">@ex.WeekDone/@ex.WeekDue</span>
+                                                <span class="pp-total-bar" aria-hidden="true"><span style="--pp-w: @exPct%"></span></span>
+                                            }
+                                            else
+                                            {
+                                                <span class="pp-muted">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <ul class="pp-legend" aria-label="@L["Legend"]">
+                        <li><span class="pp-cell pp-cell-done pp-effort-easy">3</span> @L["Easy (1–3)"]</li>
+                        <li><span class="pp-cell pp-cell-done pp-effort-moderate">5</span> @L["Moderate (4–6)"]</li>
+                        <li><span class="pp-cell pp-cell-done pp-effort-hard">8</span> @L["Hard (7–10)"]</li>
+                        <li><span class="pp-cell pp-cell-missed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span> @L["Missed"]</li>
+                        <li><span class="pp-cell pp-cell-upcoming"></span> @L["Due"]</li>
+                        <li><span class="pp-cell pp-cell-none"></span> @L["Not due"]</li>
+                    </ul>
+                }
+            </section>
+        </div>
+
+        <aside class="detail-sidebar">
+
+            @* --- 12-week trend -------------------------------------------- *@
+            <section class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h3 class="card-title">@L["12-week trend"]</h3>
+                        <p class="card-subtitle">
+                            @if (trendAverage is { } ta) { @L["Average adherence {0}%", ta] }
+                            else { @L["No exercises were due yet"] }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pp-trend" role="list">
+                    @foreach (var (w, i) in p.Weeks.Select((w, i) => (w, i)))
+                    {
+                        var wPct = PatientProgressViewModel.Percent(w.Done, w.Due);
+                        var tone = w.Due == 0 ? "empty" : wPct >= 80 ? "good" : wPct >= 50 ? "fair" : "low";
+                        <a role="listitem" class="pp-bar pp-bar-@tone @(w.WeekOffset == p.WeekOffset ? "is-selected" : "")"
+                           asp-action="Progress" asp-route-id="@patient.PatientId" asp-route-week="@w.WeekOffset"
+                           style="--pp-h: @(w.Due == 0 ? 0 : Math.Max(wPct, 4))%; --i: @i"
+                           title="@w.WeekStart.ToString(DatePatterns.MonthDay): @(w.Due == 0 ? L["nothing due"].Value : L["{0}% · {1} of {2}", wPct, w.Done, w.Due].Value)">
+                            <span class="pp-bar-fill"></span>
+                            <span class="visually-hidden">@WeekName(w.WeekOffset): @(w.Due == 0 ? L["nothing due"].Value : $"{wPct}%")</span>
+                        </a>
+                    }
+                </div>
+                <div class="pp-trend-axis" aria-hidden="true">
+                    <span>@p.Weeks.First().WeekStart.ToString(DatePatterns.MonthDay)</span>
+                    <span>@L["This week"]</span>
+                </div>
+            </section>
+
+            @* --- Recent activity ------------------------------------------ *@
+            <section class="card">
+                <div class="card-header-row">
+                    <div>
+                        <h3 class="card-title">@L["Recent activity"]</h3>
+                        <p class="card-subtitle">@L["{0} active days in total", p.TotalActiveDays]</p>
+                    </div>
+                </div>
+
+                @if (p.RecentLogs.Count == 0)
+                {
+                    <p class="pp-muted pp-empty-line">@L["No exercises logged yet"]</p>
+                }
+                else
+                {
+                    <ul class="pp-feed">
+                        @foreach (var (log, i) in p.RecentLogs.Select((l, i) => (l, i)))
+                        {
+                            var band = PatientProgressViewModel.EffortBand(log.Rating);
+                            <li class="pp-feed-item" style="--i: @i">
+                                <span class="pp-feed-dot pp-effort-@band" aria-hidden="true"></span>
+                                <div class="pp-feed-body">
+                                    <span class="pp-feed-name">@(string.IsNullOrEmpty(log.ExerciseName) ? L["Exercise"].Value : log.ExerciseName)</span>
+                                    <span class="pp-feed-when">@RelativeDay(log.Day) · @PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(log.CompletedAt).ToString("HH:mm")</span>
+                                </div>
+                                <span class="pp-chip pp-effort-@band" title="@L[PatientProgressViewModel.EffortLabel(log.Rating), log.Rating]">@log.Rating</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </aside>
+    </div>
+}

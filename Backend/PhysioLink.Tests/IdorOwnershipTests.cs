@@ -119,6 +119,36 @@ public class IdorOwnershipTests
         Assert.IsType<ForbidResult>(result);
     }
 
+    [Fact]
+    public async Task GetExerciseCompletions_WithAnotherPatientsId_IsForbidden()
+    {
+        var exerciseService = new FakeExerciseService();
+        var controller = new ExerciseController(exerciseService, new FakePatientService(CallerPatientId))
+        {
+            ControllerContext = ContextForCaller()
+        };
+
+        var result = await controller.GetExerciseCompletions(OtherPatientId);
+
+        Assert.IsType<ForbidResult>(result);
+        Assert.Null(exerciseService.LastCallerPatientId);
+    }
+
+    [Fact]
+    public async Task GetExerciseCompletions_ForOwnId_IsOk()
+    {
+        var exerciseService = new FakeExerciseService();
+        var controller = new ExerciseController(exerciseService, new FakePatientService(CallerPatientId))
+        {
+            ControllerContext = ContextForCaller()
+        };
+
+        var result = await controller.GetExerciseCompletions(CallerPatientId);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(CallerPatientId, exerciseService.LastCallerPatientId);
+    }
+
     // ---- S3: feedback is scoped to the caller's own assignment ---------------------
 
     [Fact]
@@ -247,6 +277,12 @@ internal class FakeExerciseService : IExerciseService
     {
         LastCallerPatientId = callerPatientId;
         return Task.FromResult(true);
+    }
+
+    public Task<List<ExerciseCompletionDto>> GetCompletionsAsync(Guid patientId, int days)
+    {
+        LastCallerPatientId = patientId;
+        return Task.FromResult(new List<ExerciseCompletionDto>());
     }
 }
 

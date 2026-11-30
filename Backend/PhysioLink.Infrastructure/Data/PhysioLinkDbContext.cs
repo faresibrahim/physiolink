@@ -32,6 +32,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<Appointment> Appointments => Set<Appointment>();
         public DbSet<Exercise> Exercises => Set<Exercise>();
         public DbSet<ExerciseAssignment> ExerciseAssignments => Set<ExerciseAssignment>();
+        public DbSet<ExerciseCompletion> ExerciseCompletions => Set<ExerciseCompletion>();
         public DbSet<Clinic> Clinics => Set<Clinic>();
         public DbSet<Therapist> Therapists => Set<Therapist>();
         public DbSet<AppointmentSlot> AppointmentSlots => Set<AppointmentSlot>();

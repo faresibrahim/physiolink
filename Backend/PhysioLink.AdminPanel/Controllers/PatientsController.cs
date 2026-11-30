@@ -117,6 +117,33 @@ public class PatientsController : BaseController
         return View(viewModel);
     }
 
+    // GET /Patients/Progress/{id}?week=0 — exercise adherence, opened from Detail.
+    // week is the offset from this week (0 = this week, -1 = last week, ...).
+    [HttpGet]
+    public async Task<IActionResult> Progress(Guid id, int week = 0)
+    {
+        var patientTask  = _apiClient.GetPatientByIdAsync(id);
+        var progressTask = _apiClient.GetPatientProgressAsync(id, Math.Min(week, 0));
+        await Task.WhenAll(patientTask, progressTask);
+
+        var patient  = await patientTask;
+        var progress = await progressTask;
+
+        if (patient == null)
+        {
+            TempData["ErrorMessage"] = "Patient not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (progress == null)
+        {
+            TempData["ErrorMessage"] = L["Could not load this patient's progress. Please try again."].Value;
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
+        return View(new PatientProgressViewModel { Patient = patient, Progress = progress });
+    }
+
     // POST /Patients/UploadAttachment
     [HttpPost]
     [ValidateAntiForgeryToken]

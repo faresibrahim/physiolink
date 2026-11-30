@@ -34,6 +34,17 @@ public class ExerciseController : ControllerBase
         return Ok(result);
     }
 
+    // Per-day exercise log for the app's weekly progress and streak. Same JWT
+    // ownership rule as the exercise list above.
+    [HttpGet("patients/{id}/exercise-completions")]
+    public async Task<IActionResult> GetExerciseCompletions(Guid id, int days = 60)
+    {
+        if (await ResolveCallerPatientIdAsync() is not { } callerPatientId || callerPatientId != id)
+            return Forbid();
+
+        return Ok(await _exerciseService.GetCompletionsAsync(id, days));
+    }
+
      [HttpPost("exercises/{id}/feedback")]
         public async Task<IActionResult> SubmitFeedbackLevel(Guid id, [FromBody] SubmitFeedbackDto level)
         {

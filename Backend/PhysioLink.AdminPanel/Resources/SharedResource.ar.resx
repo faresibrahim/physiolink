@@ -1119,4 +1119,155 @@
   <data name="Reschedule · was {0}" xml:space="preserve">
     <value>إعادة جدولة · كان {0}</value>
   </data>
+  <!-- Patient progress page -->
+  <data name="View progress" xml:space="preserve">
+    <value>عرض التقدم</value>
+  </data>
+  <data name="Could not load this patient's progress. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل تقدم هذا المريض. يُرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Back to {0}'s profile" xml:space="preserve">
+    <value>العودة إلى ملف {0}</value>
+  </data>
+  <data name="Exercise progress" xml:space="preserve">
+    <value>تقدم التمارين</value>
+  </data>
+  <data name="Last active {0}" xml:space="preserve">
+    <value>آخر نشاط: {0}</value>
+  </data>
+  <data name="No exercises logged yet" xml:space="preserve">
+    <value>لم تُسجَّل أي تمارين بعد</value>
+  </data>
+  <data name="Choose a week" xml:space="preserve">
+    <value>اختر أسبوعًا</value>
+  </data>
+  <data name="This week" xml:space="preserve">
+    <value>هذا الأسبوع</value>
+  </data>
+  <data name="Last week" xml:space="preserve">
+    <value>الأسبوع الماضي</value>
+  </data>
+  <data name="{0} weeks ago" xml:space="preserve">
+    <value>قبل {0} أسابيع</value>
+  </data>
+  <data name="No exercise program yet" xml:space="preserve">
+    <value>لا يوجد برنامج تمارين بعد</value>
+  </data>
+  <data name="Assign exercises to {0} and their daily progress will show up here." xml:space="preserve">
+    <value>عيِّن تمارين لـ {0} وسيظهر تقدمه اليومي هنا.</value>
+  </data>
+  <data name="Go to profile" xml:space="preserve">
+    <value>الانتقال إلى الملف</value>
+  </data>
+  <data name="Weekly adherence" xml:space="preserve">
+    <value>الالتزام الأسبوعي</value>
+  </data>
+  <data name="{0}% of due exercises done" xml:space="preserve">
+    <value>أُنجز {0}% من التمارين المستحقة</value>
+  </data>
+  <data name="{0} of {1} exercises done" xml:space="preserve">
+    <value>أُنجز {0} من {1} تمارين</value>
+  </data>
+  <data name="Current streak" xml:space="preserve">
+    <value>السلسلة الحالية</value>
+  </data>
+  <data name="day" xml:space="preserve">
+    <value>يوم</value>
+  </data>
+  <data name="days" xml:space="preserve">
+    <value>أيام</value>
+  </data>
+  <data name="Best: {0} days" xml:space="preserve">
+    <value>الأفضل: {0} أيام</value>
+  </data>
+  <data name="Active days" xml:space="preserve">
+    <value>أيام النشاط</value>
+  </data>
+  <data name="Average effort" xml:space="preserve">
+    <value>متوسط الجهد</value>
+  </data>
+  <data name="Change from the week before" xml:space="preserve">
+    <value>التغيّر عن الأسبوع السابق</value>
+  </data>
+  <data name="No ratings this week" xml:space="preserve">
+    <value>لا تقييمات هذا الأسبوع</value>
+  </data>
+  <data name="Daily completion" xml:space="preserve">
+    <value>الإنجاز اليومي</value>
+  </data>
+  <data name="Each assigned exercise is due once a day" xml:space="preserve">
+    <value>كل تمرين معيَّن مستحق مرة واحدة يوميًا</value>
+  </data>
+  <data name="Rest" xml:space="preserve">
+    <value>راحة</value>
+  </data>
+  <data name="upcoming" xml:space="preserve">
+    <value>قادم</value>
+  </data>
+  <data name="{0} of {1} done" xml:space="preserve">
+    <value>أُنجز {0} من {1}</value>
+  </data>
+  <data name="Exercise log" xml:space="preserve">
+    <value>سجل التمارين</value>
+  </data>
+  <data name="Numbers are the effort the patient rated, 1–10" xml:space="preserve">
+    <value>الأرقام هي الجهد الذي قيّمه المريض من 1 إلى 10</value>
+  </data>
+  <data name="Nothing was due this week" xml:space="preserve">
+    <value>لم يكن هناك شيء مستحق هذا الأسبوع</value>
+  </data>
+  <data name="No exercises were assigned or logged in this week." xml:space="preserve">
+    <value>لم تُعيَّن أو تُسجَّل أي تمارين في هذا الأسبوع.</value>
+  </data>
+  <data name="Week" xml:space="preserve">
+    <value>الأسبوع</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>أُزيل</value>
+  </data>
+  <data name="Missed" xml:space="preserve">
+    <value>فائت</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>مستحق</value>
+  </data>
+  <data name="Not due" xml:space="preserve">
+    <value>غير مستحق</value>
+  </data>
+  <data name="Legend" xml:space="preserve">
+    <value>مفتاح الرموز</value>
+  </data>
+  <data name="Easy (1–3)" xml:space="preserve">
+    <value>سهل (1–3)</value>
+  </data>
+  <data name="Moderate (4–6)" xml:space="preserve">
+    <value>متوسط (4–6)</value>
+  </data>
+  <data name="Hard (7–10)" xml:space="preserve">
+    <value>صعب (7–10)</value>
+  </data>
+  <data name="12-week trend" xml:space="preserve">
+    <value>اتجاه 12 أسبوعًا</value>
+  </data>
+  <data name="Average adherence {0}%" xml:space="preserve">
+    <value>متوسط الالتزام {0}%</value>
+  </data>
+  <data name="No exercises were due yet" xml:space="preserve">
+    <value>لم تكن هناك تمارين مستحقة بعد</value>
+  </data>
+  <data name="nothing due" xml:space="preserve">
+    <value>لا شيء مستحق</value>
+  </data>
+  <data name="{0}% · {1} of {2}" xml:space="preserve">
+    <value>{0}% · {1} من {2}</value>
+  </data>
+  <data name="Recent activity" xml:space="preserve">
+    <value>النشاط الأخير</value>
+  </data>
+  <data name="{0} active days in total" xml:space="preserve">
+    <value>{0} يوم نشاط إجمالًا</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>أمس</value>
+  </data>
 </root>

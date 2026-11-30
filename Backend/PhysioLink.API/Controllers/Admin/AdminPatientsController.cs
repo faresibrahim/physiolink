@@ -15,13 +15,26 @@ namespace PhysioLink.API.Controllers.Admin
     {
         private readonly IAdminPatientService _adminPatientService;
         private readonly IPatientAttachmentService _attachmentService;
+        private readonly IPatientProgressService _progressService;
 
         public AdminPatientsController(
             IAdminPatientService adminPatientService,
-            IPatientAttachmentService attachmentService)
+            IPatientAttachmentService attachmentService,
+            IPatientProgressService progressService)
         {
             _adminPatientService = adminPatientService;
             _attachmentService = attachmentService;
+            _progressService = progressService;
+        }
+
+        // Exercise adherence for the patient progress page. weekOffset picks the
+        // week shown in detail: 0 = this week, -1 = last week (clamped server-side).
+        [HttpGet("{id:guid}/progress")]
+        public async Task<IActionResult> GetProgress(Guid id, int weekOffset = 0)
+        {
+            var result = await _progressService.GetAsync(id, weekOffset);
+            if (result == null) return NotFound();
+            return Ok(result);
         }
 
         [HttpGet]

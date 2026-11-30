@@ -29,6 +29,29 @@ public class PatientDetailViewModel
     public Guid? PatientTherapistId { get; set; }
 }
 
+public class PatientProgressViewModel
+{
+    public PatientDetailResponse Patient { get; set; } = null!;
+    public PatientProgressResponse Progress { get; set; } = null!;
+
+    public int WeekPercent => Percent(Progress.WeekDone, Progress.WeekDue);
+
+    public static int Percent(int done, int due) =>
+        due == 0 ? 0 : (int)Math.Round(100.0 * Math.Min(done, due) / due);
+
+    // Same effort bands as the Feedback column on Patient Detail.
+    public static string EffortBand(double rating) =>
+        rating <= 3 ? "easy" : rating <= 6 ? "moderate" : "hard";
+
+    public static string EffortLabel(int rating) => rating switch
+    {
+        1 => "Very Easy", 2 => "Easy", 3 => "Fairly Easy",
+        4 => "Somewhat Easy", 5 => "Moderate", 6 => "Somewhat Hard",
+        7 => "Fairly Hard", 8 => "Hard", 9 => "Very Hard",
+        10 => "Maximum Effort", _ => "Level {0}",
+    };
+}
+
 public class PatientFormViewModel
 {
     [Required(ErrorMessage = "First name is required.")]

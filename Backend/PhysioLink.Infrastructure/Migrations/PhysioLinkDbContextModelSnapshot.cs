@@ -365,6 +365,37 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("ExerciseAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ExerciseCompletion", b =>
+                {
+                    b.Property<Guid>("ExerciseCompletionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ExerciseAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ExerciseCompletionId");
+
+                    b.HasIndex("ExerciseAssignmentId", "Day")
+                        .IsUnique();
+
+                    b.HasIndex("PatientId", "Day");
+
+                    b.ToTable("ExerciseCompletions", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.Patient", b =>
                 {
                     b.Property<Guid>("PatientId")
@@ -623,6 +654,17 @@ namespace PhysioLink.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Exercise");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ExerciseCompletion", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.ExerciseAssignment", "ExerciseAssignment")
+                        .WithMany()
+                        .HasForeignKey("ExerciseAssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExerciseAssignment");
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.Patient", b =>
