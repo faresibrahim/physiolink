@@ -8,7 +8,7 @@ namespace PhysioLink.Application.Interfaces
         Task<PagedResult<AdminAppointmentDto>> GetAllAsync(int page, int pageSize, DateTime? from = null, DateTime? to = null, string? status = null, string? therapistName = null);
 
         // Archive of appointments whose due date has passed (all terminal after the
-        // sweep runs: Completed / Rejected / Expired / CancelledByClinic). Optional
+        // sweep runs: Completed / Rejected / Expired / Cancelled). Optional
         // status + therapist-name filters, newest first.
         Task<PagedResult<AdminAppointmentDto>> GetHistoryAsync(int page, int pageSize, string? status = null, string? therapistName = null);
 

@@ -32,6 +32,13 @@ namespace PhysioLink.Infrastructure.Services
             if (patient?.TherapistId == null)
                 return [];
 
+            // Therapist switched off in the admin panel (vacation, leave): no slots
+            // are offered until they're switched back on.
+            var therapistActive = await _dbContext.Therapists.AsNoTracking()
+                .AnyAsync(t => t.TherapistId == patient.TherapistId && t.IsActive, ct);
+            if (!therapistActive)
+                return [];
+
             // Free any expired requests first so freshly-freed slots show up (3.1 step 3).
             await _expiryService.SweepAsync(ct);
 
@@ -81,6 +88,7 @@ namespace PhysioLink.Infrastructure.Services
             var rows = await _dbContext.AppointmentSlots
                 .Where(s => s.Id == request.SlotId
                             && s.TherapistId == patient.TherapistId
+                            && s.Therapist!.IsActive
                             && s.Status == SlotStatus.Available
                             && s.ScheduledAt > now)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SlotStatus.Requested), ct);
@@ -169,6 +177,7 @@ namespace PhysioLink.Infrastructure.Services
             var rows = await _dbContext.AppointmentSlots
                 .Where(s => s.Id == request.SlotId
                             && s.TherapistId == patient.TherapistId
+                            && s.Therapist!.IsActive
                             && s.Status == SlotStatus.Available
                             && s.ScheduledAt > now)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SlotStatus.Requested), ct);
@@ -224,6 +233,76 @@ namespace PhysioLink.Infrastructure.Services
             await tx.CommitAsync(ct);
 
             return RescheduleResult.Of(RescheduleOutcome.Requested, ToDto(replacement));
+        }
+
+        public async Task<CancelResult> CancelAsync(Guid applicationUserId, Guid appointmentId, CancellationToken ct = default)
+        {
+            var patientId = await _dbContext.Patients.AsNoTracking()
+                .Where(p => p.ApplicationUserId == applicationUserId)
+                .Select(p => (Guid?)p.PatientId)
+                .FirstOrDefaultAsync(ct);
+
+            if (patientId == null)
+                return CancelResult.Of(CancelOutcome.NotFound);
+
+            // Settle first so a session that's already over reads as Completed.
+            await _expiryService.SweepAsync(ct);
+
+            // Ownership is part of the lookup: another patient's id reads as 404.
+            var current = await _dbContext.Appointments.AsNoTracking()
+                .Where(a => a.AppointmentId == appointmentId && a.PatientId == patientId)
+                .Select(a => new { a.Status, a.AppointmentTime })
+                .FirstOrDefaultAsync(ct);
+
+            if (current == null)
+                return CancelResult.Of(CancelOutcome.NotFound);
+
+            if (current.Status != AppointmentStatus.Confirmed)
+                return CancelResult.Of(CancelOutcome.NotCancellable);
+
+            var now = DateTime.UtcNow;
+            if (current.AppointmentTime - now < CancelResult.Cutoff)
+                return CancelResult.Of(CancelOutcome.TooLate);
+
+            await using var tx = await _dbContext.Database.BeginTransactionAsync(ct);
+
+            // Conditional update: if the clinic cancelled or moved it a moment ago
+            // (or this is a double tap), 0 rows match and nothing else is touched.
+            // ExecuteUpdate skips SaveChanges, so UpdatedAt is set here.
+            var rows = await _dbContext.Appointments
+                .Where(a => a.AppointmentId == appointmentId && a.Status == AppointmentStatus.Confirmed)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(a => a.Status, AppointmentStatus.CancelledByPatient)
+                    .SetProperty(a => a.UpdatedAt, now), ct);
+
+            if (rows == 0)
+            {
+                await tx.RollbackAsync(ct);
+                return CancelResult.Of(CancelOutcome.NotCancellable);
+            }
+
+            // The session itself plus any open request to move it: with the session
+            // gone there's nothing left to reschedule.
+            var affected = await _dbContext.Appointments
+                .Include(a => a.AppointmentSlot)
+                .Where(a => a.AppointmentId == appointmentId
+                            || (a.RescheduleOfAppointmentId == appointmentId
+                                && a.Status == AppointmentStatus.Requested))
+                .ToListAsync(ct);
+
+            foreach (var appointment in affected)
+            {
+                appointment.Status = AppointmentStatus.CancelledByPatient;
+                // Booked for the session, Requested for a pending move.
+                if (appointment.AppointmentSlot is { Status: SlotStatus.Booked or SlotStatus.Requested })
+                    appointment.AppointmentSlot.Status = SlotStatus.Available;
+            }
+
+            await _dbContext.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            var cancelled = affected.First(a => a.AppointmentId == appointmentId);
+            return CancelResult.Of(CancelOutcome.Cancelled, ToDto(cancelled));
         }
 
         public async Task<List<PatientAppointmentDto>> GetMyAppointmentsAsync(Guid applicationUserId, CancellationToken ct = default)

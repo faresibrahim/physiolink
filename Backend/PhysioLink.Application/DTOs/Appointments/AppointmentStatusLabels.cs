@@ -16,6 +16,7 @@ namespace PhysioLink.Application.DTOs.Appointments
             AppointmentStatus.Expired => "Expired",
             AppointmentStatus.CancelledByClinic => "Cancelled by clinic",
             AppointmentStatus.Rescheduled => "Rescheduled",
+            AppointmentStatus.CancelledByPatient => "Cancelled by you",
             _ => status.ToString()
         };
     }

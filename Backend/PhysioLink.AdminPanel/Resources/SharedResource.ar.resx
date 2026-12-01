@@ -1113,6 +1113,9 @@
   <data name="Records and history are retained." xml:space="preserve">
     <value>يتم الاحتفاظ بالسجلات والسجل التاريخي.</value>
   </data>
+  <data name="Cancelled by patient" xml:space="preserve">
+    <value>ألغاه المريض</value>
+  </data>
   <data name="Rescheduled" xml:space="preserve">
     <value>أُعيدت جدولته</value>
   </data>
@@ -1269,5 +1272,29 @@
   </data>
   <data name="Yesterday" xml:space="preserve">
     <value>أمس</value>
+  </data>
+  <data name="{0} practitioner" xml:space="preserve">
+    <value>المعالجون: {0}</value>
+  </data>
+  <data name="{0} practitioners" xml:space="preserve">
+    <value>المعالجون: {0}</value>
+  </data>
+  <data name="Active: patients can book appointments" xml:space="preserve">
+    <value>نشط: يمكن للمرضى حجز المواعيد</value>
+  </data>
+  <data name="Inactive: no new appointments can be booked" xml:space="preserve">
+    <value>غير نشط: لا يمكن حجز مواعيد جديدة</value>
+  </data>
+  <data name="Failed to update the therapist's status. Please try again." xml:space="preserve">
+    <value>تعذّر تحديث حالة المعالج. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Therapist is active and can be booked again." xml:space="preserve">
+    <value>المعالج نشط ويمكن الحجز معه مجددًا.</value>
+  </data>
+  <data name="Therapist is inactive. No new appointments can be booked with them." xml:space="preserve">
+    <value>المعالج غير نشط. لا يمكن حجز مواعيد جديدة معه.</value>
+  </data>
+  <data name="This therapist is currently unavailable and can't be booked." xml:space="preserve">
+    <value>هذا المعالج غير متاح حاليًا ولا يمكن الحجز معه.</value>
   </data>
 </root>

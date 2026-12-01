@@ -66,6 +66,24 @@ namespace PhysioLink.API.Controllers
             };
         }
 
+        // POST /api/v1/patients/me/appointments/{id}/cancel
+        [HttpPost("appointments/{id:guid}/cancel")]
+        public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
+        {
+            if (User.GetApplicationUserId() is not { } userId) return Unauthorized();
+
+            var result = await _patientSlotService.CancelAsync(userId, id, ct);
+            return result.Outcome switch
+            {
+                CancelOutcome.Cancelled => Ok(result.Appointment),
+                CancelOutcome.NotFound => NotFound(),
+                CancelOutcome.TooLate => UnprocessableEntity(
+                    $"Sessions can't be cancelled in the app within {CancelResult.Cutoff.TotalHours:0} hours of the start. Please contact your clinic."),
+                CancelOutcome.NotCancellable => UnprocessableEntity("This appointment can't be cancelled."),
+                _ => StatusCode(StatusCodes.Status500InternalServerError)
+            };
+        }
+
         // GET /api/v1/patients/me/appointments
         [HttpGet("appointments")]
         public async Task<IActionResult> GetMyAppointments(CancellationToken ct)
