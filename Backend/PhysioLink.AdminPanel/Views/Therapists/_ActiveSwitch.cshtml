@@ -1,0 +1,16 @@
+@model PhysioLink.AdminPanel.ViewModels.TherapistActiveSwitchViewModel
+
+@* Active / inactive switch. Inactive = temporarily unavailable (vacation, leave):
+   the therapist stays in the clinic but no new appointments can be booked with
+   them. Posting the opposite value flips it; the page reloads with a toast. *@
+<form method="post" asp-action="SetActive" asp-controller="Therapists" asp-route-id="@Model.TherapistId" class="active-switch-form">
+    <input type="hidden" name="isActive" value="@(Model.IsActive ? "false" : "true")" />
+    <input type="hidden" name="returnTo" value="@Model.ReturnTo" />
+    <input type="hidden" name="page" value="@Model.Page" />
+    <button type="submit" class="active-switch" role="switch"
+            aria-checked="@(Model.IsActive ? "true" : "false")"
+            title="@(Model.IsActive ? L["Active: patients can book appointments"] : L["Inactive: no new appointments can be booked"])">
+        <span class="active-switch-track" aria-hidden="true"><span class="active-switch-thumb"></span></span>
+        <span class="active-switch-label">@(Model.IsActive ? L["Active"] : L["Inactive"])</span>
+    </button>
+</form>

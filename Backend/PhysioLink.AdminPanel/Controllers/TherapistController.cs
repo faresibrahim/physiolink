@@ -163,13 +163,23 @@ public class TherapistsController : BaseController
             return Back();
         }
 
+        // The API's update replaces every field, IsActive included, and the edit
+        // dialog doesn't carry it, so read the current value to keep it as is.
+        var current = await _apiClient.GetTherapistByIdAsync(id);
+        if (current == null)
+        {
+            TempData["ErrorMessage"] = "Therapist not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var request = new UpdateTherapistRequest
         {
             FirstName   = model.FirstName,
             LastName    = model.LastName,
             Email       = model.Email,
             PhoneNumber = model.PhoneNumber,
-            Speciality  = model.Specialty
+            Speciality  = model.Specialty,
+            IsActive    = current.IsActive
         };
 
         var success = await _apiClient.UpdateTherapistAsync(id, request);
@@ -180,6 +190,47 @@ public class TherapistsController : BaseController
         }
 
         TempData["SuccessMessage"] = "Therapist updated successfully.";
+        return Back();
+    }
+
+    // POST /Therapists/SetActive/{id}
+    // The Active switch on the therapists list and detail page. Inactive means
+    // temporarily unavailable (vacation, leave): the therapist stays in the
+    // clinic, but no new appointments can be booked with them until switched back.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetActive(Guid id, bool isActive, string? returnTo, int page = 1)
+    {
+        IActionResult Back() => returnTo == nameof(Detail)
+            ? RedirectToAction(nameof(Detail), new { id })
+            : RedirectToAction(nameof(Index), new { page });
+
+        var therapist = await _apiClient.GetTherapistByIdAsync(id);
+        if (therapist == null)
+        {
+            TempData["ErrorMessage"] = "Therapist not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var request = new UpdateTherapistRequest
+        {
+            FirstName   = therapist.FirstName,
+            LastName    = therapist.LastName,
+            Email       = therapist.Email,
+            PhoneNumber = therapist.PhoneNumber,
+            Speciality  = therapist.Specialty,
+            IsActive    = isActive
+        };
+
+        if (!await _apiClient.UpdateTherapistAsync(id, request))
+        {
+            TempData["ErrorMessage"] = "Failed to update the therapist's status. Please try again.";
+            return Back();
+        }
+
+        TempData["SuccessMessage"] = isActive
+            ? "Therapist is active and can be booked again."
+            : "Therapist is inactive. No new appointments can be booked with them.";
         return Back();
     }
 

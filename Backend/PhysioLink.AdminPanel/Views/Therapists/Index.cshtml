@@ -14,7 +14,7 @@
     <div>
         <h1 class="dt-title">@L["Therapists"]</h1>
         <p class="dt-subtitle">
-            @L[Model.TotalCount == 1 ? "{0} active practitioner" : "{0} active practitioners", Model.TotalCount]
+            @L[Model.TotalCount == 1 ? "{0} practitioner" : "{0} practitioners", Model.TotalCount]
         </p>
     </div>
 
@@ -56,7 +56,13 @@
                     </div>
                 </div>
 
-                @await Html.PartialAsync("_StatusBadge", therapist.IsActive ? "Active" : "Inactive")
+                @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.TherapistActiveSwitchViewModel
+                {
+                    TherapistId = therapist.Id,
+                    IsActive = therapist.IsActive,
+                    ReturnTo = "Index",
+                    Page = Model.CurrentPage
+                })
 
             </div>
 

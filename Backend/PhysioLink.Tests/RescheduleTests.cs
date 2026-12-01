@@ -10,8 +10,8 @@ using PhysioLink.Infrastructure.Services;
 
 namespace PhysioLink.Tests;
 
-// Patient rescheduling (POST /patients/me/appointments/{id}/reschedule) and how the
-// clinic's accept / reject settle it. Runs against the local dev Postgres like the
+// Patient rescheduling (POST /patients/me/appointments/{id}/reschedule), how the
+// clinic's accept / reject settle it, and patient cancellation (.../{id}/cancel). Runs against the local dev Postgres like the
 // other DB tests (needs TEST_DB_PASSWORD and the AddAppointmentRescheduleLink
 // migration applied). Test rows live in 2099 on an active clinic-1 therapist
 // (C1T1 when present), for a throwaway patient the fixture creates, and are all
@@ -56,6 +56,7 @@ public class RescheduleTests : IAsyncLifetime
         // deleted or deactivated one would fail for reasons unrelated to
         // rescheduling.
         TherapistId = await db.Therapists.AsNoTracking()
+            .Where(t => t.IsActive) // inactive therapists can't be booked at all
             .OrderBy(t => t.TherapistId == SeededTherapistId ? 0 : 1)
             .ThenBy(t => t.TherapistId)
             .Select(t => (Guid?)t.TherapistId)
@@ -230,6 +231,82 @@ public class RescheduleTests : IAsyncLifetime
         Assert.Equal(AppointmentStatus.Rejected, (await check.Appointments.FindAsync(requestId))!.Status);
         Assert.Equal(SlotStatus.Booked, (await check.AppointmentSlots.FindAsync(slotA))!.Status);
         Assert.Equal(SlotStatus.Available, (await check.AppointmentSlots.FindAsync(slotB))!.Status);
+    }
+
+    [Fact]
+    public async Task Cancelling_Frees_The_Slot_And_Shows_As_Cancelled_By_Patient()
+    {
+        var (id, slotA) = await SeedAppointmentAsync(SlotA, AppointmentStatus.Confirmed, SlotStatus.Booked);
+
+        await using var db = CreateContext();
+        var result = await PatientService(db).CancelAsync(_userId, id);
+
+        Assert.Equal(CancelOutcome.Cancelled, result.Outcome);
+        Assert.Equal("CancelledByPatient", result.Appointment!.Status);
+
+        await using var check = CreateContext();
+        Assert.Equal(AppointmentStatus.CancelledByPatient, (await check.Appointments.FindAsync(id))!.Status);
+        Assert.Equal(SlotStatus.Available, (await check.AppointmentSlots.FindAsync(slotA))!.Status);
+        Assert.Contains(await PatientService(check).GetMyAppointmentsAsync(_userId), a => a.AppointmentId == id);
+    }
+
+    [Fact]
+    public async Task Cancelling_Also_Drops_The_Pending_Reschedule_Request()
+    {
+        var (original, slotA) = await SeedAppointmentAsync(SlotA, AppointmentStatus.Confirmed, SlotStatus.Booked);
+        var slotB = await SeedSlotAsync(SlotB);
+
+        Guid requestId;
+        await using (var db = CreateContext())
+            requestId = (await PatientService(db).RescheduleAsync(_userId, original, new RescheduleAppointmentDto { SlotId = slotB }))
+                .Appointment!.AppointmentId;
+
+        await using (var db = CreateContext())
+            Assert.Equal(CancelOutcome.Cancelled, (await PatientService(db).CancelAsync(_userId, original)).Outcome);
+
+        await using var check = CreateContext();
+        Assert.Equal(AppointmentStatus.CancelledByPatient, (await check.Appointments.FindAsync(requestId))!.Status);
+        Assert.Equal(SlotStatus.Available, (await check.AppointmentSlots.FindAsync(slotA))!.Status);
+        Assert.Equal(SlotStatus.Available, (await check.AppointmentSlots.FindAsync(slotB))!.Status);
+    }
+
+    [Fact]
+    public async Task Cancelling_Inside_The_Cutoff_Is_Refused()
+    {
+        var soon = DateTime.UtcNow.AddHours(6);
+        _soonTime = new DateTime(soon.Year, soon.Month, soon.Day, soon.Hour, soon.Minute, 0, DateTimeKind.Utc);
+        var (id, _) = await SeedAppointmentAsync(_soonTime.Value, AppointmentStatus.Confirmed, slotStatus: null);
+
+        await using var db = CreateContext();
+        var result = await PatientService(db).CancelAsync(_userId, id);
+
+        Assert.Equal(CancelOutcome.TooLate, result.Outcome);
+        await using var check = CreateContext();
+        Assert.Equal(AppointmentStatus.Confirmed, (await check.Appointments.FindAsync(id))!.Status);
+    }
+
+    [Fact]
+    public async Task Only_A_Confirmed_Appointment_Can_Be_Cancelled()
+    {
+        var (id, slotA) = await SeedAppointmentAsync(SlotA, AppointmentStatus.Requested, SlotStatus.Requested);
+
+        await using var db = CreateContext();
+        var result = await PatientService(db).CancelAsync(_userId, id);
+
+        Assert.Equal(CancelOutcome.NotCancellable, result.Outcome);
+        await using var check = CreateContext();
+        Assert.Equal(SlotStatus.Requested, (await check.AppointmentSlots.FindAsync(slotA))!.Status);
+    }
+
+    [Fact]
+    public async Task Cancelling_Another_Patients_Appointment_Reads_As_Not_Found()
+    {
+        var (id, _) = await SeedAppointmentAsync(SlotA, AppointmentStatus.Confirmed, SlotStatus.Booked);
+
+        await using var db = CreateContext();
+        var result = await PatientService(db).CancelAsync(Guid.NewGuid(), id);
+
+        Assert.Equal(CancelOutcome.NotFound, result.Outcome);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────────

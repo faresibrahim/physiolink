@@ -18,6 +18,10 @@ namespace PhysioLink.Application.Interfaces
         // until the clinic accepts it); a pending request is moved in place.
         Task<RescheduleResult> RescheduleAsync(Guid applicationUserId, Guid appointmentId, RescheduleAppointmentDto request, CancellationToken ct = default);
 
+        // Cancels one of the caller's confirmed appointments and frees its slot,
+        // along with any pending request to reschedule it.
+        Task<CancelResult> CancelAsync(Guid applicationUserId, Guid appointmentId, CancellationToken ct = default);
+
         // The caller's appointments incl. pending/rejected/expired/cancelled state.
         Task<List<PatientAppointmentDto>> GetMyAppointmentsAsync(Guid applicationUserId, CancellationToken ct = default);
     }

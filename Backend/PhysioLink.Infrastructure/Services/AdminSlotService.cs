@@ -84,9 +84,14 @@ namespace PhysioLink.Infrastructure.Services
         public async Task<List<TherapistSlotOptionDto>?> GetAvailableSlotsAsync(Guid therapistId, DateTime? from, DateTime? to)
         {
             // Therapists is clinic-scoped, so this also enforces clinic ownership (D4).
-            var therapistExists = await _dbContext.Therapists
-                .AnyAsync(t => t.TherapistId == therapistId);
-            if (!therapistExists) return null;
+            var therapist = await _dbContext.Therapists.AsNoTracking()
+                .Where(t => t.TherapistId == therapistId)
+                .Select(t => new { t.IsActive })
+                .FirstOrDefaultAsync();
+            if (therapist == null) return null;
+
+            // An inactive therapist (vacation, leave) can't be booked, so offer nothing.
+            if (!therapist.IsActive) return [];
 
             var now = DateTime.UtcNow;
             var fromUtc = from.HasValue ? DateTime.SpecifyKind(from.Value, DateTimeKind.Utc) : now;

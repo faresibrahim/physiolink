@@ -168,6 +168,9 @@ namespace PhysioLink.Infrastructure.Services
                 .FirstOrDefaultAsync();
         }
 
+        private const string InactiveTherapistMessage =
+            "This therapist is currently unavailable and can't be booked.";
+
         public async Task<AdminAppointmentDto> CreateAsync(CreateAppointmentDto dto)
         {
             var clinicId = _currentClinicService.GetCurrentClinicId()
@@ -184,6 +187,13 @@ namespace PhysioLink.Infrastructure.Services
             // already Confirmed (an admin booking on the patient's behalf is firm).
             if (dto.SlotId is Guid slotId)
             {
+                var slotTherapistActive = await _dbContext.AppointmentSlots.AsNoTracking()
+                    .Where(s => s.Id == slotId)
+                    .Select(s => (bool?)s.Therapist!.IsActive)
+                    .FirstOrDefaultAsync();
+                if (slotTherapistActive == false)
+                    throw new SlotConflictException(InactiveTherapistMessage);
+
                 await using var tx = await _dbContext.Database.BeginTransactionAsync();
 
                 // Race-safe: only succeeds while the slot is still Available (clinic-
@@ -249,7 +259,7 @@ namespace PhysioLink.Infrastructure.Services
             var therapist = await _dbContext.Therapists.AsNoTracking()
                 .Where(t => !string.IsNullOrEmpty(dto.TherapistName)
                             && (t.FirstName + " " + t.LastName) == dto.TherapistName)
-                .Select(t => new { t.TherapistId, t.FirstName, t.LastName })
+                .Select(t => new { t.TherapistId, t.FirstName, t.LastName, t.IsActive })
                 .FirstOrDefaultAsync();
 
             if (therapist == null)
@@ -261,12 +271,15 @@ namespace PhysioLink.Infrastructure.Services
 
                 therapist = await _dbContext.Therapists.AsNoTracking()
                     .Where(t => assignedTherapistId != null && t.TherapistId == assignedTherapistId)
-                    .Select(t => new { t.TherapistId, t.FirstName, t.LastName })
+                    .Select(t => new { t.TherapistId, t.FirstName, t.LastName, t.IsActive })
                     .FirstOrDefaultAsync();
             }
 
             if (therapist == null)
                 throw new InvalidOperationException("No therapist could be resolved for this appointment.");
+
+            if (!therapist.IsActive)
+                throw new SlotConflictException(InactiveTherapistMessage);
 
             var appointment = new Appointment
             {

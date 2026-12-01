@@ -27,7 +27,12 @@
                         @Model.Therapist.Specialty
                     </p>
 
-                    @await Html.PartialAsync("_StatusBadge", Model.Therapist.IsActive ? "Active" : "Inactive")
+                    @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.TherapistActiveSwitchViewModel
+                    {
+                        TherapistId = Model.Therapist.Id,
+                        IsActive = Model.Therapist.IsActive,
+                        ReturnTo = "Detail"
+                    })
                 </div>
 
             </div>

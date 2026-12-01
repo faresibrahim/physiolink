@@ -49,6 +49,8 @@ public class RescheduleEndpointTests
         public Task<RescheduleResult> RescheduleAsync(Guid applicationUserId, Guid appointmentId, RescheduleAppointmentDto request, CancellationToken ct = default) =>
             Task.FromResult(RescheduleResult.Of(outcome, new PatientAppointmentDto()));
 
+        public Task<CancelResult> CancelAsync(Guid applicationUserId, Guid appointmentId, CancellationToken ct = default) =>
+            throw new NotImplementedException();
         public Task<List<PatientSlotDto>> GetMySlotsAsync(Guid applicationUserId, DateTime? from, DateTime? to, CancellationToken ct = default) =>
             throw new NotImplementedException();
         public Task<RequestSlotResult> RequestSlotAsync(Guid applicationUserId, RequestSlotDto request, CancellationToken ct = default) =>
