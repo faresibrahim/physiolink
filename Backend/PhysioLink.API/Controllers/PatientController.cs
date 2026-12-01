@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using PhysioLink.API.Extensions;
 using PhysioLink.Application.DTOs.Patients;
 using PhysioLink.Application.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace PhysioLink.API.Controllers
 {
@@ -14,8 +16,10 @@ namespace PhysioLink.API.Controllers
     public class PatientController : ControllerBase
     {
         private readonly IPatientService _patientService;
-        public PatientController(IPatientService patientService)
+        private readonly ILogger<PatientController> _logger;
+        public PatientController(IPatientService patientService, ILogger<PatientController>? logger = null)
         {
+            _logger = logger ?? NullLogger<PatientController>.Instance;
             _patientService = patientService;
         }
 
@@ -61,6 +65,8 @@ namespace PhysioLink.API.Controllers
 
             var success = await _patientService.RegisterDeviceTokenAsync(pid, request.DeviceToken);
             if (!success) return NotFound();
+            _logger.LogInformation("Device token saved for patient {PatientId} (token ...{TokenTail})",
+                pid, request.DeviceToken?.Length > 8 ? request.DeviceToken[^8..] : request.DeviceToken);
             return NoContent();
         }
 

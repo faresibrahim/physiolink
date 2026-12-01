@@ -136,7 +136,11 @@ namespace PhysioLink.Infrastructure.Services
         private async Task SendAssignmentPushAsync(Guid patientId, ExerciseAssignment assignment, string title, string body)
         {
             var patient = await _dbContext.Patients.FirstOrDefaultAsync(p => p.PatientId == patientId);
-            if (string.IsNullOrWhiteSpace(patient?.DeviceToken)) return;
+            if (string.IsNullOrWhiteSpace(patient?.DeviceToken))
+            {
+                _logger.LogInformation("Push skipped: no device token for patient {PatientId} ({Title})", patientId, title);
+                return;
+            }
 
             try
             {

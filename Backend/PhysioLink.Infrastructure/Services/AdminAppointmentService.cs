@@ -546,7 +546,11 @@ namespace PhysioLink.Infrastructure.Services
             var patient = appointment.Patient
                 ?? await _dbContext.Patients.FirstOrDefaultAsync(p => p.PatientId == appointment.PatientId, ct);
             var deviceToken = patient?.DeviceToken;
-            if (string.IsNullOrWhiteSpace(deviceToken)) return;
+            if (string.IsNullOrWhiteSpace(deviceToken))
+            {
+                _logger.LogInformation("Push skipped: no device token for patient {PatientId} ({Title})", appointment.PatientId, title);
+                return;
+            }
 
             try
             {

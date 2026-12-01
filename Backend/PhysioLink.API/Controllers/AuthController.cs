@@ -6,6 +6,8 @@ using PhysioLink.API.RateLimiting;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Auth;
 using PhysioLink.Application.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 [ApiController]
 [Route("api/v1/auth")]
@@ -13,9 +15,12 @@ public class AuthController : ControllerBase
     {
     private readonly IAuthService _authService;
 
-    public AuthController(IAuthService authService)
+    private readonly ILogger<AuthController> _logger;
+
+    public AuthController(IAuthService authService, ILogger<AuthController>? logger = null)
     {
         _authService = authService;
+        _logger = logger ?? NullLogger<AuthController>.Instance;
     }
 
     [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
@@ -103,6 +108,9 @@ public class AuthController : ControllerBase
        var isLoggedOut = await _authService.LogoutAsync(refreshToken.RefreshToken);
        if(isLoggedOut == true)
         {
+            // Logout clears the account's single device token, so pushes stop for
+            // every device until one registers again — worth seeing in the logs.
+            _logger.LogInformation("Logout: refresh token revoked and device token cleared");
             return NoContent();
         }
         return Unauthorized();

@@ -3,6 +3,9 @@ using Microsoft.Extensions.Logging;
 
 public class FirebasePushNotificationSender : IPushNotificationSender
 {
+    // Enough to tell devices apart in logs without writing the whole token out.
+    private static string TokenTail(string token) => token.Length <= 8 ? token : token[^8..];
+
     private readonly ILogger<FirebasePushNotificationSender> _logger;
 
     public FirebasePushNotificationSender(ILogger<FirebasePushNotificationSender> logger)
@@ -37,15 +40,33 @@ public class FirebasePushNotificationSender : IPushNotificationSender
             },
         };
 
+        // DefaultInstance is null when the API started without Firebase credentials
+        // (FIREBASE_SERVICE_ACCOUNT_JSON_B64 unset) — say so instead of a bare NRE.
+        var messaging = FirebaseMessaging.DefaultInstance;
+        if (messaging is null)
+        {
+            _logger.LogError("Push not sent: Firebase is not configured (FIREBASE_SERVICE_ACCOUNT_JSON_B64 unset). Title: {Title}", title);
+            throw new InvalidOperationException("Firebase is not configured.");
+        }
+
         try
         {
-            await FirebaseMessaging.DefaultInstance.SendAsync(message, cancellationToken);
+            var messageId = await messaging.SendAsync(message, cancellationToken);
+            _logger.LogInformation("Push sent: {Title} (token ...{TokenTail}, firebase id {MessageId})",
+                title, TokenTail(deviceToken), messageId);
         }
         catch (FirebaseMessagingException ex) when (ex.MessagingErrorCode == MessagingErrorCode.Unregistered)
         {
-            
             // service layer can null out Patient.DeviceToken instead of retrying forever.
-            _logger.LogWarning("FCM token unregistered for send, caller should clear it");
+            _logger.LogWarning("Push not delivered: token ...{TokenTail} is unregistered (app removed or token rotated); caller should clear it",
+                TokenTail(deviceToken));
+            throw;
+        }
+        catch (FirebaseMessagingException ex)
+        {
+            // e.g. ThirdPartyAuthError = Firebase has no valid APNs key for iOS.
+            _logger.LogError(ex, "Push rejected by Firebase: {ErrorCode} / {FirebaseError} (token ...{TokenTail})",
+                ex.MessagingErrorCode, ex.ErrorCode, TokenTail(deviceToken));
             throw;
         }
     }
