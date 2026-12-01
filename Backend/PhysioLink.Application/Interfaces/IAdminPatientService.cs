@@ -10,5 +10,9 @@ namespace PhysioLink.Application.Interfaces
         Task<PatientDto> CreateAsync(CreatePatientDto createPatientDto);
         Task<PatientDto?> UpdateAsync(Guid id, UpdatePatientDto updatePatientDto);
         Task<bool> DeleteAsync(Guid id);
+
+        // Pauses or resumes a patient without touching anything else. Unlike
+        // DeleteAsync, the record, login and progress all stay.
+        Task<bool> SetActiveAsync(Guid id, bool isActive);
     }
 }

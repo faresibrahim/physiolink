@@ -288,6 +288,18 @@ namespace PhysioLink.Infrastructure.Services
             return true;
         }
 
+        public async Task<bool> SetActiveAsync(Guid id, bool isActive)
+        {
+            var patient = await _dbContext.Patients
+                .FirstOrDefaultAsync(p => p.PatientId == id);
+
+            if (patient == null) return false;
+
+            patient.IsActive = isActive;
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
+
         private static string GeneratePassword(int length = 10)
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";

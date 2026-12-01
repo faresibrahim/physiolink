@@ -129,7 +129,13 @@
                     </td>
                     <td><span dir="ltr">@patient.PhoneNumber</span></td>
                     <td>
-                        @await Html.PartialAsync("_DataTableBadge", patient.IsActive ? "Active" : "Inactive")
+                        @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
+                        {
+                            Controller = "Patients",
+                            Id = patient.PatientId,
+                            Name = $"{patient.FirstName} {patient.LastName}",
+                            IsActive = patient.IsActive
+                        })
                     </td>
                     <td class="dt-col-actions">
                         <div class="dt-menu" data-dt-menu>

@@ -48,11 +48,3 @@ public class TherapistFormViewModel
     public bool IsEdit { get; set; }
     public Guid? TherapistId { get; set; }
 }
-public class TherapistActiveSwitchViewModel
-{
-    public Guid TherapistId { get; set; }
-    public bool IsActive { get; set; }
-    // "Detail" returns to the therapist page; anything else to the list.
-    public string ReturnTo { get; set; } = "Index";
-    public int Page { get; set; } = 1;
-}

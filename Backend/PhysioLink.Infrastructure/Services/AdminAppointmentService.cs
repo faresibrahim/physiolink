@@ -171,15 +171,23 @@ namespace PhysioLink.Infrastructure.Services
         private const string InactiveTherapistMessage =
             "This therapist is currently unavailable and can't be booked.";
 
+        private const string InactivePatientMessage =
+            "This patient is inactive and can't be booked.";
+
         public async Task<AdminAppointmentDto> CreateAsync(CreateAppointmentDto dto)
         {
             var clinicId = _currentClinicService.GetCurrentClinicId()
                 ?? throw new InvalidOperationException("No clinic in context.");
 
-            var patientName = await _dbContext.Patients.AsNoTracking()
+            var patient = await _dbContext.Patients.AsNoTracking()
                 .Where(p => p.PatientId == dto.PatientId)
-                .Select(p => p.FirstName + " " + p.LastName)
-                .FirstOrDefaultAsync() ?? string.Empty;
+                .Select(p => new { Name = p.FirstName + " " + p.LastName, p.IsActive })
+                .FirstOrDefaultAsync();
+
+            if (patient is { IsActive: false })
+                throw new SlotConflictException(InactivePatientMessage);
+
+            var patientName = patient?.Name ?? string.Empty;
 
             // Slot-driven booking (the "New Appointment" modal): claim a specific open
             // slot so this path and the slot grid can never double-book. The slot is

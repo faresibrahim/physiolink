@@ -326,6 +326,26 @@ public class PatientsController : BaseController
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    // POST /Patients/SetActive/{id}
+    // The Active switch on the patients list and patient page. Inactive pauses the
+    // patient: no new bookings and no exercise reminders, while their record,
+    // login, history and progress all stay. Reversible, so no password gate.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetActive(Guid id, bool isActive, string? returnUrl)
+    {
+        if (!await _apiClient.SetPatientActiveAsync(id, isActive))
+            TempData["ErrorMessage"] = "Failed to update the patient's status. Please try again.";
+        else
+            TempData["SuccessMessage"] = isActive
+                ? "Patient is active and can be booked again."
+                : "Patient is inactive. No new appointments can be booked for them.";
+
+        return Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Index));
+    }
+
     // POST /Patients/Deactivate/{id}
     // Destructive, so the therapist re-enters their own account password to confirm.
     // Failures return to Detail — the patient is still there and the user stays in context.
