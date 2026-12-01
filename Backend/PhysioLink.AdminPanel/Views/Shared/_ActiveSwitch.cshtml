@@ -1,0 +1,16 @@
+@model PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
+
+@* Active / inactive switch for therapists and patients. Inactive keeps the record
+   and its history but stops new bookings. Submitting posts the opposite value to
+   {Controller}/SetActive; the page reloads where the user was, with a toast. *@
+<form method="post" asp-controller="@Model.Controller" asp-action="SetActive" asp-route-id="@Model.Id" class="active-switch-form">
+    <input type="hidden" name="isActive" value="@(Model.IsActive ? "false" : "true")" />
+    <input type="hidden" name="returnUrl" value="@($"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")" />
+    <button type="submit" class="active-switch" role="switch"
+            aria-checked="@(Model.IsActive ? "true" : "false")"
+            aria-label="@L["Active status of {0}", Model.Name]"
+            title="@L[Model.IsActive ? "Active: appointments can be booked" : "Inactive: no new appointments can be booked"]">
+        <span class="active-switch-track" aria-hidden="true"><span class="active-switch-thumb"></span></span>
+        <span class="active-switch-label">@L[Model.IsActive ? "Active" : "Inactive"]</span>
+    </button>
+</form>

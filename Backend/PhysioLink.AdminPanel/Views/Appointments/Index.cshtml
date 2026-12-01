@@ -278,7 +278,7 @@
                     @foreach (var patient in Model.Patients)
                     {
                         <option value="@patient.PatientId">
-                            @patient.FirstName @patient.LastName
+                            @patient.FirstName @patient.LastName @(patient.IsActive ? "" : $"({L["Inactive"].Value})")
                         </option>
                     }
                 </select>

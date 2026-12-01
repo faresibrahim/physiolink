@@ -277,6 +277,10 @@ public class ApiClient
         catch { return null; /* non-JSON body */ }
     }
 
+    public Task<bool> SetPatientActiveAsync(Guid id, bool isActive)
+        => ExecuteWithRefreshAsync(
+               c => c.PutAsJsonAsync($"api/v1/admin/patients/{id}/active", new { isActive }));
+
     public Task<bool> DeactivatePatientAsync(Guid id)
         => ExecuteWithRefreshAsync(
                c => c.DeleteAsync($"api/v1/admin/patients/{id}"));

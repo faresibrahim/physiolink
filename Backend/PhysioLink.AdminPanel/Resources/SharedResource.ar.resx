@@ -1279,9 +1279,6 @@
   <data name="{0} practitioners" xml:space="preserve">
     <value>المعالجون: {0}</value>
   </data>
-  <data name="Active: patients can book appointments" xml:space="preserve">
-    <value>نشط: يمكن للمرضى حجز المواعيد</value>
-  </data>
   <data name="Inactive: no new appointments can be booked" xml:space="preserve">
     <value>غير نشط: لا يمكن حجز مواعيد جديدة</value>
   </data>
@@ -1296,5 +1293,23 @@
   </data>
   <data name="This therapist is currently unavailable and can't be booked." xml:space="preserve">
     <value>هذا المعالج غير متاح حاليًا ولا يمكن الحجز معه.</value>
+  </data>
+  <data name="Active: appointments can be booked" xml:space="preserve">
+    <value>نشط: يمكن حجز المواعيد</value>
+  </data>
+  <data name="Active status of {0}" xml:space="preserve">
+    <value>حالة نشاط {0}</value>
+  </data>
+  <data name="Failed to update the patient's status. Please try again." xml:space="preserve">
+    <value>تعذّر تحديث حالة المريض. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Patient is active and can be booked again." xml:space="preserve">
+    <value>المريض نشط ويمكن الحجز له مجددًا.</value>
+  </data>
+  <data name="Patient is inactive. No new appointments can be booked for them." xml:space="preserve">
+    <value>المريض غير نشط. لا يمكن حجز مواعيد جديدة له.</value>
+  </data>
+  <data name="This patient is inactive and can't be booked." xml:space="preserve">
+    <value>هذا المريض غير نشط ولا يمكن الحجز له.</value>
   </data>
 </root>

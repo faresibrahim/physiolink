@@ -199,11 +199,11 @@ public class TherapistsController : BaseController
     // clinic, but no new appointments can be booked with them until switched back.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetActive(Guid id, bool isActive, string? returnTo, int page = 1)
+    public async Task<IActionResult> SetActive(Guid id, bool isActive, string? returnUrl)
     {
-        IActionResult Back() => returnTo == nameof(Detail)
-            ? RedirectToAction(nameof(Detail), new { id })
-            : RedirectToAction(nameof(Index), new { page });
+        IActionResult Back() => Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Index));
 
         var therapist = await _apiClient.GetTherapistByIdAsync(id);
         if (therapist == null)

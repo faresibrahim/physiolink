@@ -89,6 +89,14 @@ namespace PhysioLink.API.Controllers.Admin
             }
         }
 
+        [HttpPut("{id:guid}/active")]
+        public async Task<IActionResult> SetActive(Guid id, [FromBody] SetPatientActiveDto dto)
+        {
+            var result = await _adminPatientService.SetActiveAsync(id, dto.IsActive!.Value);
+            if (!result) return NotFound();
+            return NoContent();
+        }
+
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {

@@ -25,11 +25,12 @@ namespace PhysioLink.Infrastructure.Services
         {
             var patient = await _dbContext.Patients.AsNoTracking()
                 .Where(p => p.ApplicationUserId == applicationUserId)
-                .Select(p => new { p.PatientId, p.TherapistId })
+                .Select(p => new { p.PatientId, p.TherapistId, p.IsActive })
                 .FirstOrDefaultAsync(ct);
 
-            // Unassigned patient -> empty list, not an error (D10).
-            if (patient?.TherapistId == null)
+            // Unassigned patient -> empty list, not an error (D10). Same for a
+            // patient the clinic has switched to inactive.
+            if (patient?.TherapistId == null || !patient.IsActive)
                 return [];
 
             // Therapist switched off in the admin panel (vacation, leave): no slots
@@ -68,14 +69,14 @@ namespace PhysioLink.Infrastructure.Services
         {
             var patient = await _dbContext.Patients.AsNoTracking()
                 .Where(p => p.ApplicationUserId == applicationUserId)
-                .Select(p => new { p.PatientId, p.ClinicId, p.TherapistId })
+                .Select(p => new { p.PatientId, p.ClinicId, p.TherapistId, p.IsActive })
                 .FirstOrDefaultAsync(ct);
 
             if (patient == null)
                 return RequestSlotResult.PatientNotFound();
 
-            // Unassigned patient cannot book (D10) — treat as a conflict.
-            if (patient.TherapistId == null)
+            // Unassigned (D10) or inactive patients cannot book — treat as a conflict.
+            if (patient.TherapistId == null || !patient.IsActive)
                 return RequestSlotResult.Conflict();
 
             var now = DateTime.UtcNow;
@@ -133,7 +134,7 @@ namespace PhysioLink.Infrastructure.Services
         {
             var patient = await _dbContext.Patients.AsNoTracking()
                 .Where(p => p.ApplicationUserId == applicationUserId)
-                .Select(p => new { p.PatientId, p.ClinicId, p.TherapistId })
+                .Select(p => new { p.PatientId, p.ClinicId, p.TherapistId, p.IsActive })
                 .FirstOrDefaultAsync(ct);
 
             if (patient == null)
@@ -168,7 +169,8 @@ namespace PhysioLink.Infrastructure.Services
                     return RescheduleResult.Of(RescheduleOutcome.NotReschedulable);
             }
 
-            if (patient.TherapistId == null || request.SlotId == appointment.AppointmentSlotId)
+            if (patient.TherapistId == null || !patient.IsActive
+                || request.SlotId == appointment.AppointmentSlotId)
                 return RescheduleResult.Of(RescheduleOutcome.SlotUnavailable);
 
             await using var tx = await _dbContext.Database.BeginTransactionAsync(ct);

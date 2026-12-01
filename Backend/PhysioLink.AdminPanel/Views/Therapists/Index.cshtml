@@ -56,12 +56,12 @@
                     </div>
                 </div>
 
-                @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.TherapistActiveSwitchViewModel
+                @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
                 {
-                    TherapistId = therapist.Id,
-                    IsActive = therapist.IsActive,
-                    ReturnTo = "Index",
-                    Page = Model.CurrentPage
+                    Controller = "Therapists",
+                    Id = therapist.Id,
+                    Name = $"{therapist.FirstName} {therapist.LastName}",
+                    IsActive = therapist.IsActive
                 })
 
             </div>

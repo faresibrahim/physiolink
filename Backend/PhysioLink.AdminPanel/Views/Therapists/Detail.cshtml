@@ -27,11 +27,12 @@
                         @Model.Therapist.Specialty
                     </p>
 
-                    @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.TherapistActiveSwitchViewModel
+                    @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
                     {
-                        TherapistId = Model.Therapist.Id,
-                        IsActive = Model.Therapist.IsActive,
-                        ReturnTo = "Detail"
+                        Controller = "Therapists",
+                        Id = Model.Therapist.Id,
+                        Name = $"{Model.Therapist.FirstName} {Model.Therapist.LastName}",
+                        IsActive = Model.Therapist.IsActive
                     })
                 </div>
 

@@ -37,7 +37,13 @@
                     <div>
                         <h2 class="profile-name">@Model.Patient.FirstName @Model.Patient.LastName</h2>
                         <p class="profile-meta">@Model.Patient.Diagnosis</p>
-                        @await Html.PartialAsync("_StatusBadge", Model.Patient.IsActive ? "Active" : "Inactive")
+                        @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
+                        {
+                            Controller = "Patients",
+                            Id = Model.Patient.PatientId,
+                            Name = $"{Model.Patient.FirstName} {Model.Patient.LastName}",
+                            IsActive = Model.Patient.IsActive
+                        })
                     </div>
                 </div>
 
