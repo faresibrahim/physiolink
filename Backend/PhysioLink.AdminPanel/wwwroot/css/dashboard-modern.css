@@ -1,0 +1,998 @@
+/* =============================================================================
+   MODERN DASHBOARD (Views/Dashboard/Modern.cshtml)
+   -----------------------------------------------------------------------------
+   Loaded by that view only; every class starts with .dm-, so nothing here can
+   reach another page. Colours, spacing and type come from physiolink.css.
+   Navy is kept for the hero; everything else stays on the panel's flat white
+   cards. Written mobile-first.
+   ============================================================================= */
+
+.dm {
+    --dm-navy: #0A1C38;
+    --dm-navy-2: #10305F;
+    --dm-glow: #6EA8FF;
+    --dm-on-navy: rgba(255, 255, 255, 0.74);
+    --dm-line: rgba(255, 255, 255, 0.12);
+    --dm-open: #B5D0F5;
+    --dm-gap: var(--space-3);
+}
+
+@keyframes dm-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes dm-grow-y {
+    from { transform: scaleY(0); }
+    to   { transform: none; }
+}
+
+@keyframes dm-grow-x {
+    from { transform: scaleX(0); }
+    to   { transform: none; }
+}
+
+@keyframes dm-ring {
+    from { stroke-dasharray: 0 100; }
+}
+
+@keyframes dm-arm {
+    from { transform: rotate(0deg); }
+}
+
+@keyframes dm-pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.35; }
+}
+
+/* A row that arrived while the page was open */
+@keyframes dm-arrive {
+    0%   { opacity: 0; transform: translateY(-12px); background: #CDEBDB; }
+    12%  { opacity: 1; transform: none; background: #CDEBDB; }
+    100% { background: transparent; }
+}
+
+/* ---- Hero ------------------------------------------------------------------ */
+
+.dm-hero {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: var(--dm-gap);
+    border-radius: var(--radius-lg);
+    color: #fff;
+    background:
+        radial-gradient(60% 120% at 88% 0%, rgba(0, 98, 217, 0.55) 0%, transparent 70%),
+        linear-gradient(120deg, var(--dm-navy) 0%, var(--dm-navy-2) 100%);
+}
+
+[dir="rtl"] .dm-hero {
+    background:
+        radial-gradient(60% 120% at 12% 0%, rgba(0, 98, 217, 0.55) 0%, transparent 70%),
+        linear-gradient(240deg, var(--dm-navy) 0%, var(--dm-navy-2) 100%);
+}
+
+/* Fills the corner opposite the greeting, where the screen is wide enough */
+.dm-dial {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: var(--space-4);
+    width: 280px;
+    height: 136px;
+    pointer-events: none;
+    stroke: rgba(255, 255, 255, 0.16);
+}
+
+[dir="rtl"] .dm-dial {
+    transform: scaleX(-1);
+}
+
+.dm-dial-ticks {
+    stroke: rgba(255, 255, 255, 0.3);
+    stroke-width: 6;
+    stroke-dasharray: 0.5 4.5;
+    stroke-dashoffset: 0.25;
+}
+
+.dm-dial-ticks-major {
+    stroke: rgba(255, 255, 255, 0.6);
+    stroke-width: 18;
+    stroke-dasharray: 0.7 29.3;
+    stroke-dashoffset: 0.35;
+}
+
+.dm-dial-sweep {
+    fill: rgba(110, 168, 255, 0.16);
+    stroke: none;
+}
+
+.dm-dial-arm {
+    stroke: var(--dm-glow);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* Opens to 120 degrees once, on load */
+.dm-dial-arm-moving {
+    transform: rotate(120deg);
+    transform-origin: 140px 136px;
+    animation: dm-arm 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.dm-dial-hub {
+    fill: var(--dm-glow);
+    stroke: none;
+}
+
+.dm-hero-top {
+    position: relative;
+    padding: var(--space-3);
+}
+
+.dm-hero-date {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: #A9CBFF;
+}
+
+.dm-hero-title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+}
+
+.dm-hero-sub {
+    margin: var(--space-1) 0 0;
+    color: var(--dm-on-navy);
+}
+
+.dm a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.dm .dm-hero a:focus-visible {
+    outline-color: #fff;
+}
+
+/* Headline numbers: two by two on a phone, one line from tablet up */
+.dm-kpis {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--dm-line);
+    background: rgba(6, 18, 38, 0.36);
+}
+
+/* Subgrid: a label that wraps in one cell moves every figure in its row, so the
+   numbers always share a baseline */
+.dm-kpi {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-3);
+    border-inline-start: 1px solid var(--dm-line);
+    transition: background-color 150ms;
+}
+
+    .dm-kpi:nth-child(odd) {
+        border-inline-start: none;
+    }
+
+    .dm-kpi:nth-child(n + 3) {
+        border-top: 1px solid var(--dm-line);
+    }
+
+    .dm-kpi:hover {
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+.dm-kpi-label {
+    color: var(--dm-on-navy);
+    font-weight: 500;
+}
+
+.dm-kpi-value {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.dm-kpi-note {
+    padding-top: var(--space-1);
+    font-size: var(--font-size-xs);
+    color: var(--dm-on-navy);
+}
+
+    .dm-kpi-note b {
+        color: #fff;
+        font-weight: 600;
+    }
+
+/* ---- Grid ------------------------------------------------------------------ */
+
+.dm-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--dm-gap);
+}
+
+.dm-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    animation: dm-rise 360ms ease-out both;
+}
+
+.dm-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.dm-card-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 24px;
+}
+
+.dm-card-sub {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+}
+
+.dm-link {
+    flex-shrink: 0;
+    margin: -10px calc(var(--space-2) * -1);
+    padding: 10px var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--primary);
+    font-weight: 500;
+    line-height: 24px;
+    white-space: nowrap;
+}
+
+    .dm-link:hover {
+        text-decoration: underline;
+    }
+
+.dm-count-alert {
+    min-width: 24px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--warning-soft);
+    color: var(--warning-text);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-align: center;
+}
+
+/* ---- Rows shared by the lists ---------------------------------------------- */
+
+.dm-rows,
+.dm-timeline,
+.dm-days,
+.dm-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .dm-rows > li + li {
+        border-top: 1px solid var(--divider-soft);
+    }
+
+.dm-row,
+.dm-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    margin: 0 calc(var(--space-2) * -1);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    transition: background-color 150ms;
+}
+
+    .dm-row:hover,
+    .dm-slot:hover {
+        background: var(--surface-sunken);
+    }
+
+.dm-row-text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dm-name,
+.dm-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dm-name {
+    font-weight: 500;
+}
+
+.dm-meta {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+}
+
+.dm-row-end {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.dm-slot-time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dm-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+    .dm-empty p {
+        margin: 0;
+        max-width: 28ch;
+    }
+
+    .dm-empty > svg {
+        width: 32px;
+        height: 32px;
+        color: var(--secondary);
+    }
+
+/* ---- Home exercise activity ------------------------------------------------ */
+
+.dm-activity-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.dm-chart-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.dm-figure {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.dm-figure-value {
+    font-size: var(--font-size-3xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.dm-figure-label {
+    color: var(--text-secondary);
+}
+
+.dm-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--divider-soft);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+    .dm-delta svg {
+        width: 12px;
+        height: 12px;
+    }
+
+.dm-delta-up {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.dm-bars {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    min-height: 152px;
+}
+
+.dm-bar-col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--radius-sm);
+}
+
+.dm-bar-track {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    /* Room for the value above the tallest bar */
+    padding-top: 20px;
+    border-bottom: 1px solid var(--divider);
+}
+
+.dm-bar {
+    position: relative;
+    width: 62%;
+    max-width: 24px;
+    min-height: 4px;
+    border-radius: 4px 4px 0 0;
+    background: #7FAAE3;
+    transform-origin: bottom;
+    animation: dm-grow-y 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.dm-bar-today .dm-bar,
+.dm-bar-col:hover .dm-bar {
+    background: var(--primary);
+}
+
+.dm-bar-value {
+    position: absolute;
+    bottom: 100%;
+    inset-inline: -8px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    text-align: center;
+}
+
+.dm-bar-day {
+    padding-top: var(--space-1);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.dm-bar-today .dm-bar-day {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.dm-tip {
+    position: absolute;
+    bottom: 100%;
+    inset-inline-start: 50%;
+    z-index: 2;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--text-primary);
+    color: #fff;
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 120ms;
+}
+
+[dir="rtl"] .dm-tip {
+    transform: translateX(50%);
+}
+
+/* First and last columns: keep the tooltip inside the card */
+.dm-bar-col:nth-child(-n + 3) .dm-tip {
+    inset-inline-start: 0;
+    transform: none;
+}
+
+.dm-bar-col:nth-last-of-type(-n + 3) .dm-tip {
+    inset-inline: auto 0;
+    transform: none;
+}
+
+.dm-bar-col:hover .dm-tip {
+    opacity: 1;
+}
+
+.dm-engage {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--divider-soft);
+}
+
+.dm-ring {
+    position: relative;
+    flex-shrink: 0;
+    width: 96px;
+    height: 96px;
+}
+
+    .dm-ring svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .dm-ring circle {
+        fill: none;
+        stroke-width: 10;
+    }
+
+.dm-ring-track {
+    stroke: var(--secondary-soft);
+}
+
+.dm-ring-fill {
+    stroke: var(--secondary);
+    stroke-linecap: round;
+    animation: dm-ring 700ms ease-out both;
+}
+
+.dm-ring-value {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.dm-engage-line,
+.dm-effort {
+    margin: 0;
+}
+
+.dm-effort {
+    margin-top: var(--space-1);
+    color: var(--text-secondary);
+}
+
+    .dm-effort b {
+        color: var(--text-primary);
+    }
+
+/* ---- Upcoming appointments: a timeline ------------------------------------- */
+
+.dm-slot-when {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    width: 80px;
+}
+
+/* The dot sits on a rule that runs through every row */
+.dm-slot-dot {
+    position: relative;
+    align-self: stretch;
+    flex-shrink: 0;
+    width: 12px;
+    margin-block: calc(var(--space-1) * -1);
+    background: linear-gradient(var(--divider), var(--divider)) center / 2px 100% no-repeat;
+}
+
+    .dm-slot-dot::after {
+        content: "";
+        position: absolute;
+        top: calc(50% - 5px);
+        inset-inline-start: 1px;
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--primary);
+        border-radius: 50%;
+        background: var(--surface);
+    }
+
+.dm-timeline > li:first-child .dm-slot-dot {
+    background-position: center bottom;
+    background-size: 2px 50%;
+}
+
+    .dm-timeline > li:first-child .dm-slot-dot::after {
+        background: var(--primary);
+        box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+.dm-timeline > li:last-child .dm-slot-dot {
+    background-position: center top;
+    background-size: 2px 50%;
+}
+
+.dm-timeline > li:only-child .dm-slot-dot {
+    background: none;
+}
+
+/* ---- Next 7 days ----------------------------------------------------------- */
+
+.dm-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    line-height: 24px;
+    color: var(--text-secondary);
+}
+
+    .dm-legend b {
+        color: var(--text-primary);
+    }
+
+.dm-key::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: var(--space-1);
+    border-radius: 2px;
+}
+
+.dm-key-booked::before,
+.dm-seg-booked {
+    background: var(--primary);
+}
+
+.dm-key-open::before,
+.dm-seg-open {
+    background: var(--dm-open);
+}
+
+.dm-days {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.dm-day {
+    display: grid;
+    grid-template-columns: 56px 24px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+}
+
+.dm-day-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dm-day-date {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.dm-day-today .dm-day-name,
+.dm-day-today .dm-day-date {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.dm-day-bar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--divider-soft);
+}
+
+    .dm-day-bar > span {
+        transform-origin: left;
+        animation: dm-grow-x 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+[dir="rtl"] .dm-day-bar > span {
+    transform-origin: right;
+}
+
+.dm-day-count {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+    .dm-day-count b {
+        color: var(--text-primary);
+    }
+
+/* ---- Live activity --------------------------------------------------------- */
+
+.dm-live {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--success-soft);
+    color: var(--success-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+    .dm-live::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: dm-pulse 1.8s ease-in-out infinite;
+    }
+
+.dm-events {
+    flex: 1;
+    /* Holds the card open while the first rows load */
+    min-height: 320px;
+}
+
+    .dm-events > li + li {
+        border-top: 1px solid var(--divider-soft);
+    }
+
+    /* A phone shows the latest six */
+    .dm-events > li:nth-child(n + 7) {
+        display: none;
+    }
+
+    .dm-events > li.is-new .dm-event {
+        animation: dm-arrive 3s ease-out both;
+    }
+
+.dm-event {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    min-height: 52px;
+    margin-inline: calc(var(--space-2) * -1);
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    transition: background-color 150ms;
+}
+
+    .dm-event:hover {
+        background: var(--surface-sunken);
+    }
+
+.dm-event-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+    .dm-event-icon svg {
+        width: var(--icon-sm);
+        height: var(--icon-sm);
+    }
+
+.dm-event-exercise .dm-event-icon {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.dm-event-cancellation .dm-event-icon {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.dm-event-when,
+.dm-event-text,
+.dm-event-effort {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+}
+
+.dm-event-when,
+.dm-event-effort {
+    text-align: end;
+    white-space: nowrap;
+}
+
+.dm-event-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dm-event-effort b {
+    color: var(--text-primary);
+}
+
+.dm-feed-empty {
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    padding: var(--space-3);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+/* ---- Therapist workload ---------------------------------------------------- */
+
+.dm-row-team .dm-row-end {
+    width: 88px;
+    gap: var(--space-1);
+}
+
+.dm-load {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    background: var(--dm-open);
+}
+
+    .dm-load > span {
+        display: block;
+        height: 100%;
+        background: var(--primary);
+    }
+
+.dm-load-none {
+    background: var(--divider-soft);
+}
+
+/* ---- Tablet: two columns --------------------------------------------------- */
+
+@media (min-width: 640px) {
+    .dm-events > li:nth-child(n + 7) {
+        display: list-item;
+    }
+
+    .dm-hero-top {
+        padding: var(--space-4);
+    }
+
+    .dm-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+        .dm-kpi:nth-child(n + 3) {
+            border-top: none;
+        }
+
+        .dm-kpi:nth-child(n + 2) {
+            border-inline-start: 1px solid var(--dm-line);
+        }
+
+    .dm-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dm-activity,
+    .dm-patients {
+        grid-column: 1 / -1;
+    }
+
+    .dm-feed {
+        grid-row: span 2;
+    }
+
+    .dm-grid-plain .dm-patients {
+        grid-column: auto;
+    }
+
+    .dm-activity-body {
+        grid-template-columns: minmax(0, 1fr) 176px;
+        grid-template-areas:
+            "figure engage"
+            "chart  engage";
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: var(--space-2) var(--space-4);
+    }
+
+    .dm-chart-side {
+        grid-area: figure;
+    }
+
+    .dm-bars {
+        grid-area: chart;
+    }
+
+    .dm-engage {
+        grid-area: engage;
+        flex-direction: column;
+        justify-content: center;
+        gap: var(--space-2);
+        padding: 0;
+        padding-inline-start: var(--space-4);
+        border-top: none;
+        border-inline-start: 1px solid var(--divider-soft);
+        text-align: center;
+    }
+
+    .dm-ring {
+        width: 112px;
+        height: 112px;
+    }
+}
+
+/* ---- Desktop: three columns, live activity down the side ------------------- */
+
+@media (min-width: 1000px) {
+    .dm-kpi {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .dm-hero-title {
+        font-size: var(--font-size-3xl);
+    }
+
+    .dm-dial {
+        display: block;
+    }
+
+    .dm-hero-text {
+        padding-inline-end: 304px;
+    }
+
+    .dm-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dm-activity {
+        grid-column: 1 / span 2;
+    }
+
+    .dm-feed {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+
+    .dm-patients {
+        grid-column: auto;
+    }
+}

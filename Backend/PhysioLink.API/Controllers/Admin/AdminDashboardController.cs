@@ -22,5 +22,19 @@ namespace PhysioLink.API.Controllers.Admin
             var result = await _adminDashboardService.GetAsync();
             return Ok(result);
         }
+
+        [HttpGet("insights")]
+        public async Task<IActionResult> GetInsights()
+        {
+            var result = await _adminDashboardService.GetInsightsAsync();
+            return Ok(result);
+        }
+
+        [HttpGet("activity")]
+        public async Task<IActionResult> GetActivity()
+        {
+            var result = await _adminDashboardService.GetActivityAsync();
+            return Ok(result);
+        }
     }
 }
