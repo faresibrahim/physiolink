@@ -43,7 +43,7 @@ PhysioLink.AdminPanel/
 ## Features
 
 ### Dashboard
-Therapist/patient counts, today's appointment count, active assignment count, 5 upcoming confirmed appointments, 5 recent patients.
+Headline counts, home-exercise activity, a live feed of what patients do in the app, upcoming appointments, the next 7 days' booked and open slots, requests, therapist workload and recent patients. `DashboardDesign=Classic` shows the previous dashboard.
 
 ### Therapists
 List (paged), detail (with assigned patients), create, edit, deactivate, weekly slot schedule with per-cell open/close toggling.
@@ -133,6 +133,7 @@ healthcheckPath = "/health"
 |---|---|
 | `ApiBaseUrl` | Points at the live API |
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `DashboardDesign` | Optional. `Classic` shows the previous dashboard; leave unset for the current one |
 
 No `CONNECTION_STRING` — this service never touches the database directly, only the API over HTTP.
 

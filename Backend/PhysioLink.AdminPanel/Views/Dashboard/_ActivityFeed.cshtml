@@ -1,0 +1,67 @@
+@model List<PhysioLink.AdminPanel.Services.DashboardActivityItem>
+@using PhysioLink.AdminPanel.Helpers
+
+@* The rows of the dashboard's live feed; see DashboardController.Activity *@
+
+@functions {
+    string When(DateTime utc)
+    {
+        var age = DateTime.UtcNow - DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        if (age.TotalMinutes < 1) return L["Just now"].Value;
+        if (age.TotalMinutes < 60) return L["{0} min ago", (int)age.TotalMinutes].Value;
+
+        var local = ClinicTime.ToLocal(utc);
+        if (local.Date == ClinicTime.Today) return local.ToString("h:mm tt");
+        if (local.Date == ClinicTime.Today.AddDays(-1)) return L["Yesterday"].Value;
+        return local.ToString(DatePatterns.MonthDay);
+    }
+
+    string Session(DateTime? utc)
+    {
+        if (utc == null) return "";
+        var local = ClinicTime.ToLocal(utc.Value);
+        return L[ClinicTime.DayLabel(local)].Value + " " + local.ToString("h:mm tt");
+    }
+}
+
+@if (Model.Count == 0)
+{
+    <li class="dm-feed-empty">@L["Nothing in the last 14 days. Exercises patients log in the app appear here."]</li>
+}
+@foreach (var item in Model)
+{
+    var href = item.Type switch
+    {
+        "Exercise"     => Url.Action("Progress", "Patients", new { id = item.PatientId }),
+        "Cancellation" => Url.Action("History", "Appointments"),
+        _              => Url.Action("Requests", "Appointments"),
+    };
+    var icon = item.Type switch
+    {
+        "Exercise"     => "m5 12.5 4.5 4.5L19 7.5",
+        "Reschedule"   => "M4 9h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4",
+        "Cancellation" => "M6 6l12 12M18 6 6 18",
+        _              => "M12 5v14M5 12h14",
+    };
+    var text = item.Type switch
+    {
+        "Exercise"     => L["Logged {0}", item.ExerciseName ?? ""].Value,
+        "Reschedule"   => L["Asked to move to {0}", Session(item.AppointmentTime)].Value,
+        "Cancellation" => L["Cancelled {0}", Session(item.AppointmentTime)].Value,
+        _              => L["Asked for {0}", Session(item.AppointmentTime)].Value,
+    };
+    <li data-key="@item.Type-@item.PatientId-@item.OccurredAt.Ticks">
+        <a class="dm-event dm-event-@item.Type.ToLowerInvariant()" href="@href">
+            <span class="dm-event-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="@icon" /></svg>
+            </span>
+            <span class="dm-name"><bdi>@item.PatientName</bdi></span>
+            <span class="dm-event-when">@When(item.OccurredAt)</span>
+            <span class="dm-event-text" title="@text">@text</span>
+            @if (item.Rating is int rating)
+            {
+                <span class="dm-event-effort">@L["Effort"] <b><bdi>@rating/10</bdi></b></span>
+            }
+        </a>
+    </li>
+}

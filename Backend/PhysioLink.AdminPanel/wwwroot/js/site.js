@@ -316,3 +316,11 @@
         requireFields: requireFields
     };
 })();
+
+// The dashboard's empty cards link to the list pages with #new: open that page's create modal straight away.
+window.addEventListener('load', function () {
+    if (location.hash !== '#new') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    var open = window.openPatientModal || window.openAppointmentModal;
+    if (open) open();
+});

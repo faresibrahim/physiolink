@@ -1312,4 +1312,76 @@
   <data name="This patient is inactive and can't be booked." xml:space="preserve">
     <value>هذا المريض غير نشط ولا يمكن الحجز له.</value>
   </data>
+  <data name="exercised in the last 7 days" xml:space="preserve">
+    <value>تمرّنوا خلال آخر 7 أيام</value>
+  </data>
+  <data name="Next:" xml:space="preserve">
+    <value>التالي:</value>
+  </data>
+  <data name="logged in the last 7 days" xml:space="preserve">
+    <value>تمرينًا مسجّلًا خلال آخر 7 أيام</value>
+  </data>
+  <data name="open slots, next 7 days" xml:space="preserve">
+    <value>مواعيد متاحة خلال 7 أيام</value>
+  </data>
+  <data name="Home exercise activity" xml:space="preserve">
+    <value>نشاط التمارين المنزلية</value>
+  </data>
+  <data name="Exercises patients logged in the app, last 14 days" xml:space="preserve">
+    <value>التمارين التي سجّلها المرضى في التطبيق خلال آخر 14 يومًا</value>
+  </data>
+  <data name="vs previous 7 days" xml:space="preserve">
+    <value>مقارنة بالأيام السبعة السابقة</value>
+  </data>
+  <data name="{0} of {1} patients with a program exercised in the last 7 days" xml:space="preserve">
+    <value>{0} من أصل {1} من المرضى ذوي البرامج تمرّنوا خلال آخر 7 أيام</value>
+  </data>
+  <data name="Next 7 days" xml:space="preserve">
+    <value>الأيام السبعة القادمة</value>
+  </data>
+  <data name="All caught up. New booking requests appear here." xml:space="preserve">
+    <value>لا توجد طلبات معلّقة. ستظهر طلبات الحجز الجديدة هنا.</value>
+  </data>
+  <data name="Therapist workload" xml:space="preserve">
+    <value>عبء عمل المعالجين</value>
+  </data>
+  <data name="Booked share of their slots, next 7 days" xml:space="preserve">
+    <value>نسبة المواعيد المحجوزة خلال 7 أيام</value>
+  </data>
+  <data name="No therapists yet." xml:space="preserve">
+    <value>لا يوجد معالجون بعد.</value>
+  </data>
+  <data name="Live activity" xml:space="preserve">
+    <value>النشاط المباشر</value>
+  </data>
+  <data name="Live" xml:space="preserve">
+    <value>مباشر</value>
+  </data>
+  <data name="What patients are doing in the app" xml:space="preserve">
+    <value>ما يقوم به المرضى في التطبيق</value>
+  </data>
+  <data name="Just now" xml:space="preserve">
+    <value>الآن</value>
+  </data>
+  <data name="{0} min ago" xml:space="preserve">
+    <value>قبل {0} د</value>
+  </data>
+  <data name="Logged {0}" xml:space="preserve">
+    <value>سجّل {0}</value>
+  </data>
+  <data name="Asked for {0}" xml:space="preserve">
+    <value>طلب موعدًا: {0}</value>
+  </data>
+  <data name="Asked to move to {0}" xml:space="preserve">
+    <value>طلب نقل الموعد إلى {0}</value>
+  </data>
+  <data name="Cancelled {0}" xml:space="preserve">
+    <value>ألغى موعد {0}</value>
+  </data>
+  <data name="Effort" xml:space="preserve">
+    <value>الجهد</value>
+  </data>
+  <data name="Nothing in the last 14 days. Exercises patients log in the app appear here." xml:space="preserve">
+    <value>لا نشاط خلال آخر 14 يومًا. ستظهر هنا التمارين التي يسجّلها المرضى في التطبيق.</value>
+  </data>
 </root>

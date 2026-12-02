@@ -10,5 +10,10 @@ namespace PhysioLink.AdminPanel.ViewModels
         public int TodayAppointments { get; set; }
         public List<AppointmentSummaryResponse> UpcomingAppointments { get; set; } = [];
         public List<PatientResponse> RecentPatients { get; set; } = [];
+
+        // Modern dashboard only. Null Insights = the API could not provide them;
+        // the page then leaves the charts out.
+        public DashboardInsightsResponse? Insights { get; set; }
+        public List<AppointmentRequestResponse> PendingRequests { get; set; } = [];
     }
 }

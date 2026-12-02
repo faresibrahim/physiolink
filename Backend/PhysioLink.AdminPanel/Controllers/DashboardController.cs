@@ -10,9 +10,11 @@ namespace PhysioLink.AdminPanel.Controllers
     public class DashboardController : BaseController
     {
         private readonly ApiClient _apiClient;
-        public DashboardController(ApiClient apiClient)
+        private readonly IConfiguration _configuration;
+        public DashboardController(ApiClient apiClient, IConfiguration configuration)
         {
             _apiClient = apiClient;
+            _configuration = configuration;
         }
 
         
@@ -36,7 +38,28 @@ namespace PhysioLink.AdminPanel.Controllers
             viewModel.UpcomingAppointments = appointments?.Items ?? [];
             viewModel.RecentPatients       = recentPatients?.Items ?? [];
 
-            return View(viewModel);
+            // DashboardDesign=Classic (appsettings or environment variable) brings back
+            // the previous dashboard, Index.cshtml, without a code change.
+            if (string.Equals(_configuration["DashboardDesign"], "Classic", StringComparison.OrdinalIgnoreCase))
+                return View(viewModel);
+
+            viewModel.Insights        = await _apiClient.GetDashboardInsightsAsync();
+            viewModel.PendingRequests = await _apiClient.GetAppointmentRequestsAsync(null) ?? [];
+
+            return View("Modern", viewModel);
+        }
+
+        // The live feed's rows, fetched by the dashboard every few seconds. On 401 the
+        // page reloads itself, which refreshes the session the normal way.
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Activity()
+        {
+            var (status, items) = await _apiClient.GetDashboardActivityAsync();
+            if (status != System.Net.HttpStatusCode.OK)
+                return StatusCode((int)status);
+
+            return PartialView("_ActivityFeed", items);
         }
     }
 }

@@ -204,6 +204,22 @@ public class ApiClient
         => ExecuteWithRefreshAsync<DashboardStatsResponse>(
                c => c.GetAsync("api/v1/admin/dashboard"));
 
+    public Task<DashboardInsightsResponse?> GetDashboardInsightsAsync()
+        => ExecuteWithRefreshAsync<DashboardInsightsResponse>(
+               c => c.GetAsync("api/v1/admin/dashboard/insights"));
+
+    // Polled in the background, so it deliberately never refreshes the session: a
+    // refresh racing one from a page the user just opened would spend the same
+    // refresh token twice and sign them out. The caller handles the 401 instead.
+    public async Task<(System.Net.HttpStatusCode Status, List<DashboardActivityItem> Items)> GetDashboardActivityAsync()
+    {
+        using var response = await CreateAuthenticatedClient().GetAsync("api/v1/admin/dashboard/activity");
+        var items = response.IsSuccessStatusCode
+            ? await response.Content.ReadFromJsonAsync<List<DashboardActivityItem>>()
+            : null;
+        return (response.StatusCode, items ?? []);
+    }
+
     // -------------------------------------------------------------------------
     // Therapists
     // -------------------------------------------------------------------------
