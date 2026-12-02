@@ -3,16 +3,14 @@
    -----------------------------------------------------------------------------
    Loaded by that view only; every class starts with .dm-, so nothing here can
    reach another page. Colours, spacing and type come from physiolink.css.
-   Navy is kept for the hero; everything else stays on the panel's flat white
+   The hero is the primary blue; everything else stays on the panel's flat white
    cards. Written mobile-first.
    ============================================================================= */
 
 .dm {
-    --dm-navy: #0A1C38;
-    --dm-navy-2: #10305F;
-    --dm-glow: #6EA8FF;
-    --dm-on-navy: rgba(255, 255, 255, 0.74);
-    --dm-line: rgba(255, 255, 255, 0.12);
+    --dm-glow: #A9CBFF;
+    --dm-on-hero: rgba(255, 255, 255, 0.84);
+    --dm-line: rgba(255, 255, 255, 0.2);
     --dm-open: #B5D0F5;
     --dm-gap: var(--space-3);
 }
@@ -60,15 +58,7 @@
     margin-bottom: var(--dm-gap);
     border-radius: var(--radius-lg);
     color: #fff;
-    background:
-        radial-gradient(60% 120% at 88% 0%, rgba(0, 98, 217, 0.55) 0%, transparent 70%),
-        linear-gradient(120deg, var(--dm-navy) 0%, var(--dm-navy-2) 100%);
-}
-
-[dir="rtl"] .dm-hero {
-    background:
-        radial-gradient(60% 120% at 12% 0%, rgba(0, 98, 217, 0.55) 0%, transparent 70%),
-        linear-gradient(240deg, var(--dm-navy) 0%, var(--dm-navy-2) 100%);
+    background: var(--primary);
 }
 
 /* Fills the corner opposite the greeting, where the screen is wide enough */
@@ -133,7 +123,7 @@
     margin: 0 0 var(--space-1);
     font-size: var(--font-size-sm);
     font-weight: 500;
-    color: #A9CBFF;
+    color: var(--dm-on-hero);
 }
 
 .dm-hero-title {
@@ -147,7 +137,7 @@
 
 .dm-hero-sub {
     margin: var(--space-1) 0 0;
-    color: var(--dm-on-navy);
+    color: var(--dm-on-hero);
 }
 
 .dm a:focus-visible {
@@ -166,7 +156,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--dm-line);
-    background: rgba(6, 18, 38, 0.36);
 }
 
 /* Subgrid: a label that wraps in one cell moves every figure in its row, so the
@@ -195,7 +184,7 @@
     }
 
 .dm-kpi-label {
-    color: var(--dm-on-navy);
+    color: var(--dm-on-hero);
     font-weight: 500;
 }
 
@@ -210,7 +199,7 @@
 .dm-kpi-note {
     padding-top: var(--space-1);
     font-size: var(--font-size-xs);
-    color: var(--dm-on-navy);
+    color: var(--dm-on-hero);
 }
 
     .dm-kpi-note b {
