@@ -122,7 +122,7 @@ namespace PhysioLink.Infrastructure.Data
                 await context.SaveChangesAsync();
 
                 var therapist = await context.Users.IgnoreQueryFilters().FirstAsync(u => u.Email == "fares.a.ibrahim@gmail.com");
-                var exercises = await context.Exercises.IgnoreQueryFilters().ToListAsync();
+                var exercises = await context.Exercises.OrderBy(e => e.Name).Take(3).ToListAsync();
 
                 foreach (var exercise in exercises)
                 {
@@ -160,7 +160,7 @@ namespace PhysioLink.Infrastructure.Data
                     if (!hasAssignments)
                     {
                         var therapist = await context.Users.IgnoreQueryFilters().FirstAsync(u => u.Email == "fares.a.ibrahim@gmail.com");
-                        var exercises = await context.Exercises.IgnoreQueryFilters().ToListAsync();
+                        var exercises = await context.Exercises.OrderBy(e => e.Name).Take(3).ToListAsync();
 
                         foreach (var exercise in exercises)
                         {
