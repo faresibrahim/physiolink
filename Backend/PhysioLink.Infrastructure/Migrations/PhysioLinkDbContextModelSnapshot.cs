@@ -252,6 +252,133 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("Clinics", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>
+                {
+                    b.Property<Guid>("ClinicalNoteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NoteType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("PainScore")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("SignedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SignedByTherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TemplateKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("TemplateVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("VisitDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("ClinicalNoteId");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique()
+                        .HasFilter("\"AppointmentId\" IS NOT NULL AND \"IsDeleted\" = false");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("SignedByTherapistId");
+
+                    b.HasIndex("TherapistId");
+
+                    b.HasIndex("ClinicId", "PatientId", "VisitDate")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("IX_ClinicalNotes_ClinicId_PatientId_VisitDate");
+
+                    b.ToTable("ClinicalNotes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicalNotes_PainScore", "\"PainScore\" IS NULL OR \"PainScore\" BETWEEN 0 AND 10");
+                        });
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNoteAddendum", b =>
+                {
+                    b.Property<Guid>("ClinicalNoteAddendumId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicalNoteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid>("TherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ClinicalNoteAddendumId");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("ClinicalNoteId");
+
+                    b.HasIndex("TherapistId");
+
+                    b.ToTable("ClinicalNoteAddenda", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.Exercise", b =>
                 {
                     b.Property<Guid>("ExerciseId")
@@ -645,6 +772,68 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Navigation("Therapist");
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", null)
+                        .WithMany()
+                        .HasForeignKey("SignedByTherapistId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", "Therapist")
+                        .WithMany()
+                        .HasForeignKey("TherapistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Therapist");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNoteAddendum", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.ClinicalNote", "ClinicalNote")
+                        .WithMany("Addenda")
+                        .HasForeignKey("ClinicalNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", "Therapist")
+                        .WithMany()
+                        .HasForeignKey("TherapistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClinicalNote");
+
+                    b.Navigation("Therapist");
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.ExerciseAssignment", b =>
                 {
                     b.HasOne("PhysioLink.Domain.Entities.Exercise", "Exercise")
@@ -715,6 +904,11 @@ namespace PhysioLink.Infrastructure.Migrations
                         .HasForeignKey("ClinicId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>
+                {
+                    b.Navigation("Addenda");
                 });
 #pragma warning restore 612, 618
         }
