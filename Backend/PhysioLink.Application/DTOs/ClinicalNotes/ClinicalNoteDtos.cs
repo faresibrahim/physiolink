@@ -10,6 +10,26 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public Guid TherapistId { get; set; }
         public DateOnly? VisitDate { get; set; }
         public Guid? AppointmentId { get; set; }
+
+        // "Start from previous note": a signed note of the same patient. Only the new
+        // template's CopyForward fields are copied.
+        public Guid? CopyFromNoteId { get; set; }
+    }
+
+    // POST /api/v1/admin/clinical-notes/{id}/sign
+    public class SignClinicalNoteDto
+    {
+        public Guid TherapistId { get; set; }
+
+        // The version the client last saw; signing a stale view is refused.
+        public uint? Version { get; set; }
+    }
+
+    // POST /api/v1/admin/clinical-notes/{id}/addenda
+    public class AddClinicalNoteAddendumDto
+    {
+        public Guid TherapistId { get; set; }
+        public string? Text { get; set; }
     }
 
     // PUT /api/v1/admin/clinical-notes/{id}: save a draft (manual save or autosave).

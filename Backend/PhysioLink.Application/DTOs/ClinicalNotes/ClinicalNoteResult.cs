@@ -17,7 +17,10 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         VersionConflict,
 
         // The appointment already has a note (409, with ExistingNoteId).
-        AppointmentHasNote
+        AppointmentHasNote,
+
+        // Addenda are only for signed notes; this one is still a draft (409).
+        NoteNotSigned
     }
 
     // What a clinical-note service call did. The controller turns it into a status
@@ -35,6 +38,7 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public static ClinicalNoteResult<T> NotFound() => new() { Outcome = ClinicalNoteOutcome.NotFound };
         public static ClinicalNoteResult<T> Locked() => new() { Outcome = ClinicalNoteOutcome.NoteLocked };
         public static ClinicalNoteResult<T> Stale() => new() { Outcome = ClinicalNoteOutcome.VersionConflict };
+        public static ClinicalNoteResult<T> NotSigned() => new() { Outcome = ClinicalNoteOutcome.NoteNotSigned };
 
         public static ClinicalNoteResult<T> Invalid(Dictionary<string, string[]> errors) =>
             new() { Outcome = ClinicalNoteOutcome.ValidationFailed, Errors = errors };

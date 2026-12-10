@@ -13,7 +13,8 @@ using PhysioLink.Infrastructure.Data;
 
 namespace PhysioLink.Infrastructure.Services
 {
-    // Draft lifecycle for clinical notes: create, list, read, save, delete.
+    // Clinical notes lifecycle: create (optionally from a previous note), list, read,
+    // save and delete drafts, sign, and add addenda to signed notes.
     //
     // Tenancy: every id from a request (patient, therapist, appointment, note) is
     // looked up through the clinic query filter, so another clinic's records read as
@@ -64,19 +65,7 @@ namespace PhysioLink.Infrastructure.Services
                 .ThenByDescending(n => n.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(n => new ClinicalNoteSummaryDto
-                {
-                    ClinicalNoteId = n.ClinicalNoteId,
-                    NoteType = n.NoteType,
-                    VisitDate = n.VisitDate,
-                    TherapistId = n.TherapistId,
-                    TherapistName = n.TherapistName,
-                    Status = n.Status,
-                    PainScore = n.PainScore,
-                    SignedAtUtc = n.SignedAtUtc,
-                    AddendaCount = n.Addenda.Count(),
-                    AppointmentId = n.AppointmentId
-                })
+                .Select(ToSummary)
                 .ToListAsync(ct);
 
             return new PagedResult<ClinicalNoteSummaryDto>
@@ -127,6 +116,31 @@ namespace PhysioLink.Infrastructure.Services
             if (template == null)
                 return ClinicalNoteResult<ClinicalNoteDto>.Invalid("noteType", "There is no form for this note type.");
 
+            string? content = null;
+            int? painScore = null;
+            if (request.CopyFromNoteId is { } sourceId)
+            {
+                var source = await _db.ClinicalNotes
+                    .AsNoTracking()
+                    .Where(n => n.ClinicalNoteId == sourceId)
+                    .Select(n => new { n.PatientId, n.Status, n.TemplateKey, n.TemplateVersion, n.Content })
+                    .FirstOrDefaultAsync(ct);
+
+                if (source == null)
+                    return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
+                if (source.PatientId != patientId)
+                    return ClinicalNoteResult<ClinicalNoteDto>.Invalid("copyFromNoteId", "This note belongs to a different patient.");
+                if (source.Status != ClinicalNoteStatus.Signed)
+                    return ClinicalNoteResult<ClinicalNoteDto>.Invalid("copyFromNoteId", "Only a signed note can be used as a starting point.");
+
+                var sourceTemplate = RequireTemplate(source.TemplateKey, source.TemplateVersion, sourceId);
+                using var sourceContent = JsonDocument.Parse(source.Content);
+                content = ClinicalNoteCopyForward.BuildContent(sourceTemplate, sourceContent.RootElement, template);
+
+                using var copied = JsonDocument.Parse(content);
+                painScore = ClinicalNoteContentValidator.ExtractPromoted(template, copied.RootElement).PainScore;
+            }
+
             var note = new ClinicalNote(
                 patientId,
                 request.TherapistId,
@@ -135,7 +149,9 @@ namespace PhysioLink.Infrastructure.Services
                 noteType,
                 template.Key,
                 template.Version,
-                request.VisitDate!.Value)
+                request.VisitDate!.Value,
+                content,
+                painScore)
             {
                 ClinicId = clinicId
             };
@@ -155,8 +171,8 @@ namespace PhysioLink.Infrastructure.Services
                 throw;
             }
 
-            _logger.LogInformation("Clinical note {ClinicalNoteId} created in clinic {ClinicId}",
-                note.ClinicalNoteId, clinicId);
+            _logger.LogInformation("Clinical note {ClinicalNoteId} created in clinic {ClinicId} (copied from {SourceNoteId})",
+                note.ClinicalNoteId, clinicId, request.CopyFromNoteId);
 
             return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note));
         }
@@ -183,9 +199,7 @@ namespace PhysioLink.Infrastructure.Services
                 return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Stale();
 
             // Always the note's own template version, never the latest.
-            var template = _templates.Get(note.TemplateKey, note.TemplateVersion)
-                ?? throw new InvalidOperationException(
-                    $"Clinical note {note.ClinicalNoteId} uses template {note.TemplateKey} v{note.TemplateVersion}, which is not registered.");
+            var template = RequireTemplate(note.TemplateKey, note.TemplateVersion, note.ClinicalNoteId);
 
             var errors = ClinicalNoteContentValidator.Validate(template, request.Content, forSigning: false);
             if (errors.Count > 0)
@@ -272,7 +286,143 @@ namespace PhysioLink.Infrastructure.Services
             return ClinicalNoteResult<bool>.Ok(true);
         }
 
+        public async Task<ClinicalNoteResult<ClinicalNoteDto>> SignAsync(
+            Guid id, SignClinicalNoteDto request, CancellationToken ct = default)
+        {
+            var note = await _db.ClinicalNotes.FirstOrDefaultAsync(n => n.ClinicalNoteId == id, ct);
+            if (note == null)
+                return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
+            if (note.IsSigned)
+                return ClinicalNoteResult<ClinicalNoteDto>.Locked();
+            if (request.Version != note.Version)
+                return ClinicalNoteResult<ClinicalNoteDto>.Stale();
+
+            var therapist = await FindTherapistAsync(request.TherapistId, ct);
+            if (therapist == null)
+                return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
+            if (!therapist.IsActive)
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", "This therapist is inactive.");
+
+            // The stored content, checked with the sign-time rules of the note's own
+            // template version (required fields included).
+            var template = RequireTemplate(note.TemplateKey, note.TemplateVersion, note.ClinicalNoteId);
+            using (var content = JsonDocument.Parse(note.Content))
+            {
+                var errors = ClinicalNoteContentValidator.Validate(template, content.RootElement, forSigning: true);
+                if (errors.Count > 0)
+                    return ClinicalNoteResult<ClinicalNoteDto>.Invalid(errors);
+            }
+
+            try
+            {
+                note.Sign(request.TherapistId, therapist.Name, DateTime.UtcNow);
+            }
+            catch (ClinicalNoteStateException)
+            {
+                return ClinicalNoteResult<ClinicalNoteDto>.Locked();
+            }
+
+            // Only sign what the client saw: a save from another tab in between wins.
+            _db.Entry(note).Property(n => n.Version).OriginalValue = request.Version!.Value;
+
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ClinicalNoteResult<ClinicalNoteDto>.Stale();
+            }
+
+            _logger.LogInformation("Clinical note {ClinicalNoteId} signed by therapist {TherapistId} in clinic {ClinicId}",
+                note.ClinicalNoteId, request.TherapistId, note.ClinicId);
+
+            return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note));
+        }
+
+        public async Task<ClinicalNoteResult<ClinicalNoteAddendumDto>> AddAddendumAsync(
+            Guid id, AddClinicalNoteAddendumDto request, CancellationToken ct = default)
+        {
+            var note = await _db.ClinicalNotes.FirstOrDefaultAsync(n => n.ClinicalNoteId == id, ct);
+            if (note == null)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotFound();
+            if (!note.IsSigned)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotSigned();
+
+            var therapist = await FindTherapistAsync(request.TherapistId, ct);
+            if (therapist == null)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotFound();
+            if (!therapist.IsActive)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("therapistId", "This therapist is inactive.");
+
+            var text = request.Text?.Trim() ?? string.Empty;
+            if (text.Length == 0)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("text", "Addendum text is required.");
+            if (text.Length > ClinicalNoteAddendum.MaxTextLength)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("text",
+                    $"Addendum text must be at most {ClinicalNoteAddendum.MaxTextLength} characters.");
+
+            ClinicalNoteAddendum addendum;
+            try
+            {
+                addendum = note.AddAddendum(request.TherapistId, therapist.Name, text);
+            }
+            catch (ClinicalNoteStateException)
+            {
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotSigned();
+            }
+
+            // Added explicitly: the note row itself doesn't change.
+            _db.ClinicalNoteAddenda.Add(addendum);
+            await _db.SaveChangesAsync(ct);
+
+            _logger.LogInformation("Addendum {ClinicalNoteAddendumId} added to clinical note {ClinicalNoteId} in clinic {ClinicId}",
+                addendum.ClinicalNoteAddendumId, note.ClinicalNoteId, note.ClinicId);
+
+            return ClinicalNoteResult<ClinicalNoteAddendumDto>.Ok(ToAddendumDto(addendum));
+        }
+
+        public async Task<ClinicalNoteResult<ClinicalNoteSummaryDto?>> GetLatestSignedAsync(
+            Guid patientId, ClinicalNoteType? type, CancellationToken ct = default)
+        {
+            if (!await PatientExistsAsync(patientId, ct))
+                return ClinicalNoteResult<ClinicalNoteSummaryDto?>.NotFound();
+
+            var query = _db.ClinicalNotes.AsNoTracking()
+                .Where(n => n.PatientId == patientId && n.Status == ClinicalNoteStatus.Signed);
+            if (type is { } t) query = query.Where(n => n.NoteType == t);
+
+            var latest = await query
+                .OrderByDescending(n => n.VisitDate)
+                .ThenByDescending(n => n.SignedAtUtc)
+                .Select(ToSummary)
+                .FirstOrDefaultAsync(ct);
+
+            return ClinicalNoteResult<ClinicalNoteSummaryDto?>.Ok(latest);
+        }
+
         // ── helpers ──────────────────────────────────────────────────────────
+
+        // A list row, without Content.
+        private static readonly System.Linq.Expressions.Expression<Func<ClinicalNote, ClinicalNoteSummaryDto>> ToSummary =
+            n => new ClinicalNoteSummaryDto
+            {
+                ClinicalNoteId = n.ClinicalNoteId,
+                NoteType = n.NoteType,
+                VisitDate = n.VisitDate,
+                TherapistId = n.TherapistId,
+                TherapistName = n.TherapistName,
+                Status = n.Status,
+                PainScore = n.PainScore,
+                SignedAtUtc = n.SignedAtUtc,
+                AddendaCount = n.Addenda.Count(),
+                AppointmentId = n.AppointmentId
+            };
+
+        private TemplateDefinition RequireTemplate(string key, int version, Guid noteId) =>
+            _templates.Get(key, version)
+                ?? throw new InvalidOperationException(
+                    $"Clinical note {noteId} uses template {key} v{version}, which is not registered.");
 
         private sealed record TherapistInfo(string Name, bool IsActive);
 
@@ -329,16 +479,18 @@ namespace PhysioLink.Infrastructure.Services
                 Version = note.Version,
                 Addenda = note.Addenda
                     .OrderBy(a => a.CreatedAt)
-                    .Select(a => new ClinicalNoteAddendumDto
-                    {
-                        ClinicalNoteAddendumId = a.ClinicalNoteAddendumId,
-                        TherapistId = a.TherapistId,
-                        TherapistName = a.TherapistName,
-                        Text = a.Text,
-                        CreatedAt = a.CreatedAt
-                    })
+                    .Select(ToAddendumDto)
                     .ToList()
             };
         }
+
+        private static ClinicalNoteAddendumDto ToAddendumDto(ClinicalNoteAddendum a) => new()
+        {
+            ClinicalNoteAddendumId = a.ClinicalNoteAddendumId,
+            TherapistId = a.TherapistId,
+            TherapistName = a.TherapistName,
+            Text = a.Text,
+            CreatedAt = a.CreatedAt
+        };
     }
 }

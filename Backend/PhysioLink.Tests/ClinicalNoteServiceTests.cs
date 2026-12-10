@@ -472,6 +472,287 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         Assert.Equal(ClinicalNoteStatus.Signed, (await service.GetByIdAsync(created.ClinicalNoteId))!.Status);
     }
 
+    // ── sign (task 4) ────────────────────────────────────────────────────────
+
+    private const string CompleteSoap = """
+        {"patient_report":"less pain on stairs","pain_today":4,"assessment":"improving",
+         "next_session_plan":"progress loading","treatment_details":"STM quads, 3x10 squats",
+         "interventions_provided":["manual_therapy","therapeutic_exercise"],"hep_changes":"add step-ups"}
+        """;
+
+    private async Task<ClinicalNoteDto> SignedSoapAsync(
+        string content = CompleteSoap, DateOnly? visitDate = null, ClinicalNoteType type = ClinicalNoteType.SoapNote)
+    {
+        var created = await CreateDraftAsync(type, visitDate: visitDate);
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var saved = await service.SaveDraftAsync(created.ClinicalNoteId,
+            WithDate(SaveRequest(created.Version, content), visitDate));
+        Assert.Equal(ClinicalNoteOutcome.Success, saved.Outcome);
+
+        var signed = await service.SignAsync(created.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistA, Version = saved.Value!.Version });
+        Assert.Equal(ClinicalNoteOutcome.Success, signed.Outcome);
+        return signed.Value!;
+    }
+
+    private static SaveClinicalNoteDraftDto WithDate(SaveClinicalNoteDraftDto request, DateOnly? visitDate)
+    {
+        if (visitDate is { } d) request.VisitDate = d;
+        return request;
+    }
+
+    [Fact]
+    public async Task Sign_With_Missing_Required_Fields_Lists_Them()
+    {
+        var created = await CreateDraftAsync();
+
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var saved = await service.SaveDraftAsync(created.ClinicalNoteId,
+            SaveRequest(created.Version, """{"patient_report":"ok"}"""));
+        var result = await service.SignAsync(created.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistA, Version = saved.Value!.Version });
+
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, result.Outcome);
+        Assert.Equal(["assessment.assessment", "plan.next_session_plan"], result.Errors!.Keys.Order());
+        Assert.Equal(ClinicalNoteStatus.Draft, (await service.GetByIdAsync(created.ClinicalNoteId))!.Status);
+    }
+
+    [Fact]
+    public async Task Signed_Note_Is_Locked_For_Save_Delete_And_Second_Sign()
+    {
+        var signed = await SignedSoapAsync();
+
+        Assert.Equal(ClinicalNoteStatus.Signed, signed.Status);
+        Assert.Equal(_therapistA, signed.SignedByTherapistId);
+        Assert.Equal("Dana Saleh", signed.SignedByTherapistName);
+        Assert.NotNull(signed.SignedAtUtc);
+
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var save = await service.SaveDraftAsync(signed.ClinicalNoteId, SaveRequest(signed.Version, "{}"));
+        var delete = await service.DeleteDraftAsync(signed.ClinicalNoteId);
+        var signAgain = await service.SignAsync(signed.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistA, Version = signed.Version });
+
+        Assert.Equal(ClinicalNoteOutcome.NoteLocked, save.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.NoteLocked, delete.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.NoteLocked, signAgain.Outcome);
+    }
+
+    [Fact]
+    public async Task Signing_A_Stale_View_Conflicts()
+    {
+        var created = await CreateDraftAsync();
+
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var saved = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, CompleteSoap));
+        var stale = await service.SignAsync(created.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistA, Version = created.Version });
+
+        Assert.Equal(ClinicalNoteOutcome.Success, saved.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.VersionConflict, stale.Outcome);
+    }
+
+    [Fact]
+    public async Task Signer_Must_Be_An_Active_Therapist_Of_This_Clinic()
+    {
+        var created = await CreateDraftAsync();
+
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var saved = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, CompleteSoap));
+        var version = saved.Value!.Version;
+
+        var foreign = await service.SignAsync(created.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistB, Version = version });
+        var inactive = await service.SignAsync(created.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _inactiveTherapistA, Version = version });
+
+        Assert.Equal(ClinicalNoteOutcome.NotFound, foreign.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, inactive.Outcome);
+    }
+
+    [Fact]
+    public async Task Clinic_B_Cannot_Sign_Or_Annotate_Clinic_A_Note()
+    {
+        var draft = await CreateDraftAsync();
+        var signed = await SignedSoapAsync();
+
+        await using var db = Context(_clinicB);
+        var service = Service(db, _clinicB);
+        var sign = await service.SignAsync(draft.ClinicalNoteId,
+            new SignClinicalNoteDto { TherapistId = _therapistB, Version = draft.Version });
+        var addendum = await service.AddAddendumAsync(signed.ClinicalNoteId,
+            new AddClinicalNoteAddendumDto { TherapistId = _therapistB, Text = "x" });
+
+        Assert.Equal(ClinicalNoteOutcome.NotFound, sign.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.NotFound, addendum.Outcome);
+    }
+
+    // ── addenda ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Addendum_On_A_Draft_Is_Refused()
+    {
+        var draft = await CreateDraftAsync();
+
+        await using var db = Context(_clinicA);
+        var result = await Service(db, _clinicA).AddAddendumAsync(draft.ClinicalNoteId,
+            new AddClinicalNoteAddendumDto { TherapistId = _therapistA, Text = "correction" });
+
+        Assert.Equal(ClinicalNoteOutcome.NoteNotSigned, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Addendum_On_A_Signed_Note_Appears_In_The_Note_And_The_List()
+    {
+        var signed = await SignedSoapAsync();
+
+        await using (var db = Context(_clinicA))
+        {
+            var result = await Service(db, _clinicA).AddAddendumAsync(signed.ClinicalNoteId,
+                new AddClinicalNoteAddendumDto { TherapistId = _therapistA, Text = "  تصحيح: pain was 5, not 4  " });
+
+            Assert.Equal(ClinicalNoteOutcome.Success, result.Outcome);
+            Assert.Equal("تصحيح: pain was 5, not 4", result.Value!.Text);
+            Assert.Equal("Dana Saleh", result.Value.TherapistName);
+        }
+
+        await using var check = Context(_clinicA);
+        var service = Service(check, _clinicA);
+        var note = await service.GetByIdAsync(signed.ClinicalNoteId);
+        var list = await service.GetForPatientAsync(_patientA, null, null, 1, 20);
+
+        var addendum = Assert.Single(note!.Addenda);
+        Assert.Equal("تصحيح: pain was 5, not 4", addendum.Text);
+        Assert.Equal(1, Assert.Single(list!.Items).AddendaCount);
+        // The note itself is untouched.
+        Assert.Equal(signed.Version, note.Version);
+        Assert.Equal(4, note.PainScore);
+    }
+
+    [Fact]
+    public async Task Addendum_Text_Is_Required_And_Bounded()
+    {
+        var signed = await SignedSoapAsync();
+
+        await using var db = Context(_clinicA);
+        var service = Service(db, _clinicA);
+        var blank = await service.AddAddendumAsync(signed.ClinicalNoteId,
+            new AddClinicalNoteAddendumDto { TherapistId = _therapistA, Text = "   " });
+        var tooLong = await service.AddAddendumAsync(signed.ClinicalNoteId,
+            new AddClinicalNoteAddendumDto { TherapistId = _therapistA, Text = new string('a', 4001) });
+
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, blank.Outcome);
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, tooLong.Outcome);
+        Assert.Empty((await service.GetByIdAsync(signed.ClinicalNoteId))!.Addenda);
+    }
+
+    // ── copy forward ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task New_Note_From_Previous_Copies_Only_CopyForward_Fields()
+    {
+        var signed = await SignedSoapAsync();
+
+        await using var db = Context(_clinicA);
+        var result = await Service(db, _clinicA).CreateAsync(_patientA, new CreateClinicalNoteDto
+        {
+            NoteType = ClinicalNoteType.SoapNote, TherapistId = _therapistA, VisitDate = Today, CopyFromNoteId = signed.ClinicalNoteId
+        });
+
+        Assert.Equal(ClinicalNoteOutcome.Success, result.Outcome);
+        var content = result.Value!.Content;
+        Assert.Equal(["interventions_provided", "next_session_plan", "treatment_details"],
+            content.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal("STM quads, 3x10 squats", content.GetProperty("treatment_details").GetString());
+        Assert.Equal("progress loading", content.GetProperty("next_session_plan").GetString());
+        Assert.Null(result.Value.PainScore);
+        Assert.Equal(ClinicalNoteStatus.Draft, result.Value.Status);
+    }
+
+    [Fact]
+    public async Task Copy_From_Another_Patients_Note_Is_Rejected()
+    {
+        var signed = await SignedSoapAsync();
+
+        await using var db = Context(_clinicA);
+        var result = await Service(db, _clinicA).CreateAsync(_otherPatientA, new CreateClinicalNoteDto
+        {
+            NoteType = ClinicalNoteType.SoapNote, TherapistId = _therapistA, VisitDate = Today, CopyFromNoteId = signed.ClinicalNoteId
+        });
+
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, result.Outcome);
+        Assert.Contains("copyFromNoteId", result.Errors!.Keys);
+    }
+
+    [Fact]
+    public async Task Copy_From_Another_Clinics_Note_Is_Not_Found()
+    {
+        var signed = await SignedSoapAsync();
+
+        await using var db = Context(_clinicB);
+        var result = await Service(db, _clinicB).CreateAsync(_patientB, new CreateClinicalNoteDto
+        {
+            NoteType = ClinicalNoteType.SoapNote, TherapistId = _therapistB, VisitDate = Today, CopyFromNoteId = signed.ClinicalNoteId
+        });
+
+        Assert.Equal(ClinicalNoteOutcome.NotFound, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Copy_From_A_Draft_Is_Rejected()
+    {
+        var draft = await CreateDraftAsync();
+
+        await using var db = Context(_clinicA);
+        var result = await Service(db, _clinicA).CreateAsync(_patientA, new CreateClinicalNoteDto
+        {
+            NoteType = ClinicalNoteType.SoapNote, TherapistId = _therapistA, VisitDate = Today, CopyFromNoteId = draft.ClinicalNoteId
+        });
+
+        Assert.Equal(ClinicalNoteOutcome.ValidationFailed, result.Outcome);
+        Assert.Contains("copyFromNoteId", result.Errors!.Keys);
+    }
+
+    // ── latest signed ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Latest_Signed_Is_Null_Until_A_Note_Is_Signed_Then_The_Newest_Visit()
+    {
+        await CreateDraftAsync();
+        await using (var db = Context(_clinicA))
+        {
+            var none = await Service(db, _clinicA).GetLatestSignedAsync(_patientA, null);
+            Assert.Equal(ClinicalNoteOutcome.Success, none.Outcome);
+            Assert.Null(none.Value);
+        }
+
+        var older = await SignedSoapAsync(visitDate: Today.AddDays(-10));
+        var newer = await SignedSoapAsync(visitDate: Today.AddDays(-2));
+
+        await using var check = Context(_clinicA);
+        var service = Service(check, _clinicA);
+        var latest = await service.GetLatestSignedAsync(_patientA, ClinicalNoteType.SoapNote);
+        var noAssessment = await service.GetLatestSignedAsync(_patientA, ClinicalNoteType.InitialAssessment);
+
+        Assert.Equal(newer.ClinicalNoteId, latest.Value!.ClinicalNoteId);
+        Assert.NotEqual(older.ClinicalNoteId, latest.Value.ClinicalNoteId);
+        Assert.Null(noAssessment.Value);
+    }
+
+    [Fact]
+    public async Task Latest_Signed_For_Another_Clinics_Patient_Is_Not_Found()
+    {
+        await using var db = Context(_clinicA);
+        var result = await Service(db, _clinicA).GetLatestSignedAsync(_patientB, null);
+
+        Assert.Equal(ClinicalNoteOutcome.NotFound, result.Outcome);
+    }
+
     // ── delete ───────────────────────────────────────────────────────────────
 
     [Fact]
@@ -535,6 +816,30 @@ public class ClinicalNotesControllerMappingTests
         Assert.Equal(409, result.StatusCode);
         Assert.Equal("appointment_has_note", problem.Extensions["code"]);
         Assert.Equal(existing, problem.Extensions["noteId"]);
+    }
+
+    [Fact]
+    public void Addendum_On_A_Draft_Is_409_Note_Not_Signed()
+    {
+        var result = Assert.IsType<ObjectResult>(ClinicalNotesController.ToErrorResult(ClinicalNoteResult<bool>.NotSigned()));
+        var problem = Assert.IsType<ProblemDetails>(result.Value);
+
+        Assert.Equal(409, result.StatusCode);
+        Assert.Equal("note_not_signed", problem.Extensions["code"]);
+    }
+
+    [Fact]
+    public void Sign_And_Addendum_Request_Rules()
+    {
+        Assert.True(new SignClinicalNoteValidator().Validate(new SignClinicalNoteDto { TherapistId = Guid.NewGuid(), Version = 7 }).IsValid);
+        Assert.Equal(["TherapistId", "Version"],
+            new SignClinicalNoteValidator().Validate(new SignClinicalNoteDto()).Errors.Select(e => e.PropertyName).Order());
+
+        var addendum = new AddClinicalNoteAddendumValidator();
+        Assert.True(addendum.Validate(new AddClinicalNoteAddendumDto { TherapistId = Guid.NewGuid(), Text = "fix" }).IsValid);
+        Assert.False(addendum.Validate(new AddClinicalNoteAddendumDto { TherapistId = Guid.NewGuid(), Text = "" }).IsValid);
+        Assert.False(addendum.Validate(new AddClinicalNoteAddendumDto { TherapistId = Guid.NewGuid(), Text = new string('a', 4001) }).IsValid);
+        Assert.False(addendum.Validate(new AddClinicalNoteAddendumDto { Text = "fix" }).IsValid);
     }
 
     [Fact]

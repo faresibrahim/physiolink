@@ -23,5 +23,17 @@ namespace PhysioLink.Application.Interfaces
             Guid id, SaveClinicalNoteDraftDto request, CancellationToken ct = default);
 
         Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, CancellationToken ct = default);
+
+        // Validates the stored content with the sign-time rules, then locks the note.
+        Task<ClinicalNoteResult<ClinicalNoteDto>> SignAsync(
+            Guid id, SignClinicalNoteDto request, CancellationToken ct = default);
+
+        Task<ClinicalNoteResult<ClinicalNoteAddendumDto>> AddAddendumAsync(
+            Guid id, AddClinicalNoteAddendumDto request, CancellationToken ct = default);
+
+        // The patient's most recent signed note (optionally of one type). NotFound when
+        // the patient isn't in this clinic; Ok(null) when there's no signed note.
+        Task<ClinicalNoteResult<ClinicalNoteSummaryDto?>> GetLatestSignedAsync(
+            Guid patientId, ClinicalNoteType? type, CancellationToken ct = default);
     }
 }

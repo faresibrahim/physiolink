@@ -49,6 +49,17 @@ namespace PhysioLink.API.Controllers.Admin
             return CreatedAtAction(nameof(GetById), new { id = result.Value!.ClinicalNoteId }, result.Value);
         }
 
+        // So the panel can decide whether to offer "Start from previous note".
+        // 204 when the patient has no signed note (of that type).
+        [HttpGet("patients/{patientId:guid}/clinical-notes/latest-signed")]
+        public async Task<IActionResult> GetLatestSigned(Guid patientId, [FromQuery] ClinicalNoteType? type, CancellationToken ct)
+        {
+            var result = await _notes.GetLatestSignedAsync(patientId, type, ct);
+            if (!result.Succeeded) return ToErrorResult(result);
+            if (result.Value == null) return NoContent();
+            return Ok(result.Value);
+        }
+
         [HttpGet("clinical-notes/{id:guid}")]
         public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
         {
@@ -72,6 +83,22 @@ namespace PhysioLink.API.Controllers.Admin
             var result = await _notes.DeleteDraftAsync(id, ct);
             if (!result.Succeeded) return ToErrorResult(result);
             return NoContent();
+        }
+
+        [HttpPost("clinical-notes/{id:guid}/sign")]
+        public async Task<IActionResult> Sign(Guid id, [FromBody] SignClinicalNoteDto request, CancellationToken ct)
+        {
+            var result = await _notes.SignAsync(id, request, ct);
+            if (!result.Succeeded) return ToErrorResult(result);
+            return Ok(result.Value);
+        }
+
+        [HttpPost("clinical-notes/{id:guid}/addenda")]
+        public async Task<IActionResult> AddAddendum(Guid id, [FromBody] AddClinicalNoteAddendumDto request, CancellationToken ct)
+        {
+            var result = await _notes.AddAddendumAsync(id, request, ct);
+            if (!result.Succeeded) return ToErrorResult(result);
+            return CreatedAtAction(nameof(GetById), new { id }, result.Value);
         }
 
         // Built directly (not via ProblemDetailsFactory) so the mapping is easy to
@@ -101,6 +128,9 @@ namespace PhysioLink.API.Controllers.Admin
                     var problem = ConflictProblem("appointment_has_note", "This appointment already has a clinical note.");
                     problem.Extensions["noteId"] = result.ExistingNoteId;
                     return new ObjectResult(problem) { StatusCode = StatusCodes.Status409Conflict };
+
+                case ClinicalNoteOutcome.NoteNotSigned:
+                    return ConflictWithCode("note_not_signed", "Addenda can only be added to a signed note.");
 
                 default:
                     throw new InvalidOperationException($"Unexpected clinical note outcome {result.Outcome}.");

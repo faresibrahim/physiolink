@@ -1,6 +1,7 @@
 using FluentValidation;
 using PhysioLink.Application.Common;
 using PhysioLink.Application.DTOs.ClinicalNotes;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.Application.Validators.ClinicalNotes
 {
@@ -35,6 +36,36 @@ namespace PhysioLink.Application.Validators.ClinicalNotes
 
             RuleFor(x => x.AppointmentId)
                 .NotEqual(Guid.Empty).When(x => x.AppointmentId.HasValue);
+
+            RuleFor(x => x.CopyFromNoteId)
+                .NotEqual(Guid.Empty).When(x => x.CopyFromNoteId.HasValue);
+        }
+    }
+
+    public class SignClinicalNoteValidator : AbstractValidator<SignClinicalNoteDto>
+    {
+        public SignClinicalNoteValidator()
+        {
+            RuleFor(x => x.TherapistId)
+                .NotEmpty().WithMessage("Choose the therapist who signs the note.");
+
+            RuleFor(x => x.Version)
+                .NotNull().WithMessage("Version is required.");
+        }
+    }
+
+    public class AddClinicalNoteAddendumValidator : AbstractValidator<AddClinicalNoteAddendumDto>
+    {
+        public AddClinicalNoteAddendumValidator()
+        {
+            RuleFor(x => x.TherapistId)
+                .NotEmpty().WithMessage("Choose a therapist.");
+
+            // The message never echoes the text: it's clinical content.
+            RuleFor(x => x.Text)
+                .NotEmpty().WithMessage("Addendum text is required.")
+                .MaximumLength(ClinicalNoteAddendum.MaxTextLength)
+                .WithMessage($"Addendum text must be at most {ClinicalNoteAddendum.MaxTextLength} characters.");
         }
     }
 
