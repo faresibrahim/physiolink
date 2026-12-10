@@ -180,6 +180,9 @@
                 </table>
             }
         </div>
+
+        @* --- Clinical notes -------------------------------------------- *@
+        <partial name="~/Views/ClinicalNote/_ClinicalNotesCard.cshtml" model="Model.ClinicalNotes" />
     </div>
         
 
@@ -292,6 +295,21 @@
     IsEdit      = true,
     Therapists  = Model.Therapists
 })
+
+@* ── New clinical note dialog ─────────────────────────────────────────── *@
+@{
+    var activeTherapists = Model.Therapists.Where(t => t.IsActive).ToList();
+    var clinicalNoteModal = new CreateClinicalNoteModalViewModel
+    {
+        PatientId          = Model.Patient.PatientId,
+        PatientFirstName   = Model.Patient.FirstName,
+        Therapists         = activeTherapists,
+        DefaultTherapistId = activeTherapists.Any(t => t.Id == Model.PatientTherapistId) ? Model.PatientTherapistId : null,
+        Today              = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        LatestSignedSoap   = Model.LatestSignedSoap
+    };
+}
+<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="clinicalNoteModal" />
 
 @* =========================================================================
    DEACTIVATE PATIENT MODAL — re-authentication gate on a destructive action.

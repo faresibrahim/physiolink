@@ -57,6 +57,10 @@ builder.Services.AddHttpClient("PhysioLinkApi", client =>
 });
 
 builder.Services.AddHttpContextAccessor();
+
+// JSON POSTs from page scripts (clinical notes) send the anti-forgery token in this
+// header; regular forms keep using the hidden field.
+builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
 builder.Services.AddScoped<ApiClient>();
 
 var app = builder.Build();

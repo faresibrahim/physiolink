@@ -74,13 +74,15 @@ public class PatientsController : BaseController
         var therapistsTask  = _apiClient.GetTherapistsAsync(1, 100);
         var exercisesTask   = _apiClient.GetExercisesAsync();
         var attachmentsTask = _apiClient.GetPatientAttachmentsAsync(id);
+        var notesTask       = _apiClient.GetClinicalNotesAsync(id, null, null, 1, ClinicalNotesListViewModel.PageSize);
+        var latestSoapTask  = _apiClient.GetLatestSignedClinicalNoteAsync(id, ClinicalNoteTypes.SoapNote);
 
-        // Allow exercises/attachments to fail without taking down the whole page
+        // Allow exercises/attachments/notes to fail without taking down the whole page
         List<ExerciseResponse> exercises;
         List<PatientAttachmentResponse> attachments;
         try
         {
-            await Task.WhenAll(patientTask, therapistsTask, exercisesTask, attachmentsTask);
+            await Task.WhenAll(patientTask, therapistsTask, exercisesTask, attachmentsTask, notesTask, latestSoapTask);
             exercises   = exercisesTask.Result ?? [];
             attachments = attachmentsTask.Result ?? [];
         }
@@ -105,13 +107,21 @@ public class PatientsController : BaseController
         var assignedTherapist = therapists?.Items.FirstOrDefault(t =>
             $"{t.FirstName} {t.LastName}" == patient.TherapistName);
 
+        // A failed notes call shows a retry message in the card instead of "no notes".
+        var clinicalNotes = notesTask.IsCompletedSuccessfully
+            ? ClinicalNoteController.ToListModel(id, null, 1, notesTask.Result)
+            : new ClinicalNotesListViewModel { PatientId = id, LoadFailed = true };
+        var latestSoap = latestSoapTask.IsCompletedSuccessfully ? latestSoapTask.Result.Value : null;
+
         var viewModel = new PatientDetailViewModel
         {
             Patient            = patient,
             Therapists         = therapists?.Items ?? [],
             Exercises          = exercises,
             Attachments        = attachments,
-            PatientTherapistId = assignedTherapist?.Id
+            PatientTherapistId = assignedTherapist?.Id,
+            ClinicalNotes      = clinicalNotes,
+            LatestSignedSoap   = latestSoap
         };
 
         return View(viewModel);

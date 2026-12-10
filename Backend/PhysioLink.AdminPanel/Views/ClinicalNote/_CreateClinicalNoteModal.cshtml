@@ -1,0 +1,234 @@
+@model CreateClinicalNoteModalViewModel
+@* "New assessment" / "New SOAP note" dialog on the patient page. Creates a draft
+   through ClinicalNoteController.Create (JSON + anti-forgery header) and opens it. *@
+@{
+    var latest = Model.LatestSignedSoap;
+}
+
+<div class="modal-overlay" id="clinicalNoteModal" aria-modal="true" role="dialog" aria-labelledby="clinicalNoteModalTitle">
+    <div class="modal">
+
+        <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="clinicalNoteModalTitle">@L["New SOAP note"]</h2>
+                <p class="modal-subtitle">@L["A draft for {0}. It saves as you type and can be signed when complete.", Model.PatientFirstName]</p>
+            </div>
+            <button type="button" class="modal-close" onclick="closeClinicalNoteModal()" aria-label="@L["Close"]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form class="modal-form" id="clinicalNoteForm" novalidate data-no-loading>
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="cnNoteType" value="SoapNote" />
+
+            <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
+            <div class="alert alert-danger cn-existing-note" role="alert" hidden>
+                <span class="cn-existing-note-text"></span>
+                <a class="cn-existing-note-link" href="#">@L["Open the existing note"]</a>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="cnTherapist">@L["Therapist"]</label>
+                <select id="cnTherapist" class="form-input">
+                    <option value="">@L["Choose a therapist"]</option>
+                    @foreach (var t in Model.Therapists)
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.DefaultTherapistId)">@t.FirstName.Trim() @t.LastName.Trim()</option>
+                    }
+                </select>
+                @if (Model.Therapists.Count == 0)
+                {
+                    <span class="form-hint">@L["Add an active therapist first: notes are written by a therapist."]</span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="cnVisitDate">@L["Visit date"]</label>
+                <input type="date" id="cnVisitDate" class="form-input" value="@Model.Today" max="@Model.Today" />
+            </div>
+
+            @if (latest != null)
+            {
+                <div class="form-group" id="cnCopyGroup">
+                    <label class="cn-check">
+                        <input type="checkbox" id="cnCopyForward" value="@latest.ClinicalNoteId" checked />
+                        <span>
+                            <span class="cn-check-label">@L["Start from previous note"]</span>
+                            <span class="form-hint">
+                                @L["Copies interventions, treatment details and the plan from the SOAP note of {0} ({1}). Everything else starts empty.",
+                                   latest.VisitDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture), latest.TherapistName]
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            }
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeClinicalNoteModal()">@L["Cancel"]</button>
+                <button type="submit" class="btn btn-primary" id="cnSubmit">@L["Create note"]</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    (function () {
+        var titles = {
+            InitialAssessment: @Json.Serialize(L["New assessment"].Value),
+            SoapNote: @Json.Serialize(L["New SOAP note"].Value)
+        };
+        var genericError = @Json.Serialize(L["Something went wrong. Please try again."].Value);
+        var networkError = @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value);
+        var createUrl = @Json.Serialize(Url.Action("Create", "ClinicalNote"));
+        var patientId = @Json.Serialize(Model.PatientId);
+
+        var modal, form, typeInput, therapistSelect, dateInput, copyGroup, copyBox, submitBtn, titleEl,
+            existingBox, therapistPicker = null;
+
+        function init() {
+            modal = document.getElementById('clinicalNoteModal');
+            form = document.getElementById('clinicalNoteForm');
+            if (!modal || !form) return;
+
+            typeInput = document.getElementById('cnNoteType');
+            therapistSelect = document.getElementById('cnTherapist');
+            dateInput = document.getElementById('cnVisitDate');
+            copyGroup = document.getElementById('cnCopyGroup');
+            copyBox = document.getElementById('cnCopyForward');
+            submitBtn = document.getElementById('cnSubmit');
+            titleEl = document.getElementById('clinicalNoteModalTitle');
+            existingBox = modal.querySelector('.cn-existing-note');
+
+            if (typeof TomSelect !== 'undefined') {
+                try {
+                    therapistPicker = new TomSelect(therapistSelect, {
+                        placeholder: @Json.Serialize(L["Search therapists..."].Value),
+                        searchField: 'text',
+                        allowEmptyOption: false
+                    });
+                } catch (e) {
+                    console.warn('[clinical-notes] TomSelect failed:', e);
+                }
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('modal-visible')) close();
+            });
+
+            form.addEventListener('submit', submit);
+        }
+
+        function open(noteType) {
+            if (!modal) return;
+            noteType = titles[noteType] ? noteType : 'SoapNote';
+            typeInput.value = noteType;
+            titleEl.textContent = titles[noteType];
+
+            // Copy forward only applies to SOAP notes (the only form with copy-forward
+            // fields), and is on by default there.
+            if (copyGroup) {
+                var isSoap = noteType === 'SoapNote';
+                copyGroup.hidden = !isSoap;
+                copyBox.checked = isSoap;
+            }
+
+            window.plForm.clearErrors(modal);
+            existingBox.hidden = true;
+            modal.classList.add('modal-visible');
+            window.plModal.opened(modal);
+        }
+
+        function close() {
+            modal.classList.remove('modal-visible');
+            window.plModal.closed(modal);
+        }
+
+        function fieldFor(key) {
+            switch ((key || '').toLowerCase()) {
+                case 'therapistid': return therapistSelect;
+                case 'visitdate': return dateInput;
+                default: return null;
+            }
+        }
+
+        function showErrors(body) {
+            var errors = (body && body.errors) || {};
+            var unplaced = [];
+            Object.keys(errors).forEach(function (key) {
+                var message = (errors[key] || [])[0];
+                if (!message) return;
+                var field = fieldFor(key);
+                if (field) window.plForm.setFieldError(field, message);
+                else unplaced.push(message);
+            });
+            if (unplaced.length || !Object.keys(errors).length) {
+                window.plForm.showFormError(modal, unplaced[0] || (body && body.message) || genericError);
+            }
+        }
+
+        function submit(e) {
+            e.preventDefault();
+            existingBox.hidden = true;
+
+            var ok = window.plForm.requireFields(modal, [
+                [therapistSelect, @Json.Serialize(L["Therapist"].Value)],
+                [dateInput, @Json.Serialize(L["Visit date"].Value)]
+            ]);
+            if (!ok) return;
+
+            var payload = {
+                patientId: patientId,
+                noteType: typeInput.value,
+                therapistId: therapistSelect.value,
+                visitDate: dateInput.value,
+                copyFromNoteId: (copyGroup && !copyGroup.hidden && copyBox.checked) ? copyBox.value : null
+            };
+
+            var stop = window.plLoading.start(submitBtn);
+            fetch(createUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'RequestVerificationToken': form.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify(payload)
+            })
+                .then(function (res) {
+                    if (res.status === 401) { window.location.reload(); return; }
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        if (res.ok && body.redirectUrl) {
+                            window.location.href = body.redirectUrl;
+                            return; // keep the button busy while the editor loads
+                        }
+                        stop();
+                        if (res.status === 409 && body.noteUrl) {
+                            existingBox.querySelector('.cn-existing-note-text').textContent = body.message || '';
+                            existingBox.querySelector('.cn-existing-note-link').href = body.noteUrl;
+                            existingBox.hidden = false;
+                        } else if (res.status === 400) {
+                            showErrors(body);
+                        } else {
+                            window.plForm.showFormError(modal, body.message || genericError);
+                        }
+                    });
+                })
+                .catch(function () {
+                    stop();
+                    window.plForm.showFormError(modal, networkError);
+                });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+
+        window.openClinicalNoteModal = open;
+        window.closeClinicalNoteModal = close;
+    })();
+</script>

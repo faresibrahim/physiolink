@@ -602,4 +602,118 @@ public class ApiClient
     // Distinct from CancelAppointmentAsync which soft-deletes via the legacy endpoint.
     public Task<bool> CancelConfirmedAppointmentAsync(Guid id)
         => ExecuteWithRefreshAsync(c => c.PutAsync($"api/v1/admin/appointments/{id}/cancel", null));
+
+    // -------------------------------------------------------------------------
+    // Clinical notes
+    // Every call keeps the status code and ProblemDetails body (ClinicalNoteApiResult),
+    // because 400 field errors and the 409 codes each need their own answer.
+    // Note content is clinical data: never log it.
+    // -------------------------------------------------------------------------
+
+    public Task<ClinicalNoteApiResult<List<ClinicalNoteTemplateResponse>>> GetClinicalNoteTemplatesAsync()
+        => SendClinicalNoteAsync<List<ClinicalNoteTemplateResponse>>(
+               c => c.GetAsync("api/v1/admin/clinical-note-templates"));
+
+    public Task<ClinicalNoteApiResult<ClinicalNoteTemplateResponse>> GetClinicalNoteTemplateAsync(string key, int version)
+        => SendClinicalNoteAsync<ClinicalNoteTemplateResponse>(
+               c => c.GetAsync($"api/v1/admin/clinical-note-templates/{Uri.EscapeDataString(key)}/versions/{version}"));
+
+    public Task<ClinicalNoteApiResult<PagedResult<ClinicalNoteSummaryResponse>>> GetClinicalNotesAsync(
+        Guid patientId, string? noteType, string? status, int page, int pageSize)
+    {
+        var url = $"api/v1/admin/patients/{patientId}/clinical-notes?page={page}&pageSize={pageSize}";
+        if (!string.IsNullOrEmpty(noteType)) url += $"&type={Uri.EscapeDataString(noteType)}";
+        if (!string.IsNullOrEmpty(status))   url += $"&status={Uri.EscapeDataString(status)}";
+        return SendClinicalNoteAsync<PagedResult<ClinicalNoteSummaryResponse>>(c => c.GetAsync(url));
+    }
+
+    // Succeeds with a null Value (204) when the patient has no signed note of that type.
+    public Task<ClinicalNoteApiResult<ClinicalNoteSummaryResponse>> GetLatestSignedClinicalNoteAsync(Guid patientId, string? noteType)
+    {
+        var url = $"api/v1/admin/patients/{patientId}/clinical-notes/latest-signed";
+        if (!string.IsNullOrEmpty(noteType)) url += $"?type={Uri.EscapeDataString(noteType)}";
+        return SendClinicalNoteAsync<ClinicalNoteSummaryResponse>(c => c.GetAsync(url));
+    }
+
+    public Task<ClinicalNoteApiResult<ClinicalNoteResponse>> CreateClinicalNoteAsync(Guid patientId, CreateClinicalNoteRequest request)
+        => SendClinicalNoteAsync<ClinicalNoteResponse>(
+               c => c.PostAsJsonAsync($"api/v1/admin/patients/{patientId}/clinical-notes", request));
+
+    public Task<ClinicalNoteApiResult<ClinicalNoteResponse>> GetClinicalNoteAsync(Guid id)
+        => SendClinicalNoteAsync<ClinicalNoteResponse>(
+               c => c.GetAsync($"api/v1/admin/clinical-notes/{id}"));
+
+    public Task<ClinicalNoteApiResult<SaveClinicalNoteDraftResponse>> SaveClinicalNoteDraftAsync(Guid id, SaveClinicalNoteDraftRequest request)
+        => SendClinicalNoteAsync<SaveClinicalNoteDraftResponse>(
+               c => c.PutAsJsonAsync($"api/v1/admin/clinical-notes/{id}", request));
+
+    public Task<ClinicalNoteApiResult<object>> DeleteClinicalNoteDraftAsync(Guid id)
+        => SendClinicalNoteAsync<object>(
+               c => c.DeleteAsync($"api/v1/admin/clinical-notes/{id}"));
+
+    public Task<ClinicalNoteApiResult<ClinicalNoteResponse>> SignClinicalNoteAsync(Guid id, SignClinicalNoteRequest request)
+        => SendClinicalNoteAsync<ClinicalNoteResponse>(
+               c => c.PostAsJsonAsync($"api/v1/admin/clinical-notes/{id}/sign", request));
+
+    public Task<ClinicalNoteApiResult<ClinicalNoteAddendumResponse>> AddClinicalNoteAddendumAsync(Guid id, AddClinicalNoteAddendumRequest request)
+        => SendClinicalNoteAsync<ClinicalNoteAddendumResponse>(
+               c => c.PostAsJsonAsync($"api/v1/admin/clinical-notes/{id}/addenda", request));
+
+    private async Task<ClinicalNoteApiResult<T>> SendClinicalNoteAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(call);
+        var status = (int)response.StatusCode;
+
+        if (response.IsSuccessStatusCode)
+        {
+            var hasBody = status != 204 && response.Content.Headers.ContentLength != 0;
+            var value = hasBody && typeof(T) != typeof(object)
+                ? await response.Content.ReadFromJsonAsync<T>()
+                : default;
+            return new ClinicalNoteApiResult<T> { StatusCode = status, Value = value };
+        }
+
+        return new ClinicalNoteApiResult<T> { StatusCode = status, Problem = await ReadClinicalNoteProblemAsync(response) };
+    }
+
+    // Reads a ProblemDetails / ValidationProblemDetails body. A 5xx body is never
+    // shown to the user, and a body that isn't JSON yields an empty problem.
+    private static async Task<ClinicalNoteProblem?> ReadClinicalNoteProblemAsync(HttpResponseMessage response)
+    {
+        if ((int)response.StatusCode >= 500) return null;
+        try
+        {
+            using var doc = await System.Text.Json.JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var root = doc.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+
+            string? Str(string name) =>
+                root.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+
+            var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            if (root.TryGetProperty("errors", out var errs) && errs.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var field in errs.EnumerateObject())
+                {
+                    if (field.Value.ValueKind != System.Text.Json.JsonValueKind.Array) continue;
+                    errors[field.Name] = field.Value.EnumerateArray()
+                        .Where(m => m.ValueKind == System.Text.Json.JsonValueKind.String)
+                        .Select(m => m.GetString()!)
+                        .ToArray();
+                }
+            }
+
+            return new ClinicalNoteProblem
+            {
+                Title = Str("title"),
+                Code = Str("code"),
+                NoteId = Guid.TryParse(Str("noteId"), out var noteId) ? noteId : null,
+                Errors = errors
+            };
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
 }

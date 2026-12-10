@@ -1384,4 +1384,169 @@
   <data name="Nothing in the last 14 days. Exercises patients log in the app appear here." xml:space="preserve">
     <value>لا نشاط خلال آخر 14 يومًا. ستظهر هنا التمارين التي يسجّلها المرضى في التطبيق.</value>
   </data>
+  <data name="Could not load clinical notes" xml:space="preserve">
+    <value>تعذّر تحميل الملاحظات السريرية</value>
+  </data>
+  <data name="Check your connection and try again." xml:space="preserve">
+    <value>تحقّق من الاتصال وحاول مرة أخرى.</value>
+  </data>
+  <data name="Try again" xml:space="preserve">
+    <value>حاول مرة أخرى</value>
+  </data>
+  <data name="No clinical notes yet" xml:space="preserve">
+    <value>لا توجد ملاحظات سريرية بعد</value>
+  </data>
+  <data name="Start with an initial assessment, then add a SOAP note after each treatment session." xml:space="preserve">
+    <value>ابدأ بتقييم أولي، ثم أضف ملاحظة SOAP بعد كل جلسة علاج.</value>
+  </data>
+  <data name="New assessment" xml:space="preserve">
+    <value>تقييم جديد</value>
+  </data>
+  <data name="New SOAP note" xml:space="preserve">
+    <value>ملاحظة SOAP جديدة</value>
+  </data>
+  <data name="No notes of this type yet" xml:space="preserve">
+    <value>لا توجد ملاحظات من هذا النوع بعد</value>
+  </data>
+  <data name="Visit date" xml:space="preserve">
+    <value>تاريخ الزيارة</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Pain" xml:space="preserve">
+    <value>الألم</value>
+  </data>
+  <data name="Addenda" xml:space="preserve">
+    <value>الملاحق</value>
+  </data>
+  <data name="Assessment" xml:space="preserve">
+    <value>تقييم</value>
+  </data>
+  <data name="SOAP" xml:space="preserve">
+    <value>SOAP</value>
+  </data>
+  <data name="1 addendum" xml:space="preserve">
+    <value>ملحق واحد</value>
+  </data>
+  <data name="{0} addenda" xml:space="preserve">
+    <value>{0} ملاحق</value>
+  </data>
+  <data name="Page {0} of {1}" xml:space="preserve">
+    <value>صفحة {0} من {1}</value>
+  </data>
+  <data name="Clinical notes" xml:space="preserve">
+    <value>الملاحظات السريرية</value>
+  </data>
+  <data name="Assessments and SOAP notes · private to the clinic" xml:space="preserve">
+    <value>التقييمات وملاحظات SOAP · خاصة بالعيادة</value>
+  </data>
+  <data name="Filter by type" xml:space="preserve">
+    <value>تصفية حسب النوع</value>
+  </data>
+  <data name="Assessments" xml:space="preserve">
+    <value>التقييمات</value>
+  </data>
+  <data name="SOAP notes" xml:space="preserve">
+    <value>ملاحظات SOAP</value>
+  </data>
+  <data name="A draft for {0}. It saves as you type and can be signed when complete." xml:space="preserve">
+    <value>مسودة لـ {0}. تُحفظ أثناء الكتابة ويمكن توقيعها عند اكتمالها.</value>
+  </data>
+  <data name="Open the existing note" xml:space="preserve">
+    <value>فتح الملاحظة الموجودة</value>
+  </data>
+  <data name="Choose a therapist" xml:space="preserve">
+    <value>اختر معالجًا</value>
+  </data>
+  <data name="Add an active therapist first: notes are written by a therapist." xml:space="preserve">
+    <value>أضف معالجًا نشطًا أولًا: يكتب الملاحظات معالج.</value>
+  </data>
+  <data name="Start from previous note" xml:space="preserve">
+    <value>البدء من الملاحظة السابقة</value>
+  </data>
+  <data name="Copies interventions, treatment details and the plan from the SOAP note of {0} ({1}). Everything else starts empty." xml:space="preserve">
+    <value>ينسخ التدخلات وتفاصيل العلاج والخطة من ملاحظة SOAP بتاريخ {0} ({1}). تبدأ باقي الحقول فارغة.</value>
+  </data>
+  <data name="Create note" xml:space="preserve">
+    <value>إنشاء الملاحظة</value>
+  </data>
+  <data name="Something went wrong. Please try again." xml:space="preserve">
+    <value>حدث خطأ ما. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Could not reach the server. Check your connection and try again." xml:space="preserve">
+    <value>تعذّر الوصول إلى الخادم. تحقّق من الاتصال وحاول مرة أخرى.</value>
+  </data>
+  <data name="Search therapists..." xml:space="preserve">
+    <value>ابحث عن معالج...</value>
+  </data>
+  <data name="Back to patient" xml:space="preserve">
+    <value>العودة إلى المريض</value>
+  </data>
+  <data name="Initial assessment" xml:space="preserve">
+    <value>التقييم الأولي</value>
+  </data>
+  <data name="SOAP note" xml:space="preserve">
+    <value>ملاحظة SOAP</value>
+  </data>
+  <data name="The note editor is coming next" xml:space="preserve">
+    <value>محرّر الملاحظات قادم قريبًا</value>
+  </data>
+  <data name="This draft is saved. Writing and signing notes will be available here soon." xml:space="preserve">
+    <value>تم حفظ هذه المسودة. ستتوفر كتابة الملاحظات وتوقيعها هنا قريبًا.</value>
+  </data>
+  <data name="Choose a note type." xml:space="preserve">
+    <value>اختر نوع الملاحظة.</value>
+  </data>
+  <data name="Choose a therapist." xml:space="preserve">
+    <value>اختر معالجًا.</value>
+  </data>
+  <data name="Visit date is required." xml:space="preserve">
+    <value>تاريخ الزيارة مطلوب.</value>
+  </data>
+  <data name="Check the highlighted fields." xml:space="preserve">
+    <value>تحقّق من الحقول المحدّدة.</value>
+  </data>
+  <data name="This appointment already has a clinical note." xml:space="preserve">
+    <value>يوجد لهذا الموعد ملاحظة سريرية بالفعل.</value>
+  </data>
+  <data name="This patient, therapist or note no longer exists. Reload the page and try again." xml:space="preserve">
+    <value>لم يعد هذا المريض أو المعالج أو الملاحظة موجودًا. أعد تحميل الصفحة وحاول مرة أخرى.</value>
+  </data>
+  <data name="Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Signed" xml:space="preserve">
+    <value>موقّعة</value>
+  </data>
+  <data name="This note no longer exists." xml:space="preserve">
+    <value>لم تعد هذه الملاحظة موجودة.</value>
+  </data>
+  <data name="Could not load the note. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل الملاحظة. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="This therapist is inactive." xml:space="preserve">
+    <value>هذا المعالج غير نشط.</value>
+  </data>
+  <data name="This note belongs to a different patient." xml:space="preserve">
+    <value>هذه الملاحظة تخص مريضًا آخر.</value>
+  </data>
+  <data name="Only a signed note can be used as a starting point." xml:space="preserve">
+    <value>يمكن البدء من ملاحظة موقّعة فقط.</value>
+  </data>
+  <data name="Visit date can&#x27;t be in the future." xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ الزيارة في المستقبل.</value>
+  </data>
+  <data name="Visit date is too far in the past." xml:space="preserve">
+    <value>تاريخ الزيارة قديم جدًا.</value>
+  </data>
+  <data name="This note is signed and can no longer be changed." xml:space="preserve">
+    <value>هذه الملاحظة موقّعة ولم يعد بالإمكان تعديلها.</value>
+  </data>
+  <data name="This note was changed in another tab. Reload to see the latest version." xml:space="preserve">
+    <value>تم تعديل هذه الملاحظة في تبويب آخر. أعد التحميل لرؤية أحدث نسخة.</value>
+  </data>
+  <data name="Addenda can only be added to a signed note." xml:space="preserve">
+    <value>يمكن إضافة الملاحق إلى ملاحظة موقّعة فقط.</value>
+  </data>
 </root>

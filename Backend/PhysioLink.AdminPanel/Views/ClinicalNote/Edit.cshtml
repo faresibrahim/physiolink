@@ -1,0 +1,33 @@
+@model ClinicalNoteEditViewModel
+@using PhysioLink.AdminPanel.Services
+@* Placeholder until the template-driven editor (task 6). Shows what was created
+   so the create flow can be checked end to end. *@
+@{
+    var note = Model.Note;
+    var isAssessment = note.NoteType == ClinicalNoteTypes.InitialAssessment;
+    ViewData["Title"] = isAssessment ? "Initial assessment" : "SOAP note";
+    ViewData["ActivePage"] = "Patients";
+}
+
+<a asp-controller="Patients" asp-action="Detail" asp-route-id="@note.PatientId" asp-fragment="clinical-notes" class="back-link">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    @L["Back to patient"]
+</a>
+
+<div class="card">
+    <div class="card-header-row">
+        <div>
+            <h3 class="card-title">@(isAssessment ? L["Initial assessment"] : L["SOAP note"])</h3>
+            <p class="card-subtitle">
+                <span dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                · <span dir="auto">@note.TherapistName</span>
+            </p>
+        </div>
+        <span class="status-pill status-@note.Status.ToLowerInvariant()">@L[note.Status]</span>
+    </div>
+
+    <div class="empty-state">
+        <h4 class="empty-state-title">@L["The note editor is coming next"]</h4>
+        <p class="empty-state-subtitle">@L["This draft is saved. Writing and signing notes will be available here soon."]</p>
+    </div>
+</div>
