@@ -1,0 +1,89 @@
+# PhysioLink
+
+Project instructions for Claude Code. Private, per-machine notes live in CLAUDE.local.md (not checked in).
+
+## Clinical notes feature, context and rules
+
+Plan: docs/clinical-notes/TASKS.md. Read it at the start of every clinical-notes session.
+
+Solution: .NET 9 Clean Architecture. The solution root is Backend/.
+  PhysioLink.Domain / PhysioLink.Application / PhysioLink.Infrastructure /
+  PhysioLink.API / PhysioLink.AdminPanel / PhysioLink.Tests
+DB: PostgreSQL via EF Core (Npgsql 9.0.4). Hosting: Railway (API, AdminPanel, Postgres).
+Local dev DB: Postgres on port 5433. Starting the API applies pending migrations automatically,
+and merging to master deploys to production and applies migrations there.
+
+What we're building: clinical documentation in the AdminPanel. Two note types in v1:
+"InitialAssessment" (evaluation report) and "SoapNote" (daily treatment note).
+Template-driven: each note type has a code-defined template (sections -> fields). The
+AdminPanel renders forms from the template; note content is stored as jsonb keyed by
+field key. Notes store TemplateKey + TemplateVersion so old notes always render with the
+template version they were written with. Never change or delete a published template
+version: add a new version instead.
+
+Lifecycle: Draft -> Signed. Drafts autosave and can be edited or deleted. Signed notes are
+immutable (no update, no delete); corrections are append-only addenda.
+
+Auth model: one ClinicAdmin login per clinic. Therapists are profile records WITHOUT their
+own logins. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, so
+every clinical-notes endpoint must be [Authorize(Roles = "ClinicAdmin")], never a bare
+[Authorize]. The note's author/signer is a therapist chosen from the clinic's therapists.
+Signing is an attestation ("I confirm this note is accurate"), not a legal e-signature.
+
+Multi-tenancy is a hard gate: ClinicId always comes from the JWT via ICurrentClinicService,
+never from URL or body. ClinicalNote and ClinicalNoteAddendum inherit ClinicScopedEntity
+so the global query filter (current clinic + IsDeleted = false) applies. ClinicId is NOT set
+automatically on insert: the service sets it from ICurrentClinicService (see
+PatientAttachmentService). Any PatientId/TherapistId/AppointmentId/source-note id in a request
+must be verified to belong to the current clinic (a filtered lookup returning null -> 404).
+Do NOT use IgnoreQueryFilters anywhere in this feature.
+
+Clinical data is sensitive health data:
+- Never log note content, addendum text, or field values. Log ids only.
+- Never put note content in exception messages or ProblemDetails.
+- Not visible in the patient Flutter app in v1.
+
+Where code goes (copy the patient attachments set: AdminPatientsController +
+PatientAttachmentService + PatientAttachmentDto):
+- Interfaces: PhysioLink.Application/Interfaces. DTOs: PhysioLink.Application/DTOs/ClinicalNotes.
+  Request validators: PhysioLink.Application/Validators/ClinicalNotes (auto-registered).
+- Templates + content validator: PhysioLink.Application/ClinicalNotes/Templates.
+- Services: PhysioLink.Infrastructure/Services, using PhysioLinkDbContext directly; registered
+  in PhysioLink.API/Program.cs.
+- API controllers: PhysioLink.API/Controllers/Admin, routes under /api/v1/admin/.
+- Primary keys are named after the entity: ClinicalNoteId, ClinicalNoteAddendumId.
+
+Conventions that must be preserved:
+- Migrations: run from Backend/ with  -p PhysioLink.Infrastructure -s PhysioLink.API
+- Env vars set via PowerShell $env: before migrations (CONNECTION_STRING, JWT_SECRET).
+- Entity config via IEntityTypeConfiguration<T>. Validation via FluentValidation.
+- Soft delete + audit fields come from AuditableEntity (CreatedAt, UpdatedAt, IsDeleted, stamped
+  in SaveChangesAsync). There are no CreatedBy fields.
+- Filtered indexes use .HasFilter("\"IsDeleted\" = false") style.
+- Existing enums are stored as ints; the clinical-notes enums are stored as strings on purpose.
+- API routes under /api/v1/admin/. List endpoints paginated (?page=1&pageSize=20) and return
+  PagedResult<T>.
+- Existing API errors are { message } bodies. Clinical notes use ProblemDetails /
+  ValidationProblemDetails (field-keyed "errors").
+- AdminPanel: ExecuteWithRefreshAsync for authenticated ApiClient calls (ExecuteRawWithRefreshAsync
+  when the caller needs the status code and error body, e.g. clinical-notes 400/409);
+  BaseController with SessionExpiredRedirect() for logged-in pages; Task.WhenAll for parallel
+  API calls; plain string (not domain enums) in AdminPanel; stylesheet is physiolink.css;
+  Tom Select (CDN, loaded in _Layout) for searchable dropdowns; page/modal scripts are inline
+  <script> blocks using IIFE + DOMContentLoaded + window.*.
+- Localization: English text is the key (L["English text"]); Arabic goes in the single
+  Resources/SharedResource.ar.resx. Keys must not differ only by case.
+- AdminPanel JSON POSTs send the anti-forgery token in a RequestVerificationToken header
+  (needs AddAntiforgery(o => o.HeaderName = "RequestVerificationToken")).
+- The patient details page is stacked cards, not tabs.
+- DateTime.SpecifyKind(value, DateTimeKind.Utc) before PostgreSQL writes from MVC forms.
+- Keep "speciality" (British spelling). Keep AssignmentController singular.
+- Do not rename existing classes, files or routes.
+- Clinic local time zone: Asia/Hebron (ClinicTime helpers in Application/Common and
+  AdminPanel/Helpers). Store UTC, display local.
+- Brand: primary #004AAD, secondary #4CAF82, background #F2F2F7, DM Sans, 16px card radius.
+- Arabic UI must render RTL. Free-text inputs use dir="auto" (therapists mix Arabic and English).
+- Tests: xUnit with hand-written fakes (no mocking library). DB tests run against the local dev
+  DB (TestDb.ConnectionString, TEST_DB_PASSWORD env var) using the seeded clinics
+  11111111-1111-1111-1111-111111111111 and 22222222-2222-2222-2222-222222222222, and must
+  delete the rows they create.
