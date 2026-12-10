@@ -53,8 +53,64 @@ public class CreateClinicalNoteForm
     public Guid? CopyFromNoteId { get; set; }
 }
 
-// Placeholder page until the editor (task 6) exists.
-public class ClinicalNoteEditViewModel
+// The draft editor: the note rendered with its own template version.
+public class ClinicalNoteEditorViewModel
 {
     public ClinicalNoteResponse Note { get; set; } = null!;
+    public ClinicalNoteTemplateResponse Template { get; set; } = null!;
+    public Guid PatientId { get; set; }
+    public string PatientName { get; set; } = string.Empty;
+
+    // Active therapists, plus the note's current author if they've since been
+    // deactivated (the API lets a draft keep its author).
+    public List<TherapistResponse> Therapists { get; set; } = [];
+
+    // Side panel.
+    public List<AssignmentSummaryResponse> Exercises { get; set; } = [];
+    public ClinicalNoteResponse? LastSigned { get; set; }
+    public ClinicalNoteTemplateResponse? LastSignedTemplate { get; set; }
+}
+
+// Read-only note (signed notes, and the editor's "last signed note" panel).
+public class ClinicalNoteDisplayViewModel
+{
+    public ClinicalNoteResponse Note { get; set; } = null!;
+    public ClinicalNoteTemplateResponse Template { get; set; } = null!;
+    public Guid PatientId { get; set; }
+    public string PatientName { get; set; } = string.Empty;
+}
+
+// One field of a template, with its stored value, for the editor and display partials.
+public class ClinicalNoteFieldViewModel
+{
+    public required string SectionKey { get; init; }
+    public required ClinicalNoteFieldResponse Field { get; init; }
+
+    // The stored value; ValueKind Undefined when the field is empty.
+    public System.Text.Json.JsonElement Value { get; init; }
+
+    public string Key => Field.Key;
+    public string ErrorKey => $"{SectionKey}.{Field.Key}";
+    public string InputId => $"cnf_{Field.Key}";
+    public string Label => ClinicalNoteText.Pick(Field.LabelEn, Field.LabelAr);
+    public string? Help => ClinicalNoteText.PickOptional(Field.HelpEn, Field.HelpAr);
+    public string? Unit => ClinicalNoteText.PickOptional(Field.UnitEn, Field.UnitAr);
+
+    public bool HasValue => !ClinicalNoteText.IsEmpty(Value);
+}
+
+// Body of POST /ClinicalNote/Save/{id} (JSON, from the editor).
+public class SaveClinicalNoteForm
+{
+    public Guid? TherapistId { get; set; }
+    public string? VisitDate { get; set; }
+    public System.Text.Json.JsonElement Content { get; set; }
+    public uint? Version { get; set; }
+}
+
+// Body of POST /ClinicalNote/Sign/{id}.
+public class SignClinicalNoteForm
+{
+    public Guid? TherapistId { get; set; }
+    public uint? Version { get; set; }
 }

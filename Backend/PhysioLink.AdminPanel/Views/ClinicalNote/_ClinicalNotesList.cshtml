@@ -46,7 +46,7 @@ else
                 @foreach (var note in Model.Notes)
                 {
                     var isAssessment = note.NoteType == ClinicalNoteTypes.InitialAssessment;
-                    var editUrl = Url.Action("Edit", "ClinicalNote", new { id = note.ClinicalNoteId });
+                    var editUrl = Url.Action(note.Status == ClinicalNoteStatuses.Signed ? "Details" : "Edit", "ClinicalNote", new { id = note.ClinicalNoteId });
                     <tr class="cn-row" data-href="@editUrl">
                         <td>
                             <a class="cn-date-link" href="@editUrl" dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</a>

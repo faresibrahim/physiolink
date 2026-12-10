@@ -1,0 +1,4 @@
+@model ClinicalNoteFieldViewModel
+@* Grows with its text (clinical-note-editor.js). *@
+<textarea id="@Model.InputId" class="form-input cn-autogrow" dir="auto" rows="3"
+          maxlength="@(Model.Field.MaxLength ?? 4000)">@ClinicalNoteText.AsString(Model.Value)</textarea>

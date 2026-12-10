@@ -1,0 +1,3 @@
+@model ClinicalNoteFieldViewModel
+<input type="text" id="@Model.InputId" class="form-input" dir="auto" autocomplete="off"
+       maxlength="@(Model.Field.MaxLength ?? 300)" value="@ClinicalNoteText.AsString(Model.Value)" />

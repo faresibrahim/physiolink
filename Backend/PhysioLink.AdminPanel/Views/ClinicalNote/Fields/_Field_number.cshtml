@@ -1,0 +1,12 @@
+@model ClinicalNoteFieldViewModel
+@* A text input with a decimal keypad, so what the therapist typed is never
+   rewritten by the browser; the script converts it (Arabic digits included). *@
+<div class="cn-input-unit">
+    <input type="text" inputmode="decimal" id="@Model.InputId" class="form-input" dir="ltr" autocomplete="off"
+           value="@ClinicalNoteText.AsString(Model.Value)"
+           data-min="@Model.Field.Min" data-max="@Model.Field.Max" />
+    @if (Model.Unit != null)
+    {
+        <span class="cn-unit">@Model.Unit</span>
+    }
+</div>

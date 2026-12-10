@@ -1,0 +1,34 @@
+@model ClinicalNoteDisplayViewModel
+@using System.Globalization
+@* A signed note, read-only. Addenda and printing come with task 7. *@
+@{
+    var note = Model.Note;
+    var title = ClinicalNoteText.TypeTitle(note.NoteType);
+    ViewData["Title"] = title;
+    ViewData["ActivePage"] = "Patients";
+    var signedAt = note.SignedAtUtc is { } s
+        ? PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(DateTime.SpecifyKind(s, DateTimeKind.Utc)).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
+        : "";
+}
+
+<a asp-controller="Patients" asp-action="Detail" asp-route-id="@Model.PatientId" asp-fragment="clinical-notes" class="back-link">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    @L["Back to patient"]
+</a>
+
+<div class="card cn-details">
+    <div class="card-header-row">
+        <div>
+            <h1 class="cn-editor-title">@L[title]</h1>
+            <p class="card-subtitle">
+                <span dir="auto">@Model.PatientName</span> ·
+                <span dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span> ·
+                <span dir="auto">@note.TherapistName</span>
+            </p>
+        </div>
+        <span class="status-pill status-signed">@L["Signed"]</span>
+    </div>
+    <p class="cn-signed-line">@L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", signedAt]</p>
+
+    <partial name="~/Views/ClinicalNote/_NoteDisplay.cshtml" model="Model" />
+</div>

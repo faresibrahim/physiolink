@@ -1,0 +1,86 @@
+@model ClinicalNoteFieldViewModel
+@using System.Text.Json
+@* One field, read-only. Callers skip empty fields. Free text keeps its line
+   breaks and its own direction (therapists mix Arabic and English). *@
+@{
+    var field = Model.Field;
+    var value = Model.Value;
+}
+<div class="cn-display-field">
+    <dt class="cn-display-label">@Model.Label</dt>
+    <dd class="cn-display-value">
+        @switch (field.Type)
+        {
+            case "text":
+            case "textarea":
+                <div class="cn-display-text" dir="auto">@ClinicalNoteText.AsString(value)</div>
+                break;
+
+            case "number":
+                <span dir="ltr">@ClinicalNoteText.AsString(value)</span>
+                @if (Model.Unit != null) { <span class="cn-unit">@Model.Unit</span> }
+                break;
+
+            case "scale":
+                <span dir="ltr">@ClinicalNoteText.AsString(value)/@((int)(field.Max ?? 10))</span>
+                break;
+
+            case "select":
+                @ClinicalNoteText.OptionLabel(field.Options, ClinicalNoteText.AsString(value))
+                break;
+
+            case "multiselect":
+            case "checklist":
+                <ul class="cn-display-list">
+                    @foreach (var item in ClinicalNoteText.AsSet(value))
+                    {
+                        <li>@ClinicalNoteText.OptionLabel(field.Options, item)</li>
+                    }
+                </ul>
+                break;
+
+            case "date":
+                <span dir="ltr">@ClinicalNoteText.FormatDate(ClinicalNoteText.AsString(value))</span>
+                break;
+
+            case "table":
+                var columns = field.Columns ?? [];
+                <div class="table-scroll">
+                    <table class="cn-display-table">
+                        <thead>
+                            <tr>
+                                @foreach (var column in columns)
+                                {
+                                    var unit = ClinicalNoteText.PickOptional(column.UnitEn, column.UnitAr);
+                                    <th scope="col">@ClinicalNoteText.Pick(column.LabelEn, column.LabelAr)@(unit != null ? $" ({unit})" : "")</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in ClinicalNoteText.Rows(value))
+                            {
+                                <tr>
+                                    @foreach (var column in columns)
+                                    {
+                                        var cell = ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(row, column.Key));
+                                        var shown = column.Type switch
+                                        {
+                                            "select" => cell == "" ? "" : ClinicalNoteText.OptionLabel(column.Options, cell),
+                                            "date" => ClinicalNoteText.FormatDate(cell),
+                                            _ => cell
+                                        };
+                                        <td dir="auto">@shown</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                break;
+
+            default:
+                @ClinicalNoteText.AsString(value)
+                break;
+        }
+    </dd>
+</div>

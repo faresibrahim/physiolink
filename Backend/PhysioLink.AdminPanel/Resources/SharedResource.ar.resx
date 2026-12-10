@@ -1549,4 +1549,184 @@
   <data name="Addenda can only be added to a signed note." xml:space="preserve">
     <value>يمكن إضافة الملاحق إلى ملاحظة موقّعة فقط.</value>
   </data>
+  <data name="A signed note can't be edited or deleted. Corrections are added as addenda." xml:space="preserve">
+    <value>لا يمكن تعديل الملاحظة الموقّعة أو حذفها. تُضاف التصحيحات كملاحق.</value>
+  </data>
+  <data name="Add row" xml:space="preserve">
+    <value>إضافة صف</value>
+  </data>
+  <data name="Autosave stopped" xml:space="preserve">
+    <value>توقف الحفظ التلقائي</value>
+  </data>
+  <data name="Choose the therapist who signs the note." xml:space="preserve">
+    <value>اختر المعالج الذي يوقّع الملاحظة.</value>
+  </data>
+  <data name="Confirm the note is accurate to sign it." xml:space="preserve">
+    <value>أكّد أن الملاحظة دقيقة لتوقيعها.</value>
+  </data>
+  <data name="Delete draft" xml:space="preserve">
+    <value>حذف المسودة</value>
+  </data>
+  <data name="Draft deleted." xml:space="preserve">
+    <value>تم حذف المسودة.</value>
+  </data>
+  <data name="Fill these fields before signing:" xml:space="preserve">
+    <value>أكمل هذه الحقول قبل التوقيع:</value>
+  </data>
+  <data name="I confirm this note is accurate and complete." xml:space="preserve">
+    <value>أؤكد أن هذه الملاحظة دقيقة وكاملة.</value>
+  </data>
+  <data name="Last signed note" xml:space="preserve">
+    <value>آخر ملاحظة موقّعة</value>
+  </data>
+  <data name="No signed notes yet." xml:space="preserve">
+    <value>لا توجد ملاحظات موقّعة بعد.</value>
+  </data>
+  <data name="Not saved, retrying" xml:space="preserve">
+    <value>لم يتم الحفظ، جارٍ إعادة المحاولة</value>
+  </data>
+  <data name="Not saved: check the highlighted fields" xml:space="preserve">
+    <value>لم يتم الحفظ: راجع الحقول المحددة</value>
+  </data>
+  <data name="Note signed." xml:space="preserve">
+    <value>تم توقيع الملاحظة.</value>
+  </data>
+  <data name="Open in a new tab" xml:space="preserve">
+    <value>فتح في تبويب جديد</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>إعادة التحميل</value>
+  </data>
+  <data name="Reload the page and try again." xml:space="preserve">
+    <value>أعد تحميل الصفحة وحاول مرة أخرى.</value>
+  </data>
+  <data name="Remove row" xml:space="preserve">
+    <value>حذف الصف</value>
+  </data>
+  <data name="Required to sign" xml:space="preserve">
+    <value>مطلوب للتوقيع</value>
+  </data>
+  <data name="Row {0}" xml:space="preserve">
+    <value>الصف {0}</value>
+  </data>
+  <data name="Save draft" xml:space="preserve">
+    <value>حفظ المسودة</value>
+  </data>
+  <data name="Saved · {0}" xml:space="preserve">
+    <value>تم الحفظ · {0}</value>
+  </data>
+  <data name="Saving…" xml:space="preserve">
+    <value>جارٍ الحفظ…</value>
+  </data>
+  <data name="Sign &amp; lock" xml:space="preserve">
+    <value>توقيع وقفل</value>
+  </data>
+  <data name="Sign in again" xml:space="preserve">
+    <value>سجّل الدخول مرة أخرى</value>
+  </data>
+  <data name="Signed by" xml:space="preserve">
+    <value>موقّعة من</value>
+  </data>
+  <data name="Signed by {0} on {1}" xml:space="preserve">
+    <value>وقّعها {0} في {1}</value>
+  </data>
+  <data name="The latest changes couldn't be saved. Fix the highlighted fields, then sign." xml:space="preserve">
+    <value>تعذّر حفظ آخر التغييرات. صحّح الحقول المحددة ثم وقّع.</value>
+  </data>
+  <data name="This draft will be removed from {0}'s notes. This can't be undone." xml:space="preserve">
+    <value>ستُحذف هذه المسودة من ملاحظات {0}. لا يمكن التراجع عن ذلك.</value>
+  </data>
+  <data name="This note has no content." xml:space="preserve">
+    <value>لا تحتوي هذه الملاحظة على أي محتوى.</value>
+  </data>
+  <data name="Unsaved changes" xml:space="preserve">
+    <value>تغييرات غير محفوظة</value>
+  </data>
+  <data name="Your session has expired. Sign in again in the new tab, then press Save draft. Don't close this page: your changes are still here." xml:space="preserve">
+    <value>انتهت جلستك. سجّل الدخول مرة أخرى في التبويب الجديد، ثم اضغط حفظ المسودة. لا تغلق هذه الصفحة: تغييراتك ما زالت هنا.</value>
+  </data>
+  <data name="This note was changed elsewhere. Reload the page." xml:space="preserve">
+    <value>تم تعديل هذه الملاحظة في مكان آخر. أعد تحميل الصفحة.</value>
+  </data>
+  <data name="Addendum text is required." xml:space="preserve">
+    <value>نص الملحق مطلوب.</value>
+  </data>
+  <data name="An option is chosen more than once." xml:space="preserve">
+    <value>تم اختيار خيار أكثر من مرة.</value>
+  </data>
+  <data name="Content must be a JSON object." xml:space="preserve">
+    <value>يجب أن يكون المحتوى كائن JSON.</value>
+  </data>
+  <data name="Each row must be an object." xml:space="preserve">
+    <value>يجب أن يكون كل صف كائنًا.</value>
+  </data>
+  <data name="Every choice must be one of the listed options." xml:space="preserve">
+    <value>يجب أن يكون كل اختيار من الخيارات المدرجة.</value>
+  </data>
+  <data name="Must be a list of options." xml:space="preserve">
+    <value>يجب أن تكون قائمة من الخيارات.</value>
+  </data>
+  <data name="Must be a list of rows." xml:space="preserve">
+    <value>يجب أن تكون قائمة من الصفوف.</value>
+  </data>
+  <data name="Must be a number." xml:space="preserve">
+    <value>يجب أن يكون رقمًا.</value>
+  </data>
+  <data name="Must be one of the listed options." xml:space="preserve">
+    <value>يجب أن يكون أحد الخيارات المدرجة.</value>
+  </data>
+  <data name="Must be text." xml:space="preserve">
+    <value>يجب أن يكون نصًا.</value>
+  </data>
+  <data name="Must be a date (yyyy-MM-dd)." xml:space="preserve">
+    <value>يجب أن يكون تاريخًا (yyyy-MM-dd).</value>
+  </data>
+  <data name="Out of range." xml:space="preserve">
+    <value>خارج النطاق المسموح.</value>
+  </data>
+  <data name="The note has invalid fields." xml:space="preserve">
+    <value>تحتوي الملاحظة على حقول غير صالحة.</value>
+  </data>
+  <data name="There is no form for this note type." xml:space="preserve">
+    <value>لا يوجد نموذج لهذا النوع من الملاحظات.</value>
+  </data>
+  <data name="This appointment belongs to a different patient." xml:space="preserve">
+    <value>هذا الموعد يخص مريضًا آخر.</value>
+  </data>
+  <data name="This column is not part of the table." xml:space="preserve">
+    <value>هذا العمود ليس جزءًا من الجدول.</value>
+  </data>
+  <data name="This field appears more than once." xml:space="preserve">
+    <value>هذا الحقل مكرر.</value>
+  </data>
+  <data name="This field is not part of the form." xml:space="preserve">
+    <value>هذا الحقل ليس جزءًا من النموذج.</value>
+  </data>
+  <data name="This field is required to sign the note." xml:space="preserve">
+    <value>هذا الحقل مطلوب لتوقيع الملاحظة.</value>
+  </data>
+  <data name="Version is required." xml:space="preserve">
+    <value>رقم النسخة مطلوب.</value>
+  </data>
+  <data name="Must be at most {0} characters." xml:space="preserve">
+    <value>يجب ألا يتجاوز {0} حرفًا.</value>
+  </data>
+  <data name="Must be between {0} and {1}." xml:space="preserve">
+    <value>يجب أن يكون بين {0} و{1}.</value>
+  </data>
+  <data name="Must be a whole number from {0} to {1}." xml:space="preserve">
+    <value>يجب أن يكون عددًا صحيحًا من {0} إلى {1}.</value>
+  </data>
+  <data name="Must be at least {0}." xml:space="preserve">
+    <value>يجب ألا يقل عن {0}.</value>
+  </data>
+  <data name="Must be at most {0}." xml:space="preserve">
+    <value>يجب ألا يزيد عن {0}.</value>
+  </data>
+  <data name="Must have at most {0} rows." xml:space="preserve">
+    <value>يجب ألا يتجاوز {0} صفًا.</value>
+  </data>
+  <data name="Content must be at most {0} KB." xml:space="preserve">
+    <value>يجب ألا يتجاوز المحتوى {0} كيلوبايت.</value>
+  </data>
 </root>

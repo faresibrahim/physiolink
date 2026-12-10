@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
 
@@ -11,6 +13,9 @@ namespace PhysioLink.AdminPanel.Controllers;
 [Authorize]
 public class ClinicalNoteController : BaseController
 {
+    // Note content is capped at 256 KB by the API; leave room for the rest.
+    private const long MaxEditorRequestBytes = 512 * 1024;
+
     private readonly ApiClient _apiClient;
 
     public ClinicalNoteController(ApiClient apiClient)
@@ -84,20 +89,182 @@ public class ClinicalNoteController : BaseController
         return ApiError(result);
     }
 
-    // GET /ClinicalNote/Edit/{id} — placeholder until the editor (task 6).
+    // GET /ClinicalNote/Edit/{id} — the draft editor. Signed notes go to Details.
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
-        var result = await _apiClient.GetClinicalNoteAsync(id);
-        if (!result.Succeeded || result.Value == null)
+        var noteResult = await _apiClient.GetClinicalNoteAsync(id);
+        if (noteResult.Value is not { } note)
+            return NoteMissing(noteResult);
+        if (note.IsSigned)
+            return RedirectToAction(nameof(Details), new { id });
+
+        // Everything else the page needs, in parallel: the note's own template
+        // version, the patient (name + assigned exercises), therapists, and the
+        // patient's latest signed note for the side panel.
+        var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
+        var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
+        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
+        var latestTask     = _apiClient.GetLatestSignedClinicalNoteAsync(note.PatientId, null);
+        await Task.WhenAll(templateTask, patientTask, therapistsTask, latestTask);
+
+        var template = (await templateTask).Value;
+        var patient  = await patientTask;
+        if (template == null || patient == null)
         {
-            TempData["ErrorMessage"] = result.IsNotFound
-                ? "This note no longer exists."
-                : "Could not load the note. Please try again.";
-            return RedirectToAction("Index", "Patients");
+            TempData["ErrorMessage"] = "Could not load the note. Please try again.";
+            return RedirectToAction("Detail", "Patients", new { id = note.PatientId });
         }
 
-        return View(new ClinicalNoteEditViewModel { Note = result.Value });
+        var therapists = (await therapistsTask)?.Items ?? [];
+        var choices = therapists.Where(t => t.IsActive || t.Id == note.TherapistId).ToList();
+        if (choices.All(t => t.Id != note.TherapistId))
+        {
+            // The author was removed since: keep them selectable under their saved name.
+            choices.Insert(0, new TherapistResponse { Id = note.TherapistId, FirstName = note.TherapistName, LastName = string.Empty, IsActive = false });
+        }
+
+        var model = new ClinicalNoteEditorViewModel
+        {
+            Note        = note,
+            Template    = template,
+            PatientId   = note.PatientId,
+            PatientName = $"{patient.FirstName} {patient.LastName}".Trim(),
+            Therapists  = choices,
+            Exercises   = patient.Exercises.Where(e => e.Status == "Active").ToList()
+        };
+
+        // The last signed note, shown read-only with its own template version.
+        if ((await latestTask).Value is { } latest)
+        {
+            var lastNote = (await _apiClient.GetClinicalNoteAsync(latest.ClinicalNoteId)).Value;
+            if (lastNote != null)
+            {
+                model.LastSigned = lastNote;
+                model.LastSignedTemplate = lastNote.TemplateKey == template.Key && lastNote.TemplateVersion == template.Version
+                    ? template
+                    : (await _apiClient.GetClinicalNoteTemplateAsync(lastNote.TemplateKey, lastNote.TemplateVersion)).Value;
+            }
+        }
+
+        return View(model);
+    }
+
+    // GET /ClinicalNote/Details/{id} — a signed note, read-only. Drafts go to the editor.
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var noteResult = await _apiClient.GetClinicalNoteAsync(id);
+        if (noteResult.Value is not { } note)
+            return NoteMissing(noteResult);
+        if (!note.IsSigned)
+            return RedirectToAction(nameof(Edit), new { id });
+
+        var templateTask = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
+        var patientTask  = _apiClient.GetPatientByIdAsync(note.PatientId);
+        await Task.WhenAll(templateTask, patientTask);
+
+        var template = (await templateTask).Value;
+        if (template == null)
+        {
+            TempData["ErrorMessage"] = "Could not load the note. Please try again.";
+            return RedirectToAction("Detail", "Patients", new { id = note.PatientId });
+        }
+
+        var patient = await patientTask;
+        return View(new ClinicalNoteDisplayViewModel
+        {
+            Note        = note,
+            Template    = template,
+            PatientId   = note.PatientId,
+            PatientName = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim()
+        });
+    }
+
+    // POST /ClinicalNote/Save/{id} — autosave / "Save draft" from the editor (JSON).
+    // Answers { version, savedAt } or { message, code, errors }.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxEditorRequestBytes)]
+    public async Task<IActionResult> Save(Guid id, [FromBody] SaveClinicalNoteForm form)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty)
+            errors["therapistId"] = [L["Choose a therapist."].Value];
+        if (!DateOnly.TryParseExact(form.VisitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var visitDate))
+            errors["visitDate"] = [L["Visit date is required."].Value];
+        if (form.Version is null)
+            errors["version"] = [L["Reload the page and try again."].Value];
+        if (errors.Count > 0)
+            return BadRequest(new { message = L["Check the highlighted fields."].Value, errors });
+
+        var result = await _apiClient.SaveClinicalNoteDraftAsync(id, new SaveClinicalNoteDraftRequest
+        {
+            TherapistId = form.TherapistId!.Value,
+            VisitDate = visitDate,
+            Content = form.Content,
+            Version = form.Version!.Value
+        });
+
+        if (result.Succeeded && result.Value != null)
+        {
+            var savedAt = ClinicTime.ToLocal(DateTime.SpecifyKind(result.Value.UpdatedAt, DateTimeKind.Utc));
+            return Json(new
+            {
+                version = result.Value.Version,
+                savedAt = savedAt.ToString("HH:mm", CultureInfo.InvariantCulture)
+            });
+        }
+
+        return ApiError(result);
+    }
+
+    // POST /ClinicalNote/Sign/{id} — locks the note. Answers { redirectUrl } or
+    // { message, code, errors } (400 lists the fields still missing).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sign(Guid id, [FromBody] SignClinicalNoteForm form)
+    {
+        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty || form.Version is not { } version)
+        {
+            return BadRequest(new
+            {
+                message = L["Check the highlighted fields."].Value,
+                errors = new Dictionary<string, string[]> { ["therapistId"] = [L["Choose the therapist who signs the note."].Value] }
+            });
+        }
+
+        var result = await _apiClient.SignClinicalNoteAsync(id, new SignClinicalNoteRequest { TherapistId = therapistId, Version = version });
+        if (result.Succeeded)
+        {
+            TempData["SuccessMessage"] = "Note signed.";
+            return Json(new { redirectUrl = Url.Action(nameof(Details), new { id }) });
+        }
+
+        return ApiError(result);
+    }
+
+    // POST /ClinicalNote/Delete/{id} — deletes a draft. Answers { redirectUrl }.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, Guid patientId)
+    {
+        var result = await _apiClient.DeleteClinicalNoteDraftAsync(id);
+        if (result.Succeeded)
+        {
+            TempData["SuccessMessage"] = "Draft deleted.";
+            return Json(new { redirectUrl = Url.Action("Detail", "Patients", new { id = patientId }, null, null, "clinical-notes") });
+        }
+
+        return ApiError(result);
+    }
+
+    private IActionResult NoteMissing<T>(ClinicalNoteApiResult<T> result)
+    {
+        TempData["ErrorMessage"] = result.IsNotFound
+            ? "This note no longer exists."
+            : "Could not load the note. Please try again.";
+        return RedirectToAction("Index", "Patients");
     }
 
     // Turns an API failure into JSON for the page script. Messages come from the API
@@ -109,7 +276,7 @@ public class ClinicalNoteController : BaseController
         if (result.IsValidationError)
         {
             var errors = (problem?.Errors ?? new(StringComparer.OrdinalIgnoreCase))
-                .ToDictionary(e => e.Key, e => e.Value.Select(m => L[m].Value).ToArray(), StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(e => e.Key, e => e.Value.Select(Translate).ToArray(), StringComparer.OrdinalIgnoreCase);
             return BadRequest(new { message = L["Check the highlighted fields."].Value, errors });
         }
 
@@ -117,18 +284,49 @@ public class ClinicalNoteController : BaseController
         {
             return Conflict(new
             {
+                code = problem.Code,
                 message = L["This appointment already has a clinical note."].Value,
                 noteUrl = Url.Action(nameof(Edit), new { id = noteId })
             });
         }
 
         if (result.IsConflict)
-            return Conflict(new { message = L[problem?.Title ?? "This note was changed elsewhere. Reload the page."].Value });
+        {
+            return Conflict(new
+            {
+                code = problem?.Code,
+                message = L[problem?.Title ?? "This note was changed elsewhere. Reload the page."].Value
+            });
+        }
 
         if (result.IsNotFound)
             return NotFound(new { message = L["This patient, therapist or note no longer exists. Reload the page and try again."].Value });
 
         return StatusCode(StatusCodes.Status502BadGateway,
             new { message = L["Something went wrong. Please try again."].Value });
+    }
+
+    // The API's field messages, some with numbers in them ("Must be at most 300
+    // characters."), as the Arabic table's keys with {0} placeholders.
+    private static readonly (Regex Pattern, string Key)[] ParameterisedMessages =
+    [
+        (new Regex(@"^Must be at most (\S+) characters\.$"), "Must be at most {0} characters."),
+        (new Regex(@"^Must be between (\S+) and (\S+)\.$"), "Must be between {0} and {1}."),
+        (new Regex(@"^Must be a whole number from (\S+) to (\S+)\.$"), "Must be a whole number from {0} to {1}."),
+        (new Regex(@"^Must be at least (\S+)\.$"), "Must be at least {0}."),
+        (new Regex(@"^Must be at most (\S+)\.$"), "Must be at most {0}."),
+        (new Regex(@"^Must have at most (\S+) rows\.$"), "Must have at most {0} rows."),
+        (new Regex(@"^Content must be at most (\S+) KB\.$"), "Content must be at most {0} KB."),
+    ];
+
+    private string Translate(string message)
+    {
+        foreach (var (pattern, key) in ParameterisedMessages)
+        {
+            var match = pattern.Match(message);
+            if (match.Success)
+                return L[key, match.Groups.Values.Skip(1).Select(g => (object)g.Value).ToArray()].Value;
+        }
+        return L[message].Value;
     }
 }

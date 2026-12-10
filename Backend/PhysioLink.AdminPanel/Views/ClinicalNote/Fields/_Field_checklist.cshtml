@@ -1,0 +1,13 @@
+@model ClinicalNoteFieldViewModel
+@{
+    var chosen = ClinicalNoteText.AsSet(Model.Value);
+}
+<div class="cn-checklist" role="group" aria-labelledby="@(Model.InputId)_label" id="@Model.InputId">
+    @foreach (var option in Model.Field.Options ?? [])
+    {
+        <label class="cn-check">
+            <input type="checkbox" value="@option.Value" checked="@chosen.Contains(option.Value)" />
+            <span>@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</span>
+        </label>
+    }
+</div>

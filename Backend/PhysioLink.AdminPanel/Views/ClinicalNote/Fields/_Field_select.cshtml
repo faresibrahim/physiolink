@@ -1,0 +1,11 @@
+@model ClinicalNoteFieldViewModel
+@{
+    var current = ClinicalNoteText.AsString(Model.Value);
+}
+<select id="@Model.InputId" class="form-input">
+    <option value="">—</option>
+    @foreach (var option in Model.Field.Options ?? [])
+    {
+        <option value="@option.Value" selected="@(option.Value == current)">@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</option>
+    }
+</select>

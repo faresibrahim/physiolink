@@ -1,0 +1,14 @@
+@model ClinicalNoteFieldViewModel
+@* 0–10 tap targets. Tapping the chosen value again clears it. *@
+@{
+    var min = (int)(Model.Field.Min ?? 0);
+    var max = (int)(Model.Field.Max ?? 10);
+    var current = ClinicalNoteText.AsInt(Model.Value);
+}
+<div class="cn-scale" role="radiogroup" aria-labelledby="@(Model.InputId)_label" id="@Model.InputId" dir="ltr">
+    @for (var i = min; i <= max; i++)
+    {
+        <button type="button" class="cn-scale-btn" role="radio" data-value="@i"
+                aria-checked="@(current == i ? "true" : "false")">@i</button>
+    }
+</div>
