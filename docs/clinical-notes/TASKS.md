@@ -239,7 +239,7 @@ The task prompts below and the `CLAUDE.md` context block include these correctio
 
 ## Foundation
 
-- [ ] **1. Template definitions + validator (no database yet).** The two v1 templates exist in code, are served by the API, and content can be validated against them. _New: template model, `IClinicalNoteTemplateRegistry`, `InitialAssessmentV1`, `SoapNoteV1`, `ClinicalNoteContentValidator`, `ClinicalNoteTemplatesController`._
+- [x] **1. Template definitions + validator (no database yet).** The two v1 templates exist in code, are served by the API, and content can be validated against them. _New: template model, `IClinicalNoteTemplateRegistry`, `InitialAssessmentV1`, `SoapNoteV1`, `ClinicalNoteContentValidator`, `ClinicalNoteTemplatesController`._
 
 > **Prompt:**
 > Implement task 1 from docs/clinical-notes/TASKS.md.
