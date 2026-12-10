@@ -19,7 +19,11 @@ namespace PhysioLink.Infrastructure.Data.Configurations
                 .HasMaxLength(ClinicalNoteAddendum.MaxTextLength)
                 .IsRequired();
 
-            builder.HasOne(a => a.Therapist)
+            builder.Property(a => a.TherapistName)
+                .HasMaxLength(ClinicalNote.MaxTherapistNameLength)
+                .IsRequired();
+
+            builder.HasOne<Therapist>()
                 .WithMany()
                 .HasForeignKey(a => a.TherapistId)
                 .OnDelete(DeleteBehavior.Restrict);

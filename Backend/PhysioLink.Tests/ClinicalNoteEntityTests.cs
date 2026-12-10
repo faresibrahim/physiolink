@@ -17,7 +17,7 @@ public class ClinicalNoteEntityTests
     private static readonly DateOnly Today = new(2026, 12, 10);
 
     private static ClinicalNote NewDraft() =>
-        new(PatientId, TherapistId, appointmentId: null, ClinicalNoteType.SoapNote, "soap_note", 1, Today)
+        new(PatientId, TherapistId, "Dana Saleh", appointmentId: null, ClinicalNoteType.SoapNote, "soap_note", 1, Today)
         {
             ClinicId = Guid.NewGuid()
         };
@@ -25,7 +25,7 @@ public class ClinicalNoteEntityTests
     private static ClinicalNote NewSigned()
     {
         var note = NewDraft();
-        note.Sign(TherapistId, DateTime.UtcNow);
+        note.Sign(TherapistId, "Dana Saleh", DateTime.UtcNow);
         return note;
     }
 
@@ -46,9 +46,10 @@ public class ClinicalNoteEntityTests
     {
         var note = NewDraft();
 
-        note.UpdateDraft(OtherTherapistId, Today.AddDays(-1), "{\"pain_today\":4}", painScore: 4);
+        note.UpdateDraft(OtherTherapistId, "Omar Nasser", Today.AddDays(-1), "{\"pain_today\":4}", painScore: 4);
 
         Assert.Equal(OtherTherapistId, note.TherapistId);
+        Assert.Equal("Omar Nasser", note.TherapistName);
         Assert.Equal(Today.AddDays(-1), note.VisitDate);
         Assert.Equal("{\"pain_today\":4}", note.Content);
         Assert.Equal(4, note.PainScore);
@@ -60,10 +61,11 @@ public class ClinicalNoteEntityTests
         var note = NewDraft();
         var now = new DateTime(2026, 12, 10, 12, 30, 0, DateTimeKind.Unspecified);
 
-        note.Sign(OtherTherapistId, now);
+        note.Sign(OtherTherapistId, "Omar Nasser", now);
 
         Assert.True(note.IsSigned);
         Assert.Equal(OtherTherapistId, note.SignedByTherapistId);
+        Assert.Equal("Omar Nasser", note.SignedByTherapistName);
         Assert.Equal(now, note.SignedAtUtc);
         Assert.Equal(DateTimeKind.Utc, note.SignedAtUtc!.Value.Kind);
     }
@@ -74,7 +76,7 @@ public class ClinicalNoteEntityTests
         var note = NewSigned();
 
         Assert.Throws<ClinicalNoteStateException>(() =>
-            note.UpdateDraft(TherapistId, Today, "{}", painScore: null));
+            note.UpdateDraft(TherapistId, "Dana Saleh", Today, "{}", painScore: null));
     }
 
     [Fact]
@@ -83,7 +85,7 @@ public class ClinicalNoteEntityTests
         var note = NewSigned();
         var firstSignedAt = note.SignedAtUtc;
 
-        Assert.Throws<ClinicalNoteStateException>(() => note.Sign(OtherTherapistId, DateTime.UtcNow));
+        Assert.Throws<ClinicalNoteStateException>(() => note.Sign(OtherTherapistId, "Omar Nasser", DateTime.UtcNow));
         Assert.Equal(firstSignedAt, note.SignedAtUtc);
         Assert.Equal(TherapistId, note.SignedByTherapistId);
     }
@@ -112,7 +114,7 @@ public class ClinicalNoteEntityTests
     {
         var note = NewDraft();
 
-        Assert.Throws<ClinicalNoteStateException>(() => note.AddAddendum(TherapistId, "Correction"));
+        Assert.Throws<ClinicalNoteStateException>(() => note.AddAddendum(TherapistId, "Dana Saleh", "Correction"));
         Assert.Empty(note.Addenda);
     }
 
@@ -121,12 +123,13 @@ public class ClinicalNoteEntityTests
     {
         var note = NewSigned();
 
-        var addendum = note.AddAddendum(OtherTherapistId, "Pain was 5/10, not 4/10.");
+        var addendum = note.AddAddendum(OtherTherapistId, "Omar Nasser", "Pain was 5/10, not 4/10.");
 
         Assert.Single(note.Addenda);
         Assert.Equal(note.ClinicalNoteId, addendum.ClinicalNoteId);
         Assert.Equal(note.ClinicId, addendum.ClinicId);
         Assert.Equal(OtherTherapistId, addendum.TherapistId);
+        Assert.Equal("Omar Nasser", addendum.TherapistName);
     }
 
     [Theory]
@@ -136,7 +139,7 @@ public class ClinicalNoteEntityTests
     {
         var note = NewSigned();
 
-        Assert.Throws<ArgumentException>(() => note.AddAddendum(TherapistId, text));
+        Assert.Throws<ArgumentException>(() => note.AddAddendum(TherapistId, "Dana Saleh", text));
     }
 
     [Fact]
@@ -144,8 +147,8 @@ public class ClinicalNoteEntityTests
     {
         var note = NewSigned();
 
-        note.AddAddendum(TherapistId, new string('a', 4000));
-        Assert.Throws<ArgumentException>(() => note.AddAddendum(TherapistId, new string('a', 4001)));
+        note.AddAddendum(TherapistId, "Dana Saleh", new string('a', 4000));
+        Assert.Throws<ArgumentException>(() => note.AddAddendum(TherapistId, "Dana Saleh", new string('a', 4001)));
     }
 }
 

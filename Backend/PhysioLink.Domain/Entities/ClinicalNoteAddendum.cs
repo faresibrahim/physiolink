@@ -14,15 +14,16 @@ namespace PhysioLink.Domain.Entities
         public Guid ClinicalNoteId { get; private set; }
         public ClinicalNote? ClinicalNote { get; private set; }
 
+        // Name snapshot, as on ClinicalNote (no Therapist navigation, same reason).
         public Guid TherapistId { get; private set; }
-        public Therapist? Therapist { get; private set; }
+        public string TherapistName { get; private set; } = string.Empty;
 
         public string Text { get; private set; } = string.Empty;
 
         // For EF.
         private ClinicalNoteAddendum() { }
 
-        internal ClinicalNoteAddendum(Guid clinicalNoteId, Guid therapistId, string text)
+        internal ClinicalNoteAddendum(Guid clinicalNoteId, Guid therapistId, string therapistName, string text)
         {
             if (string.IsNullOrWhiteSpace(text))
                 throw new ArgumentException("Addendum text is required.", nameof(text));
@@ -32,6 +33,7 @@ namespace PhysioLink.Domain.Entities
             ClinicalNoteAddendumId = Guid.NewGuid();
             ClinicalNoteId = clinicalNoteId;
             TherapistId = therapistId;
+            TherapistName = therapistName;
             Text = text;
         }
     }

@@ -160,6 +160,7 @@ builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationS
 // Clinical note templates are defined in code. Built here (not lazily) so a broken
 // template definition stops the API at startup instead of on a therapist's first save.
 builder.Services.AddSingleton<IClinicalNoteTemplateRegistry>(ClinicalNoteTemplateRegistry.CreateDefault());
+builder.Services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
 
 // Daily exercise reminders: a once-a-minute timer that runs one dispatcher pass
 // per tick in its own scope.

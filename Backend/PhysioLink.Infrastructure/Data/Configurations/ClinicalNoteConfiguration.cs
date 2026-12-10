@@ -50,7 +50,14 @@ namespace PhysioLink.Infrastructure.Data.Configurations
                 .HasForeignKey(n => n.PatientId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasOne(n => n.Therapist)
+            builder.Property(n => n.TherapistName)
+                .HasMaxLength(ClinicalNote.MaxTherapistNameLength)
+                .IsRequired();
+
+            builder.Property(n => n.SignedByTherapistName)
+                .HasMaxLength(ClinicalNote.MaxTherapistNameLength);
+
+            builder.HasOne<Therapist>()
                 .WithMany()
                 .HasForeignKey(n => n.TherapistId)
                 .OnDelete(DeleteBehavior.Restrict);

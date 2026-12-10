@@ -18,9 +18,13 @@ namespace PhysioLink.Domain.Entities
         public Guid PatientId { get; private set; }
         public Patient? Patient { get; private set; }
 
-        // The author. Can change while the note is a draft.
+        // The author. Can change while the note is a draft. The name is a snapshot
+        // (like Appointment.TherapistName) so a later rename or removal of the
+        // therapist never rewrites the clinical record. There is deliberately no
+        // Therapist navigation: joining the clinic-filtered Therapists table would
+        // hide notes whose therapist was soft-deleted.
         public Guid TherapistId { get; private set; }
-        public Therapist? Therapist { get; private set; }
+        public string TherapistName { get; private set; } = string.Empty;
 
         // Set when the note was started from an appointment. At most one non-deleted
         // note per appointment (filtered unique index).
@@ -48,6 +52,7 @@ namespace PhysioLink.Domain.Entities
 
         public DateTime? SignedAtUtc { get; private set; }
         public Guid? SignedByTherapistId { get; private set; }
+        public string? SignedByTherapistName { get; private set; }
 
         // Mapped to Postgres xmin: changes on every update. A save carrying an old
         // value fails with a concurrency error (e.g. autosave from two tabs).
@@ -67,6 +72,7 @@ namespace PhysioLink.Domain.Entities
         public ClinicalNote(
             Guid patientId,
             Guid therapistId,
+            string therapistName,
             Guid? appointmentId,
             ClinicalNoteType noteType,
             string templateKey,
@@ -83,6 +89,7 @@ namespace PhysioLink.Domain.Entities
             ClinicalNoteId = Guid.NewGuid();
             PatientId = patientId;
             TherapistId = therapistId;
+            TherapistName = RequireName(therapistName);
             AppointmentId = appointmentId;
             NoteType = noteType;
             TemplateKey = templateKey;
@@ -94,11 +101,12 @@ namespace PhysioLink.Domain.Entities
         }
 
         // Autosave / save draft. Content must already be validated.
-        public void UpdateDraft(Guid therapistId, DateOnly visitDate, string content, int? painScore)
+        public void UpdateDraft(Guid therapistId, string therapistName, DateOnly visitDate, string content, int? painScore)
         {
             EnsureDraft("edited");
 
             TherapistId = therapistId;
+            TherapistName = RequireName(therapistName);
             VisitDate = visitDate;
             Content = string.IsNullOrWhiteSpace(content) ? EmptyContent : content;
             PainScore = painScore;
@@ -106,22 +114,23 @@ namespace PhysioLink.Domain.Entities
 
         // Locks the note. The signer is an attestation ("I confirm this note is
         // accurate"), not a legal e-signature.
-        public void Sign(Guid therapistId, DateTime utcNow)
+        public void Sign(Guid therapistId, string therapistName, DateTime utcNow)
         {
             EnsureDraft("signed");
 
             Status = ClinicalNoteStatus.Signed;
             SignedByTherapistId = therapistId;
+            SignedByTherapistName = RequireName(therapistName);
             SignedAtUtc = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
         }
 
         // The only way to correct a signed note. Append-only.
-        public ClinicalNoteAddendum AddAddendum(Guid therapistId, string text)
+        public ClinicalNoteAddendum AddAddendum(Guid therapistId, string therapistName, string text)
         {
             if (!IsSigned)
                 throw new ClinicalNoteStateException("Addenda can only be added to a signed note.");
 
-            var addendum = new ClinicalNoteAddendum(ClinicalNoteId, therapistId, text)
+            var addendum = new ClinicalNoteAddendum(ClinicalNoteId, therapistId, RequireName(therapistName), text)
             {
                 ClinicId = ClinicId
             };
@@ -134,6 +143,16 @@ namespace PhysioLink.Domain.Entities
         {
             EnsureDraft("deleted");
             IsDeleted = true;
+        }
+
+        public const int MaxTherapistNameLength = 200;
+
+        internal static string RequireName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Therapist name is required.", nameof(name));
+            name = name.Trim();
+            return name.Length <= MaxTherapistNameLength ? name : name[..MaxTherapistNameLength];
         }
 
         private void EnsureDraft(string action)

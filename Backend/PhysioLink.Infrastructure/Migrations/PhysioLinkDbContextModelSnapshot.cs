@@ -290,6 +290,10 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<Guid?>("SignedByTherapistId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SignedByTherapistName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -305,6 +309,11 @@ namespace PhysioLink.Infrastructure.Migrations
 
                     b.Property<Guid>("TherapistId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TherapistName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -364,6 +373,11 @@ namespace PhysioLink.Infrastructure.Migrations
 
                     b.Property<Guid>("TherapistId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TherapistName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -796,7 +810,7 @@ namespace PhysioLink.Infrastructure.Migrations
                         .HasForeignKey("SignedByTherapistId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("PhysioLink.Domain.Entities.Therapist", "Therapist")
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", null)
                         .WithMany()
                         .HasForeignKey("TherapistId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -805,8 +819,6 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Navigation("Appointment");
 
                     b.Navigation("Patient");
-
-                    b.Navigation("Therapist");
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNoteAddendum", b =>
@@ -823,15 +835,13 @@ namespace PhysioLink.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("PhysioLink.Domain.Entities.Therapist", "Therapist")
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", null)
                         .WithMany()
                         .HasForeignKey("TherapistId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ClinicalNote");
-
-                    b.Navigation("Therapist");
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.ExerciseAssignment", b =>

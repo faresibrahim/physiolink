@@ -9,10 +9,19 @@ internal static class TestDb
 {
     public const string PasswordVariable = "TEST_DB_PASSWORD";
 
+    // Optional: a full connection string that replaces the default, e.g. to run the
+    // tests against a throwaway database. Tests that rely on the dev DB's seeded
+    // clinics still need the real dev DB.
+    public const string ConnectionStringVariable = "TEST_DB_CONNECTION_STRING";
+
     public static string ConnectionString
     {
         get
         {
+            var overrideConnection = Environment.GetEnvironmentVariable(ConnectionStringVariable);
+            if (!string.IsNullOrEmpty(overrideConnection))
+                return overrideConnection;
+
             var password = Environment.GetEnvironmentVariable(PasswordVariable);
             if (string.IsNullOrEmpty(password))
             {
