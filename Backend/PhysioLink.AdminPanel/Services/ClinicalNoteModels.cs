@@ -100,6 +100,13 @@ public class ClinicalNoteAddendumResponse
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
 }
 
+public class ClinicLetterheadResponse
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("address")] public string Address { get; set; } = string.Empty;
+    [JsonPropertyName("phoneNumber")] public string PhoneNumber { get; set; } = string.Empty;
+}
+
 public class SaveClinicalNoteDraftResponse
 {
     [JsonPropertyName("version")] public uint Version { get; set; }

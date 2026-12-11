@@ -1729,4 +1729,37 @@
   <data name="Content must be at most {0} KB." xml:space="preserve">
     <value>يجب ألا يتجاوز المحتوى {0} كيلوبايت.</value>
   </data>
+  <data name="Add addendum" xml:space="preserve">
+    <value>إضافة ملحق</value>
+  </data>
+  <data name="Addendum" xml:space="preserve">
+    <value>الملحق</value>
+  </data>
+  <data name="Addendum added." xml:space="preserve">
+    <value>تمت إضافة الملحق.</value>
+  </data>
+  <data name="An addendum can't be edited or deleted once added." xml:space="preserve">
+    <value>لا يمكن تعديل الملحق أو حذفه بعد إضافته.</value>
+  </data>
+  <data name="Back to note" xml:space="preserve">
+    <value>العودة إلى الملاحظة</value>
+  </data>
+  <data name="Corrections and later information. A signed note itself never changes." xml:space="preserve">
+    <value>التصحيحات والمعلومات اللاحقة. الملاحظة الموقّعة نفسها لا تتغير أبدًا.</value>
+  </data>
+  <data name="Draft: not signed. This note can still change." xml:space="preserve">
+    <value>مسودة: غير موقّعة. قد تتغير هذه الملاحظة.</value>
+  </data>
+  <data name="No addenda yet." xml:space="preserve">
+    <value>لا توجد ملاحق بعد.</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="Printed {0}" xml:space="preserve">
+    <value>طُبعت في {0}</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>التوقيع</value>
+  </data>
 </root>

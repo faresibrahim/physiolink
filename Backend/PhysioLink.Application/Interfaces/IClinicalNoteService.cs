@@ -35,5 +35,9 @@ namespace PhysioLink.Application.Interfaces
         // the patient isn't in this clinic; Ok(null) when there's no signed note.
         Task<ClinicalNoteResult<ClinicalNoteSummaryDto?>> GetLatestSignedAsync(
             Guid patientId, ClinicalNoteType? type, CancellationToken ct = default);
+
+        // The current clinic's name, address and phone, for printed notes. Null when
+        // there is no clinic in context.
+        Task<ClinicLetterheadDto?> GetLetterheadAsync(CancellationToken ct = default);
     }
 }

@@ -53,6 +53,14 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
     }
 
     // A row in the patient's notes list. No content.
+    // The current clinic's details for the printed note's letterhead.
+    public class ClinicLetterheadDto
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+        public string PhoneNumber { get; set; } = string.Empty;
+    }
+
     public class ClinicalNoteSummaryDto
     {
         public Guid ClinicalNoteId { get; set; }

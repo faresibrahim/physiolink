@@ -44,6 +44,18 @@ namespace PhysioLink.Infrastructure.Services
             _logger = logger;
         }
 
+        public async Task<ClinicLetterheadDto?> GetLetterheadAsync(CancellationToken ct = default)
+        {
+            if (_currentClinic.GetCurrentClinicId() is not { } clinicId)
+                return null;
+
+            return await _db.Clinics
+                .AsNoTracking()
+                .Where(c => c.ClinicId == clinicId)
+                .Select(c => new ClinicLetterheadDto { Name = c.Name, Address = c.Address, PhoneNumber = c.PhoneNumber })
+                .FirstOrDefaultAsync(ct);
+        }
+
         public async Task<PagedResult<ClinicalNoteSummaryDto>?> GetForPatientAsync(
             Guid patientId, ClinicalNoteType? type, ClinicalNoteStatus? status, int page, int pageSize,
             CancellationToken ct = default)

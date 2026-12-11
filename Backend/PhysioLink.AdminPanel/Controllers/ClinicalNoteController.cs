@@ -16,6 +16,9 @@ public class ClinicalNoteController : BaseController
     // Note content is capped at 256 KB by the API; leave room for the rest.
     private const long MaxEditorRequestBytes = 512 * 1024;
 
+    // Same limit as the API's addendum validator.
+    private const int MaxAddendumLength = 4000;
+
     private readonly ApiClient _apiClient;
 
     public ClinicalNoteController(ApiClient apiClient)
@@ -150,7 +153,8 @@ public class ClinicalNoteController : BaseController
         return View(model);
     }
 
-    // GET /ClinicalNote/Details/{id} — a signed note, read-only. Drafts go to the editor.
+    // GET /ClinicalNote/Details/{id} — a signed note, read-only, with its addenda.
+    // Drafts go to the editor: a signed note has no way back into it.
     [HttpGet]
     public async Task<IActionResult> Details(Guid id)
     {
@@ -160,9 +164,10 @@ public class ClinicalNoteController : BaseController
         if (!note.IsSigned)
             return RedirectToAction(nameof(Edit), new { id });
 
-        var templateTask = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
-        var patientTask  = _apiClient.GetPatientByIdAsync(note.PatientId);
-        await Task.WhenAll(templateTask, patientTask);
+        var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
+        var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
+        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
+        await Task.WhenAll(templateTask, patientTask, therapistsTask);
 
         var template = (await templateTask).Value;
         if (template == null)
@@ -172,13 +177,86 @@ public class ClinicalNoteController : BaseController
         }
 
         var patient = await patientTask;
-        return View(new ClinicalNoteDisplayViewModel
+        var active = ((await therapistsTask)?.Items ?? []).Where(t => t.IsActive).ToList();
+        return View(new ClinicalNoteDetailsViewModel
         {
             Note        = note,
             Template    = template,
             PatientId   = note.PatientId,
-            PatientName = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim()
+            PatientName = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim(),
+            Therapists  = active,
+            DefaultTherapistId = active.Any(t => t.Id == note.SignedByTherapistId) ? note.SignedByTherapistId
+                               : active.Any(t => t.Id == note.TherapistId) ? note.TherapistId
+                               : null
         });
+    }
+
+    // GET /ClinicalNote/Print/{id} — the note as a printable report (own layout, no
+    // navigation). Drafts print too, under a DRAFT watermark.
+    [HttpGet]
+    public async Task<IActionResult> Print(Guid id)
+    {
+        var noteResult = await _apiClient.GetClinicalNoteAsync(id);
+        if (noteResult.Value is not { } note)
+            return NoteMissing(noteResult);
+
+        var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
+        var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
+        var letterheadTask = _apiClient.GetClinicLetterheadAsync();
+        await Task.WhenAll(templateTask, patientTask, letterheadTask);
+
+        var template = (await templateTask).Value;
+        if (template == null)
+        {
+            TempData["ErrorMessage"] = "Could not load the note. Please try again.";
+            return RedirectToAction("Detail", "Patients", new { id = note.PatientId });
+        }
+
+        var patient = await patientTask;
+        var letterhead = (await letterheadTask).Value;
+        return View(new ClinicalNotePrintViewModel
+        {
+            Note          = note,
+            Template      = template,
+            PatientId     = note.PatientId,
+            PatientName   = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim(),
+            PatientPhone  = patient?.PhoneNumber ?? string.Empty,
+            // The letterhead call failing shouldn't stop a print: fall back to the
+            // clinic name from the login.
+            ClinicName    = letterhead?.Name ?? User.FindFirst("ClinicName")?.Value ?? string.Empty,
+            ClinicAddress = letterhead?.Address ?? string.Empty,
+            ClinicPhone   = letterhead?.PhoneNumber ?? string.Empty
+        });
+    }
+
+    // POST /ClinicalNote/AddAddendum/{id} — appends a correction to a signed note.
+    // Answers { redirectUrl } or { message, code, errors }.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddAddendum(Guid id, [FromBody] AddClinicalNoteAddendumForm form)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty)
+            errors["therapistId"] = [L["Choose a therapist."].Value];
+        if (string.IsNullOrWhiteSpace(form.Text))
+            errors["text"] = [L["Addendum text is required."].Value];
+        else if (form.Text.Trim().Length > MaxAddendumLength)
+            errors["text"] = [L["Must be at most {0} characters.", MaxAddendumLength].Value];
+        if (errors.Count > 0)
+            return BadRequest(new { message = L["Check the highlighted fields."].Value, errors });
+
+        var result = await _apiClient.AddClinicalNoteAddendumAsync(id, new AddClinicalNoteAddendumRequest
+        {
+            TherapistId = form.TherapistId!.Value,
+            Text = form.Text!.Trim()
+        });
+        if (result.Succeeded)
+        {
+            TempData["SuccessMessage"] = "Addendum added.";
+            return Json(new { redirectUrl = Url.Action(nameof(Details), "ClinicalNote", new { id }, null, null, "addenda") });
+        }
+
+        return ApiError(result);
     }
 
     // POST /ClinicalNote/Save/{id} — autosave / "Save draft" from the editor (JSON).

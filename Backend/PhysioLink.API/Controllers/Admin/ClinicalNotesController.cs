@@ -60,6 +60,15 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result.Value);
         }
 
+        // The current clinic's name, address and phone for the printed note's letterhead.
+        [HttpGet("clinical-notes/letterhead")]
+        public async Task<IActionResult> GetLetterhead(CancellationToken ct)
+        {
+            var letterhead = await _notes.GetLetterheadAsync(ct);
+            if (letterhead == null) return NotFound();
+            return Ok(letterhead);
+        }
+
         [HttpGet("clinical-notes/{id:guid}")]
         public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
         {

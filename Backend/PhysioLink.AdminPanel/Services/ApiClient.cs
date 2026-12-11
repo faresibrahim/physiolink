@@ -659,6 +659,10 @@ public class ApiClient
         => SendClinicalNoteAsync<ClinicalNoteAddendumResponse>(
                c => c.PostAsJsonAsync($"api/v1/admin/clinical-notes/{id}/addenda", request));
 
+    public Task<ClinicalNoteApiResult<ClinicLetterheadResponse>> GetClinicLetterheadAsync()
+        => SendClinicalNoteAsync<ClinicLetterheadResponse>(
+               c => c.GetAsync("api/v1/admin/clinical-notes/letterhead"));
+
     private async Task<ClinicalNoteApiResult<T>> SendClinicalNoteAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
     {
         using var response = await ExecuteRawWithRefreshAsync(call);

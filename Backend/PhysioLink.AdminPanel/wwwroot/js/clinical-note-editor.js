@@ -446,6 +446,25 @@
             window.location.reload();
         });
 
+        // Print what's on screen: open the tab now (so it isn't blocked as a popup),
+        // and point it at the report once the latest changes are saved.
+        document.getElementById('cnPrint').addEventListener('click', function (e) {
+            if (!isDirty() && !inFlight) return;
+            e.preventDefault();
+            var url = this.href;
+            var win = window.open('', '_blank');
+            saveNow().then(function (saved) {
+                // Not saved (e.g. a field error): stay here, where the error shows,
+                // rather than print an older version.
+                if (!saved) {
+                    if (win) win.close();
+                    return;
+                }
+                if (win) win.location.href = url;
+                else window.location.href = url; // pop-ups blocked: show it here
+            });
+        });
+
         document.getElementById('cnSaveNow').addEventListener('click', function () {
             var stopLoading = window.plLoading.start(this);
             saveNow().then(stopLoading, stopLoading);

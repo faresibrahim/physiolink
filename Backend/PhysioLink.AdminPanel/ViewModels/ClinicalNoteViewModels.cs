@@ -80,6 +80,29 @@ public class ClinicalNoteDisplayViewModel
     public string PatientName { get; set; } = string.Empty;
 }
 
+// The signed note page: the note, its addenda, and who can add one.
+public class ClinicalNoteDetailsViewModel : ClinicalNoteDisplayViewModel
+{
+    public List<TherapistResponse> Therapists { get; set; } = [];
+    public Guid? DefaultTherapistId { get; set; }
+}
+
+// The printable report (signed notes and drafts).
+public class ClinicalNotePrintViewModel : ClinicalNoteDisplayViewModel
+{
+    public string PatientPhone { get; set; } = string.Empty;
+    public string ClinicName { get; set; } = string.Empty;
+    public string ClinicAddress { get; set; } = string.Empty;
+    public string ClinicPhone { get; set; } = string.Empty;
+}
+
+// Body of POST /ClinicalNote/AddAddendum/{id}.
+public class AddClinicalNoteAddendumForm
+{
+    public Guid? TherapistId { get; set; }
+    public string? Text { get; set; }
+}
+
 // One field of a template, with its stored value, for the editor and display partials.
 public class ClinicalNoteFieldViewModel
 {

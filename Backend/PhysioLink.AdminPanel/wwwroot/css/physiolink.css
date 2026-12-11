@@ -6549,3 +6549,335 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     font-size: var(--font-size-sm);
     font-weight: 500;
 }
+
+/* ---- Clinical note: signed view and addenda (Views/ClinicalNote/Details) ---- */
+.cn-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.cn-details-header {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+    .cn-details-header .status-pill {
+        vertical-align: middle;
+        margin-inline-start: var(--space-2);
+    }
+
+.cn-signed-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.cn-addenda-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cn-addendum {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--divider-soft);
+    break-inside: avoid;
+}
+
+    .cn-addendum:first-child {
+        border-top: 0;
+        padding-top: 0;
+    }
+
+.cn-addendum-meta {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.cn-counter {
+    display: block;
+    text-align: end;
+}
+
+/* ---- Clinical note: printable report (Views/ClinicalNote/Print) ---- */
+@page {
+    size: A4;
+    margin: 15mm 14mm;
+}
+
+.cn-print-body {
+    background: var(--bg);
+    color: #111827;
+}
+
+.cn-print-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: var(--space-3) 0;
+    background: var(--bg);
+}
+
+.cn-print-page {
+    position: relative;
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto var(--space-6, 32px);
+    padding: 15mm 14mm;
+    background: #FFFFFF;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.cn-letterhead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
+    border-bottom: 2px solid var(--primary);
+}
+
+.cn-letterhead-logo {
+    flex-shrink: 0;
+}
+
+.cn-letterhead-text {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.cn-letterhead-name {
+    color: var(--primary);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.cn-ltr-inline {
+    unicode-bidi: isolate;
+}
+
+.cn-print-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.cn-print-draft {
+    padding: 2px 8px;
+    border: 1px solid var(--warning-text);
+    border-radius: var(--radius-full);
+    color: var(--warning-text);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.cn-print-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-4);
+    margin: 0 0 var(--space-3);
+}
+
+    .cn-print-meta div {
+        display: flex;
+        gap: var(--space-2);
+    }
+
+    .cn-print-meta dt {
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+        .cn-print-meta dt::after {
+            content: ":";
+        }
+
+    .cn-print-meta dd {
+        margin: 0;
+        font-weight: 600;
+    }
+
+.cn-print-signed {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--success-soft, #E8F6EF);
+    color: var(--success-text);
+    font-weight: 600;
+}
+
+.cn-print-unsigned {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.cn-print-body-content .cn-display-label {
+    font-size: 11px;
+}
+
+.cn-print-body-content .cn-display-value,
+.cn-print-addenda .cn-display-text {
+    font-size: 13px;
+}
+
+.cn-print-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-6, 32px);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--divider);
+    break-inside: avoid;
+}
+
+.cn-sign-line {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.cn-sign-blank {
+    flex: 1;
+    min-height: 28px;
+    border-bottom: 1px solid #111827;
+}
+
+.cn-print-printed {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+/* Drafts: a diagonal watermark on every printed page */
+.cn-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: rgba(196, 30, 58, 0.1);
+    font-size: 140px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transform: rotate(-30deg);
+}
+
+[dir="rtl"] .cn-watermark {
+    letter-spacing: 0;
+}
+
+@media print {
+    .cn-print-body {
+        background: #FFFFFF;
+    }
+
+    .cn-print-toolbar {
+        display: none;
+    }
+
+    .cn-print-page {
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .cn-print-body,
+    .cn-letterhead,
+    .cn-print-signed,
+    .cn-watermark,
+    .cn-display-table th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* Keep a field, a table row or an addendum on one page, and a heading with
+       what follows it. */
+    .cn-display-field,
+    .cn-addendum,
+    .cn-display-table tr,
+    .cn-print-meta,
+    .cn-letterhead {
+        break-inside: avoid;
+    }
+
+    .cn-display-section-title,
+    .cn-display-label {
+        break-after: avoid;
+    }
+
+    .cn-display-table thead {
+        display: table-header-group;
+    }
+
+    .cn-display-table {
+        width: 100%;
+    }
+
+    .table-scroll {
+        overflow: visible !important;
+    }
+}
+
+/* Read-only note values keep their own text direction (dir="auto") but line up
+   with their labels on the page's side, and each line of mixed Arabic/English
+   text gets its own direction. */
+.cn-display-text {
+    unicode-bidi: plaintext;
+}
+
+.cn-display-value,
+.cn-display-value [dir="auto"],
+.cn-display-table td,
+.cn-addendum [dir="auto"] {
+    text-align: left;
+}
+
+[dir="rtl"] .cn-display-value,
+[dir="rtl"] .cn-display-value [dir="auto"],
+[dir="rtl"] .cn-display-table td,
+[dir="rtl"] .cn-addendum [dir="auto"] {
+    text-align: right;
+}
+
+.cn-print-addenda {
+    margin-top: var(--space-4);
+}
+
+.cn-display-section-title + .cn-addendum {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* Therapists mix Arabic into English notes: DM Sans has no Arabic letters, so
+   fall back to the panel's Arabic font rather than a system one. */
+html[lang="en"] .cn-print-body,
+html[lang="en"] .cn-editor,
+html[lang="en"] .cn-details-page {
+    font-family: 'DM Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}

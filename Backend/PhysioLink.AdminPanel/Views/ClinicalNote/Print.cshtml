@@ -1,0 +1,116 @@
+@model ClinicalNotePrintViewModel
+@using System.Globalization
+@using PhysioLink.AdminPanel.Localization
+@* A clinical note as a printable report: letterhead, patient, the note's non-empty
+   fields by section, addenda, and a signature footer. Its own minimal page (no
+   navigation); the browser's Print → Save as PDF makes the PDF, which keeps
+   Arabic and RTL right without a PDF library. Drafts carry a watermark. *@
+@{
+    Layout = null;
+    var note = Model.Note;
+    var isArabic = PanelLanguages.IsArabic;
+    var title = L[ClinicalNoteText.TypeTitle(note.NoteType)].Value;
+    string Local(DateTime utc) => PhysioLink.AdminPanel.Helpers.ClinicTime
+        .ToLocal(DateTime.SpecifyKind(utc, DateTimeKind.Utc))
+        .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    var addenda = note.Addenda.OrderBy(a => a.CreatedAt).ToList();
+    var printedAt = Local(DateTime.UtcNow);
+}
+<!DOCTYPE html>
+<html lang="@(isArabic ? "ar" : "en")" dir="@(isArabic ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@title · @Model.PatientName</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/physiolink_logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/physiolink.css" asp-append-version="true" />
+</head>
+<body class="cn-print-body">
+    @* On screen only *@
+    <div class="cn-print-toolbar">
+        <a class="btn btn-ghost btn-sm" href="@Url.Action(note.IsSigned ? "Details" : "Edit", new { id = note.ClinicalNoteId })">@L["Back to note"]</a>
+        <button type="button" class="btn btn-primary btn-sm" id="cnPrintNow">@L["Print"]</button>
+    </div>
+
+    @if (!note.IsSigned)
+    {
+        <div class="cn-watermark" aria-hidden="true">@L["Draft"]</div>
+    }
+
+    <main class="cn-print-page">
+        <header class="cn-letterhead">
+            <img src="~/images/physiolink_logo.svg" alt="PhysioLink" class="cn-letterhead-logo" width="48" height="48" />
+            <div class="cn-letterhead-text">
+                <div class="cn-letterhead-name" dir="auto">@Model.ClinicName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.ClinicAddress))
+                {
+                    <div dir="auto">@Model.ClinicAddress</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.ClinicPhone))
+                {
+                    <div dir="ltr" class="cn-ltr-inline">@Model.ClinicPhone</div>
+                }
+            </div>
+        </header>
+
+        <h1 class="cn-print-title">
+            @title
+            @if (!note.IsSigned)
+            {
+                <span class="cn-print-draft">@L["Draft"]</span>
+            }
+        </h1>
+
+        <dl class="cn-print-meta">
+            <div><dt>@L["Patient"]</dt><dd dir="auto">@Model.PatientName</dd></div>
+            @if (!string.IsNullOrWhiteSpace(Model.PatientPhone))
+            {
+                <div><dt>@L["Phone"]</dt><dd dir="ltr" class="cn-ltr-inline">@Model.PatientPhone</dd></div>
+            }
+            <div><dt>@L["Visit date"]</dt><dd dir="ltr" class="cn-ltr-inline">@note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</dd></div>
+            <div><dt>@L["Therapist"]</dt><dd dir="auto">@note.TherapistName</dd></div>
+        </dl>
+
+        @if (note.IsSigned && note.SignedAtUtc is { } signed)
+        {
+            <p class="cn-print-signed">@L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", Local(signed)]</p>
+        }
+        else
+        {
+            <p class="cn-print-signed cn-print-unsigned">@L["Draft: not signed. This note can still change."]</p>
+        }
+
+        <div class="cn-print-body-content">
+            <partial name="~/Views/ClinicalNote/_NoteDisplay.cshtml" model="Model" />
+        </div>
+
+        @if (addenda.Count > 0)
+        {
+            <section class="cn-display-section cn-print-addenda">
+                <h3 class="cn-display-section-title">@L["Addenda"]</h3>
+                @foreach (var addendum in addenda)
+                {
+                    <div class="cn-addendum">
+                        <p class="cn-addendum-meta"><span dir="auto">@addendum.TherapistName</span> · <span dir="ltr">@Local(addendum.CreatedAt)</span></p>
+                        <div class="cn-display-text" dir="auto">@addendum.Text</div>
+                    </div>
+                }
+            </section>
+        }
+
+        <footer class="cn-print-footer">
+            <div class="cn-sign-line"><span>@L["Therapist"]:</span><span class="cn-sign-blank"></span></div>
+            <div class="cn-sign-line"><span>@L["Signature"]:</span><span class="cn-sign-blank"></span></div>
+            <p class="cn-print-printed">@L["Printed {0}", printedAt]</p>
+        </footer>
+    </main>
+
+    <script>
+        document.getElementById('cnPrintNow').addEventListener('click', function () { window.print(); });
+    </script>
+</body>
+</html>

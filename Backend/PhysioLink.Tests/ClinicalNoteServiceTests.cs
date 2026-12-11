@@ -105,6 +105,19 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Clinics\" WHERE \"ClinicId\" IN ({0}, {1})", ids);
     }
 
+    [Fact]
+    public async Task Letterhead_IsTheCurrentClinicOnly()
+    {
+        await using var dbA = Context(_clinicA);
+        var a = await Service(dbA, _clinicA).GetLetterheadAsync();
+        await using var dbB = Context(_clinicB);
+        var b = await Service(dbB, _clinicB).GetLetterheadAsync();
+
+        Assert.Equal("Notes Test A", a?.Name);
+        Assert.Equal("+970599100001", a?.PhoneNumber);
+        Assert.Equal("Notes Test B", b?.Name);
+    }
+
     private static Therapist NewTherapist(Guid clinicId, string first, string last, bool active) =>
         new(clinicId, first, last, $"notes.{Guid.NewGuid():N}@example.test", "+970599100003", "Test", active);
 
