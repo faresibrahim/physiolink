@@ -7475,3 +7475,117 @@ button.dt-page {
         align-items: flex-start;
     }
 }
+
+
+/* ── Clinical note editor: sections as a segmented control. A brand-tinted
+   track; the open section is a raised white pill in brand blue. ── */
+.cn-tabs-wrap {
+    scroll-margin-top: 96px;
+}
+
+.cn-tabs {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: var(--primary-soft);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.cn-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+    .cn-tab:hover {
+        color: var(--primary);
+        background: rgba(255, 255, 255, 0.6);
+    }
+
+    .cn-tab:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .cn-tab.active {
+        color: var(--primary);
+        background: var(--surface);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(0, 74, 173, 0.12);
+    }
+
+/* Tight on width (side panel open on a laptop): a long label takes two lines. */
+.cn-tab-label {
+    text-align: center;
+    text-wrap: balance;
+}
+
+.cn-tab-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger-strong);
+}
+
+    .cn-tab-dot[hidden] {
+        display: none;
+    }
+
+.cn-section[hidden] {
+    display: none;
+}
+
+.cn-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    min-height: 48px;
+}
+
+.cn-section-foot {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.cn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+}
+
+[dir="rtl"] .cn-next-arrow {
+    transform: scaleX(-1);
+}
+
+/* Phones: one row of steps at their natural width that swipes sideways. */
+@media (max-width: 767.98px) {
+    .cn-tab {
+        flex: 0 0 auto;
+    }
+
+    .cn-tab-label {
+        white-space: nowrap;
+    }
+}

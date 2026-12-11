@@ -2008,4 +2008,10 @@
   <data name="Upload new logo" xml:space="preserve">
     <value>رفع شعار جديد</value>
   </data>
+  <data name="Form sections" xml:space="preserve">
+    <value>أقسام النموذج</value>
+  </data>
+  <data name="Next: {0}" xml:space="preserve">
+    <value>التالي: {0}</value>
+  </data>
 </root>

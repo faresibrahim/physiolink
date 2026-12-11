@@ -79,18 +79,41 @@
 
     <div class="cn-editor-grid">
 
-        @* ── The form ── *@
+        @* ── The form: one section at a time, picked from the section tabs
+           (a segmented control). All sections stay in the one form, so autosave
+           and signing see every field. ── *@
         <form id="cnEditorForm" class="cn-editor-main" novalidate data-no-loading autocomplete="off">
             @Html.AntiForgeryToken()
 
-            @foreach (var templateSection in Model.Template.Sections)
+            @{
+                var sections = Model.Template.Sections.ToList();
+            }
+            <nav class="cn-tabs-wrap" aria-label="@L["Form sections"]">
+                <div class="cn-tabs" role="tablist" id="cnTabs">
+                    @for (var i = 0; i < sections.Count; i++)
+                    {
+                        var tabSection = sections[i];
+                        <button type="button" role="tab" class="cn-tab @(i == 0 ? "active" : "")"
+                                id="cnt_@(tabSection.Key)" aria-controls="cns_@(tabSection.Key)"
+                                aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? "0" : "-1")"
+                                data-cn-tab="@tabSection.Key">
+                            <span class="cn-tab-label">@ClinicalNoteText.Pick(tabSection.TitleEn, tabSection.TitleAr)</span>
+                            <span class="cn-tab-dot" aria-hidden="true" hidden></span>
+                        </button>
+                    }
+                </div>
+            </nav>
+
+            @for (var i = 0; i < sections.Count; i++)
             {
+                var templateSection = sections[i];
+                var next = i + 1 < sections.Count ? sections[i + 1] : null;
                 var sectionTitle = ClinicalNoteText.Pick(templateSection.TitleEn, templateSection.TitleAr);
-                <details class="card cn-section" open id="cns_@(templateSection.Key)" data-cn-section-title="@sectionTitle">
-                    <summary class="cn-section-summary">
+                <section class="card cn-section" role="tabpanel" id="cns_@(templateSection.Key)" aria-labelledby="cnt_@(templateSection.Key)"
+                         data-cn-section="@templateSection.Key" data-cn-section-title="@sectionTitle" hidden="@(i != 0)">
+                    <div class="cn-section-head">
                         <h2 class="cn-section-title">@sectionTitle</h2>
-                        <svg class="cn-section-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </summary>
+                    </div>
                     <div class="cn-section-body">
                         @foreach (var field in templateSection.Fields)
                         {
@@ -101,9 +124,16 @@
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                                 @L["Suggest a change to this form"]
                             </button>
+                            @if (next != null)
+                            {
+                                <button type="button" class="btn btn-secondary cn-next" data-cn-next="@next.Key">
+                                    @L["Next: {0}", ClinicalNoteText.Pick(next.TitleEn, next.TitleAr)]
+                                    <svg class="cn-next-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                                </button>
+                            }
                         </div>
                     </div>
-                </details>
+                </section>
             }
         </form>
 
