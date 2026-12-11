@@ -96,6 +96,7 @@ namespace PhysioLink.Infrastructure.Services
                 .Select(p => new PatientDetailDto
                 {
                     PatientId = p.PatientId,
+                    TherapistId = p.TherapistId,
                     FirstName = p.FirstName,
                     LastName = p.LastName,
                     Username = p.Username,

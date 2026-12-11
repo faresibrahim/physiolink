@@ -27,6 +27,12 @@ namespace PhysioLink.Infrastructure.Services
 
         private const string AppointmentUniqueIndex = "IX_ClinicalNotes_AppointmentId";
 
+        // Field messages for the therapist rule (the panel translates them).
+        private const string NoAssignedTherapist = "Assign a therapist to this patient before writing a note.";
+        private const string NotAssignedTherapist = "A note is written by the patient's assigned therapist.";
+        private const string AssignedTherapistInactive = "This patient's therapist is inactive. Assign an active therapist first.";
+        private const string TherapistIsFixed = "The note's therapist can't be changed.";
+
         private readonly PhysioLinkDbContext _db;
         private readonly ICurrentClinicService _currentClinic;
         private readonly IClinicalNoteTemplateRegistry _templates;
@@ -96,14 +102,23 @@ namespace PhysioLink.Infrastructure.Services
             var clinicId = _currentClinic.GetCurrentClinicId()
                 ?? throw new InvalidOperationException("No clinic in context.");
 
-            if (!await PatientExistsAsync(patientId, ct))
+            var patient = await _db.Patients
+                .AsNoTracking()
+                .Where(p => p.PatientId == patientId)
+                .Select(p => new { p.TherapistId })
+                .FirstOrDefaultAsync(ct);
+            if (patient == null)
                 return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
 
-            var therapist = await FindTherapistAsync(request.TherapistId, ct);
+            // A note is written by the patient's assigned therapist; nobody else can be
+            // chosen. No (active) assigned therapist: assign one first.
+            var therapist = patient.TherapistId is { } assignedId ? await FindTherapistAsync(assignedId, ct) : null;
             if (therapist == null)
-                return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", NoAssignedTherapist);
+            if (request.TherapistId != patient.TherapistId)
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", NotAssignedTherapist);
             if (!therapist.IsActive)
-                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", "This therapist is inactive.");
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", AssignedTherapistInactive);
 
             if (request.AppointmentId is { } appointmentId)
             {
@@ -217,22 +232,14 @@ namespace PhysioLink.Infrastructure.Services
             if (errors.Count > 0)
                 return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Invalid(errors);
 
-            var therapist = await FindTherapistAsync(request.TherapistId, ct);
-            string therapistName;
-            if (request.TherapistId == note.TherapistId)
-            {
-                // Same author: refresh the name if they were renamed, keep the snapshot
-                // if they've since been removed.
-                therapistName = therapist?.Name ?? note.TherapistName;
-            }
-            else
-            {
-                if (therapist == null)
-                    return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.NotFound();
-                if (!therapist.IsActive)
-                    return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Invalid("therapistId", "This therapist is inactive.");
-                therapistName = therapist.Name;
-            }
+            // The author is fixed when the note is created.
+            if (request.TherapistId != note.TherapistId)
+                return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Invalid("therapistId", TherapistIsFixed);
+
+            // Refresh the name if they were renamed; keep the snapshot if they've since
+            // been removed.
+            var therapist = await FindTherapistAsync(note.TherapistId, ct);
+            var therapistName = therapist?.Name ?? note.TherapistName;
 
             var promoted = ClinicalNoteContentValidator.ExtractPromoted(template, request.Content);
 
@@ -309,7 +316,11 @@ namespace PhysioLink.Infrastructure.Services
             if (request.Version != note.Version)
                 return ClinicalNoteResult<ClinicalNoteDto>.Stale();
 
-            var therapist = await FindTherapistAsync(request.TherapistId, ct);
+            // Signed by the note's own therapist, nobody else.
+            if (request.TherapistId != note.TherapistId)
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", TherapistIsFixed);
+
+            var therapist = await FindTherapistAsync(note.TherapistId, ct);
             if (therapist == null)
                 return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
             if (!therapist.IsActive)
@@ -361,7 +372,11 @@ namespace PhysioLink.Infrastructure.Services
             if (!note.IsSigned)
                 return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotSigned();
 
-            var therapist = await FindTherapistAsync(request.TherapistId, ct);
+            // Written by the note's own therapist, like the note itself.
+            if (request.TherapistId != note.TherapistId)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("therapistId", TherapistIsFixed);
+
+            var therapist = await FindTherapistAsync(note.TherapistId, ct);
             if (therapist == null)
                 return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotFound();
             if (!therapist.IsActive)

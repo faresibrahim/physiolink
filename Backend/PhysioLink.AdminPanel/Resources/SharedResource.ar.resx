@@ -1810,4 +1810,28 @@
   <data name="This section isn't part of the form." xml:space="preserve">
     <value>هذا القسم ليس جزءًا من النموذج.</value>
   </data>
+  <data name="The patient's assigned therapist writes and signs the note." xml:space="preserve">
+    <value>المعالج المسؤول عن المريض هو من يكتب الملاحظة ويوقّعها.</value>
+  </data>
+  <data name="Couldn't load this patient's details. Close this and try again." xml:space="preserve">
+    <value>تعذّر تحميل بيانات هذا المريض. أغلق هذه النافذة وحاول مرة أخرى.</value>
+  </data>
+  <data name="This patient has no assigned therapist. Assign one before writing a note." xml:space="preserve">
+    <value>لا يوجد معالج مسؤول عن هذا المريض. عيّن معالجًا قبل كتابة ملاحظة.</value>
+  </data>
+  <data name="{0} is inactive. Assign an active therapist to this patient before writing a note." xml:space="preserve">
+    <value>{0} غير نشط. عيّن معالجًا نشطًا لهذا المريض قبل كتابة ملاحظة.</value>
+  </data>
+  <data name="Assign a therapist to this patient before writing a note." xml:space="preserve">
+    <value>عيّن معالجًا لهذا المريض قبل كتابة ملاحظة.</value>
+  </data>
+  <data name="A note is written by the patient's assigned therapist." xml:space="preserve">
+    <value>يكتب الملاحظةَ المعالجُ المسؤول عن المريض.</value>
+  </data>
+  <data name="This patient's therapist is inactive. Assign an active therapist first." xml:space="preserve">
+    <value>معالج هذا المريض غير نشط. عيّن معالجًا نشطًا أولًا.</value>
+  </data>
+  <data name="The note's therapist can't be changed." xml:space="preserve">
+    <value>لا يمكن تغيير معالج الملاحظة.</value>
+  </data>
 </root>

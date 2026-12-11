@@ -24,7 +24,7 @@
 
         var t = cfg.i18n;
         var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-        var therapistSelect = document.getElementById('cnTherapist');
+        var therapistInput = document.getElementById('cnTherapist');
         var dateInput = document.getElementById('cnVisitDate');
         var statusEl = document.getElementById('cnSaveStatus');
         var statusText = statusEl.querySelector('.cn-save-text');
@@ -198,7 +198,7 @@
             var snapshot = serialize();
             var sentCount = changeCount;
             var body = JSON.stringify({
-                therapistId: therapistSelect.value,
+                therapistId: therapistInput.value,
                 visitDate: dateInput.value,
                 content: snapshot.content,
                 version: version
@@ -284,7 +284,8 @@
                 if (!message) return;
 
                 var lower = key.toLowerCase();
-                if (lower === 'therapistid') { window.plForm.setFieldError(therapistSelect, message); return; }
+                // The therapist is fixed (shown read-only), so its message goes in the banner.
+                if (lower === 'therapistid') { unplaced.push(message); return; }
                 if (lower === 'visitdate') { window.plForm.setFieldError(dateInput, message); return; }
 
                 var match = /^(.+?)\[(\d+)\](?:\.(.+))?$/.exec(key);
@@ -356,7 +357,6 @@
         // Checkboxes, selects and dates fire "input" too, so no "change" listener on
         // the form (a late "change" after a save would mark it dirty again).
         dateInput.addEventListener('change', markChanged);
-        therapistSelect.addEventListener('change', markChanged);
 
         form.addEventListener('click', function (e) {
             // Scale: tap a value to choose it, tap it again to clear.
@@ -470,15 +470,6 @@
             saveNow().then(stopLoading, stopLoading);
         });
 
-        // ── therapist picker ────────────────────────────────────────────
-        if (typeof TomSelect !== 'undefined') {
-            try {
-                new TomSelect(therapistSelect, { placeholder: t.searchTherapists, searchField: 'text', allowEmptyOption: false });
-            } catch (err) {
-                console.warn('[clinical-note-editor] TomSelect failed');
-            }
-        }
-
         // The side panel starts closed below the form on narrow screens.
         if (window.matchMedia('(max-width: 1100px)').matches) {
             Array.prototype.forEach.call(document.querySelectorAll('[data-cn-side]'), function (d) { d.open = false; });
@@ -518,9 +509,6 @@
         document.getElementById('cnSignOpen').addEventListener('click', function () {
             missing.hidden = true;
             attest.checked = false;
-            if (therapistSelect.value && signTherapist.querySelector('option[value="' + therapistSelect.value + '"]')) {
-                signTherapist.value = therapistSelect.value;
-            }
             openModal(signModal);
         });
 
@@ -546,10 +534,6 @@
         signSubmit.addEventListener('click', function () {
             window.plForm.clearErrors(signModal);
             missing.hidden = true;
-            if (!signTherapist.value) {
-                window.plForm.setFieldError(signTherapist, t.chooseSigner);
-                return;
-            }
             if (!attest.checked) {
                 window.plForm.setFieldError(attest, t.attest);
                 return;
@@ -586,7 +570,7 @@
                             Object.keys(errors).forEach(function (k) { if (k !== signerError) rest[k] = errors[k]; });
                             var holders = showErrors(rest);
                             listMissing(holders);
-                            if (signerError) window.plForm.setFieldError(signTherapist, errors[signerError][0]);
+                            if (signerError) window.plForm.showFormError(signModal, errors[signerError][0]);
                             else if (!holders.length) window.plForm.showFormError(signModal, res.data.message || t.generic);
                             return;
                         }

@@ -7009,3 +7009,32 @@ button.dt-page {
     box-shadow: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
     transition: opacity 200ms;
 }
+
+/* ── Clinical notes: the therapist is fixed (the patient's assigned therapist) ── */
+.form-input.cn-fixed-value {
+    background: var(--surface-sunken);
+    color: var(--text-primary);
+    cursor: default;
+}
+
+    .form-input.cn-fixed-value:focus {
+        box-shadow: none;
+        border-color: var(--divider);
+    }
+
+.cn-no-therapist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+}
+
+    .cn-no-therapist[hidden] {
+        display: none;
+    }
+
+.cn-no-therapist-link {
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+}

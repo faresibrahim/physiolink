@@ -103,12 +103,21 @@ public class ClinicalNoteController : BaseController
     {
         var assessmentTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.InitialAssessment);
         var soapTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.SoapNote);
-        await Task.WhenAll(assessmentTask, soapTask);
+        var patientTask = _apiClient.GetPatientByIdAsync(patientId);
+        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
+        await Task.WhenAll(assessmentTask, soapTask, patientTask, therapistsTask);
 
         var assessment = await assessmentTask;
         var soap = await soapTask;
         if (!assessment.Succeeded) return ApiError(assessment);
         if (!soap.Succeeded) return ApiError(soap);
+
+        // The note is written by the patient's assigned therapist (null: none yet).
+        var patient = await patientTask;
+        var therapists = await therapistsTask;
+        if (patient == null || therapists == null)
+            return StatusCode(StatusCodes.Status502BadGateway, new { message = L["Something went wrong. Please try again."].Value });
+        var assigned = therapists.Items.FirstOrDefault(t => t.Id == patient.TherapistId);
 
         return Json(new
         {
@@ -120,7 +129,15 @@ public class ClinicalNoteController : BaseController
                     visitDate = latest.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     therapistName = latest.TherapistName
                 }
-                : null
+                : null,
+            assignedTherapist = assigned == null
+                ? null
+                : new
+                {
+                    id = assigned.Id,
+                    name = $"{assigned.FirstName.Trim()} {assigned.LastName.Trim()}".Trim(),
+                    isActive = assigned.IsActive
+                }
         });
     }
 
@@ -139,9 +156,8 @@ public class ClinicalNoteController : BaseController
         // patient's latest signed note for the side panel.
         var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
         var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
-        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
         var latestTask     = _apiClient.GetLatestSignedClinicalNoteAsync(note.PatientId, null);
-        await Task.WhenAll(templateTask, patientTask, therapistsTask, latestTask);
+        await Task.WhenAll(templateTask, patientTask, latestTask);
 
         var template = (await templateTask).Value;
         var patient  = await patientTask;
@@ -151,21 +167,12 @@ public class ClinicalNoteController : BaseController
             return RedirectToAction("Detail", "Patients", new { id = note.PatientId });
         }
 
-        var therapists = (await therapistsTask)?.Items ?? [];
-        var choices = therapists.Where(t => t.IsActive || t.Id == note.TherapistId).ToList();
-        if (choices.All(t => t.Id != note.TherapistId))
-        {
-            // The author was removed since: keep them selectable under their saved name.
-            choices.Insert(0, new TherapistResponse { Id = note.TherapistId, FirstName = note.TherapistName, LastName = string.Empty, IsActive = false });
-        }
-
         var model = new ClinicalNoteEditorViewModel
         {
             Note        = note,
             Template    = template,
             PatientId   = note.PatientId,
             PatientName = $"{patient.FirstName} {patient.LastName}".Trim(),
-            Therapists  = choices,
             Exercises   = patient.Exercises.Where(e => e.Status == "Active").ToList()
         };
 
@@ -198,8 +205,7 @@ public class ClinicalNoteController : BaseController
 
         var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
         var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
-        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
-        await Task.WhenAll(templateTask, patientTask, therapistsTask);
+        await Task.WhenAll(templateTask, patientTask);
 
         var template = (await templateTask).Value;
         if (template == null)
@@ -209,17 +215,12 @@ public class ClinicalNoteController : BaseController
         }
 
         var patient = await patientTask;
-        var active = ((await therapistsTask)?.Items ?? []).Where(t => t.IsActive).ToList();
         return View(new ClinicalNoteDetailsViewModel
         {
             Note        = note,
             Template    = template,
             PatientId   = note.PatientId,
-            PatientName = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim(),
-            Therapists  = active,
-            DefaultTherapistId = active.Any(t => t.Id == note.SignedByTherapistId) ? note.SignedByTherapistId
-                               : active.Any(t => t.Id == note.TherapistId) ? note.TherapistId
-                               : null
+            PatientName = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim()
         });
     }
 
