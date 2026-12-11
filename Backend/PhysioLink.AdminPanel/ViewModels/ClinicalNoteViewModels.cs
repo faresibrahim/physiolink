@@ -137,6 +137,12 @@ public class SaveClinicalNoteForm
     public uint? Version { get; set; }
 }
 
+// Body of POST /ClinicalNote/Delete/{id}: the draft version the editor last saw.
+public class DeleteClinicalNoteForm
+{
+    public uint? Version { get; set; }
+}
+
 // Body of POST /ClinicalNote/Sign/{id}.
 public class SignClinicalNoteForm
 {

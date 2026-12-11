@@ -385,12 +385,16 @@ public class ClinicalNoteController : BaseController
         return ApiError(result);
     }
 
-    // POST /ClinicalNote/Delete/{id} — deletes a draft. Answers { redirectUrl }.
+    // POST /ClinicalNote/Delete/{id} — deletes a draft, as long as it hasn't changed
+    // since the editor's last save (409 otherwise). Answers { redirectUrl }.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid id, Guid patientId)
+    public async Task<IActionResult> Delete(Guid id, Guid patientId, [FromBody] DeleteClinicalNoteForm form)
     {
-        var result = await _apiClient.DeleteClinicalNoteDraftAsync(id);
+        if (form.Version is not { } version)
+            return BadRequest(new { message = L["Reload the page and try again."].Value });
+
+        var result = await _apiClient.DeleteClinicalNoteDraftAsync(id, version);
         if (result.Succeeded)
         {
             TempData["SuccessMessage"] = "Draft deleted.";

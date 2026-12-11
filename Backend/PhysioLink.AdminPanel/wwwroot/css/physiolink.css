@@ -7038,3 +7038,11 @@ button.dt-page {
     color: inherit;
     text-decoration: underline;
 }
+
+/* ── Clinical notes: the note's therapist has left (handover / can't sign) ── */
+.cn-handover a {
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+    margin-inline-start: var(--space-1);
+}

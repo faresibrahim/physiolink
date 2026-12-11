@@ -596,7 +596,7 @@
             clearTimeout(retryTimer);
 
             (inFlight || Promise.resolve())
-                .then(function () { return post(cfg.urls.remove, '{}', false); })
+                .then(function () { return post(cfg.urls.remove, JSON.stringify({ version: version }), false); })
                 .then(function (res) {
                     if (res.ok && res.data.redirectUrl) {
                         window.location.href = res.data.redirectUrl;
@@ -606,6 +606,8 @@
                     stopped = false;
                     stopLoading();
                     if (res.status === 401) { closeModal(deleteModal); loseSession(); return; }
+                    // Changed (or signed, or deleted) elsewhere since this page last saved.
+                    if (res.status === 409 || res.status === 404) { closeModal(deleteModal); stop(res.data.message); return; }
                     window.plForm.showFormError(deleteModal, res.data.message || t.generic);
                 })
                 .catch(function () {

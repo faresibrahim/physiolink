@@ -86,10 +86,17 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result.Value);
         }
 
+        // ?version= is the draft version the client last saw (required): deleting a
+        // draft that changed since then answers 409, like a stale save.
         [HttpDelete("clinical-notes/{id:guid}")]
-        public async Task<IActionResult> DeleteDraft(Guid id, CancellationToken ct)
+        public async Task<IActionResult> DeleteDraft(Guid id, [FromQuery] uint? version, CancellationToken ct)
         {
-            var result = await _notes.DeleteDraftAsync(id, ct);
+            if (version is not { } seen)
+            {
+                return ToErrorResult(ClinicalNoteResult<bool>.Invalid("version", "Version is required."));
+            }
+
+            var result = await _notes.DeleteDraftAsync(id, seen, ct);
             if (!result.Succeeded) return ToErrorResult(result);
             return NoContent();
         }

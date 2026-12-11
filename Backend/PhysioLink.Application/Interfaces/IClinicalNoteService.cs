@@ -22,7 +22,8 @@ namespace PhysioLink.Application.Interfaces
         Task<ClinicalNoteResult<SaveClinicalNoteDraftResultDto>> SaveDraftAsync(
             Guid id, SaveClinicalNoteDraftDto request, CancellationToken ct = default);
 
-        Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, CancellationToken ct = default);
+        // version: the draft's version the client last saw; a newer save wins (Stale).
+        Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, uint version, CancellationToken ct = default);
 
         // Validates the stored content with the sign-time rules, then locks the note.
         Task<ClinicalNoteResult<ClinicalNoteDto>> SignAsync(

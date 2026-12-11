@@ -97,6 +97,12 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public DateTime UpdatedAt { get; set; }
         public uint Version { get; set; }
         public List<ClinicalNoteAddendumDto> Addenda { get; set; } = [];
+
+        // Who writes on this note now (saves, signs, addenda): its own therapist while
+        // active; once they're deactivated or removed, the patient's current assigned
+        // therapist. Null when neither is available (assign an active therapist).
+        public Guid? ActingTherapistId { get; set; }
+        public string? ActingTherapistName { get; set; }
     }
 
     public class ClinicalNoteAddendumDto

@@ -647,9 +647,9 @@ public class ApiClient
         => SendClinicalNoteAsync<SaveClinicalNoteDraftResponse>(
                c => c.PutAsJsonAsync($"api/v1/admin/clinical-notes/{id}", request));
 
-    public Task<ClinicalNoteApiResult<object>> DeleteClinicalNoteDraftAsync(Guid id)
+    public Task<ClinicalNoteApiResult<object>> DeleteClinicalNoteDraftAsync(Guid id, uint version)
         => SendClinicalNoteAsync<object>(
-               c => c.DeleteAsync($"api/v1/admin/clinical-notes/{id}"));
+               c => c.DeleteAsync($"api/v1/admin/clinical-notes/{id}?version={version}"));
 
     public Task<ClinicalNoteApiResult<ClinicalNoteResponse>> SignClinicalNoteAsync(Guid id, SignClinicalNoteRequest request)
         => SendClinicalNoteAsync<ClinicalNoteResponse>(

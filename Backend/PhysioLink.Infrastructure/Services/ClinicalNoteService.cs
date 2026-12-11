@@ -32,6 +32,8 @@ namespace PhysioLink.Infrastructure.Services
         private const string NotAssignedTherapist = "A note is written by the patient's assigned therapist.";
         private const string AssignedTherapistInactive = "This patient's therapist is inactive. Assign an active therapist first.";
         private const string TherapistIsFixed = "The note's therapist can't be changed.";
+        private const string TherapistInactive = "This therapist is inactive.";
+        private const string NoActingTherapist = "This note's therapist is no longer active. Assign an active therapist to this patient to continue.";
 
         private readonly PhysioLinkDbContext _db;
         private readonly ICurrentClinicService _currentClinic;
@@ -201,7 +203,7 @@ namespace PhysioLink.Infrastructure.Services
             _logger.LogInformation("Clinical note {ClinicalNoteId} created in clinic {ClinicId} (copied from {SourceNoteId})",
                 note.ClinicalNoteId, clinicId, request.CopyFromNoteId);
 
-            return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note));
+            return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note, new ActingTherapist(note.TherapistId, therapist.Name)));
         }
 
         public async Task<ClinicalNoteDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
@@ -210,8 +212,9 @@ namespace PhysioLink.Infrastructure.Services
                 .AsNoTracking()
                 .Include(n => n.Addenda)
                 .FirstOrDefaultAsync(n => n.ClinicalNoteId == id, ct);
+            if (note == null) return null;
 
-            return note == null ? null : ToDto(note);
+            return ToDto(note, await FindActingTherapistAsync(note, ct));
         }
 
         public async Task<ClinicalNoteResult<SaveClinicalNoteDraftResultDto>> SaveDraftAsync(
@@ -232,14 +235,27 @@ namespace PhysioLink.Infrastructure.Services
             if (errors.Count > 0)
                 return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Invalid(errors);
 
-            // The author is fixed when the note is created.
-            if (request.TherapistId != note.TherapistId)
+            // The author is fixed when the note is created. The one exception: once
+            // they've left (deactivated or removed), the patient's current therapist
+            // takes the draft over. A page opened before they left may still send the
+            // old author: that save keeps the note as it is.
+            var acting = await FindActingTherapistAsync(note, ct);
+            string therapistName;
+            if (acting != null && request.TherapistId == acting.Id)
+            {
+                therapistName = acting.Name;
+            }
+            else if (request.TherapistId == note.TherapistId)
+            {
+                // Refresh the name if they were renamed; keep the snapshot if removed.
+                therapistName = (await FindTherapistAsync(note.TherapistId, ct))?.Name ?? note.TherapistName;
+            }
+            else
+            {
                 return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Invalid("therapistId", TherapistIsFixed);
+            }
 
-            // Refresh the name if they were renamed; keep the snapshot if they've since
-            // been removed.
-            var therapist = await FindTherapistAsync(note.TherapistId, ct);
-            var therapistName = therapist?.Name ?? note.TherapistName;
+            var handedOver = request.TherapistId != note.TherapistId;
 
             var promoted = ClinicalNoteContentValidator.ExtractPromoted(template, request.Content);
 
@@ -265,8 +281,12 @@ namespace PhysioLink.Infrastructure.Services
                 return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Stale();
             }
 
-            _logger.LogDebug("Clinical note {ClinicalNoteId} saved in clinic {ClinicId}",
-                note.ClinicalNoteId, note.ClinicId);
+            if (handedOver)
+                _logger.LogInformation("Clinical note {ClinicalNoteId} handed over to therapist {TherapistId} in clinic {ClinicId}",
+                    note.ClinicalNoteId, request.TherapistId, note.ClinicId);
+            else
+                _logger.LogDebug("Clinical note {ClinicalNoteId} saved in clinic {ClinicId}",
+                    note.ClinicalNoteId, note.ClinicId);
 
             return ClinicalNoteResult<SaveClinicalNoteDraftResultDto>.Ok(new SaveClinicalNoteDraftResultDto
             {
@@ -276,7 +296,7 @@ namespace PhysioLink.Infrastructure.Services
             });
         }
 
-        public async Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, CancellationToken ct = default)
+        public async Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, uint version, CancellationToken ct = default)
         {
             var note = await _db.ClinicalNotes.FirstOrDefaultAsync(n => n.ClinicalNoteId == id, ct);
             if (note == null)
@@ -284,9 +304,14 @@ namespace PhysioLink.Infrastructure.Services
             if (note.IsSigned)
                 return ClinicalNoteResult<bool>.Locked();
 
+            // Only delete what the client saw: a save from another tab since then wins.
+            if (version != note.Version)
+                return ClinicalNoteResult<bool>.Stale();
+
             try
             {
                 note.DeleteDraft();
+                _db.Entry(note).Property(n => n.Version).OriginalValue = version;
                 await _db.SaveChangesAsync(ct);
             }
             catch (ClinicalNoteStateException)
@@ -316,15 +341,12 @@ namespace PhysioLink.Infrastructure.Services
             if (request.Version != note.Version)
                 return ClinicalNoteResult<ClinicalNoteDto>.Stale();
 
-            // Signed by the note's own therapist, nobody else.
-            if (request.TherapistId != note.TherapistId)
-                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", TherapistIsFixed);
-
-            var therapist = await FindTherapistAsync(note.TherapistId, ct);
-            if (therapist == null)
-                return ClinicalNoteResult<ClinicalNoteDto>.NotFound();
-            if (!therapist.IsActive)
-                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", "This therapist is inactive.");
+            // Signed by the note's own therapist, or by the patient's current therapist
+            // once the note's therapist has left.
+            var acting = await FindActingTherapistAsync(note, ct);
+            if (CheckActing(acting, request.TherapistId, note.TherapistId) is { } refusal)
+                return ClinicalNoteResult<ClinicalNoteDto>.Invalid("therapistId", refusal);
+            var therapist = acting!;
 
             // The stored content, checked with the sign-time rules of the note's own
             // template version (required fields included).
@@ -338,7 +360,10 @@ namespace PhysioLink.Infrastructure.Services
 
             try
             {
-                note.Sign(request.TherapistId, therapist.Name, DateTime.UtcNow);
+                // Taken over: the note becomes the new therapist's, like a save would.
+                if (therapist.Id != note.TherapistId)
+                    note.UpdateDraft(therapist.Id, therapist.Name, note.VisitDate, note.Content, note.PainScore);
+                note.Sign(therapist.Id, therapist.Name, DateTime.UtcNow);
             }
             catch (ClinicalNoteStateException)
             {
@@ -360,7 +385,7 @@ namespace PhysioLink.Infrastructure.Services
             _logger.LogInformation("Clinical note {ClinicalNoteId} signed by therapist {TherapistId} in clinic {ClinicId}",
                 note.ClinicalNoteId, request.TherapistId, note.ClinicId);
 
-            return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note));
+            return ClinicalNoteResult<ClinicalNoteDto>.Ok(ToDto(note, therapist));
         }
 
         public async Task<ClinicalNoteResult<ClinicalNoteAddendumDto>> AddAddendumAsync(
@@ -372,15 +397,12 @@ namespace PhysioLink.Infrastructure.Services
             if (!note.IsSigned)
                 return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotSigned();
 
-            // Written by the note's own therapist, like the note itself.
-            if (request.TherapistId != note.TherapistId)
-                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("therapistId", TherapistIsFixed);
-
-            var therapist = await FindTherapistAsync(note.TherapistId, ct);
-            if (therapist == null)
-                return ClinicalNoteResult<ClinicalNoteAddendumDto>.NotFound();
-            if (!therapist.IsActive)
-                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("therapistId", "This therapist is inactive.");
+            // Written by the note's own therapist, or by the patient's current therapist
+            // once the note's therapist has left. The note itself never changes.
+            var acting = await FindActingTherapistAsync(note, ct);
+            if (CheckActing(acting, request.TherapistId, note.TherapistId) is { } refusal)
+                return ClinicalNoteResult<ClinicalNoteAddendumDto>.Invalid("therapistId", refusal);
+            var therapist = acting!;
 
             var text = request.Text?.Trim() ?? string.Empty;
             if (text.Length == 0)
@@ -392,7 +414,7 @@ namespace PhysioLink.Infrastructure.Services
             ClinicalNoteAddendum addendum;
             try
             {
-                addendum = note.AddAddendum(request.TherapistId, therapist.Name, text);
+                addendum = note.AddAddendum(therapist.Id, therapist.Name, text);
             }
             catch (ClinicalNoteStateException)
             {
@@ -453,6 +475,36 @@ namespace PhysioLink.Infrastructure.Services
 
         private sealed record TherapistInfo(string Name, bool IsActive);
 
+        private sealed record ActingTherapist(Guid Id, string Name);
+
+        // Who writes on a note now: its own therapist while active. Once they're
+        // deactivated or removed, the patient's current assigned therapist (if active
+        // and someone else) takes over, so the note isn't stuck. Null: nobody can.
+        private async Task<ActingTherapist?> FindActingTherapistAsync(ClinicalNote note, CancellationToken ct)
+        {
+            var own = await FindTherapistAsync(note.TherapistId, ct);
+            if (own is { IsActive: true })
+                return new ActingTherapist(note.TherapistId, own.Name);
+
+            var assignedId = await _db.Patients
+                .AsNoTracking()
+                .Where(p => p.PatientId == note.PatientId)
+                .Select(p => p.TherapistId)
+                .FirstOrDefaultAsync(ct);
+            if (assignedId is not { } id || id == note.TherapistId)
+                return null;
+
+            var assigned = await FindTherapistAsync(id, ct);
+            return assigned is { IsActive: true } ? new ActingTherapist(id, assigned.Name) : null;
+        }
+
+        // Null when requestedId may sign / add an addendum; otherwise the field message.
+        private static string? CheckActing(ActingTherapist? acting, Guid requestedId, Guid noteTherapistId) =>
+            acting == null ? NoActingTherapist
+            : requestedId == acting.Id ? null
+            : requestedId == noteTherapistId ? TherapistInactive // a page opened before they left
+            : TherapistIsFixed;
+
         private Task<bool> PatientExistsAsync(Guid patientId, CancellationToken ct) =>
             _db.Patients.AsNoTracking().AnyAsync(p => p.PatientId == patientId, ct);
 
@@ -480,7 +532,7 @@ namespace PhysioLink.Infrastructure.Services
             ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg &&
             pg.ConstraintName == indexName;
 
-        private static ClinicalNoteDto ToDto(ClinicalNote note)
+        private static ClinicalNoteDto ToDto(ClinicalNote note, ActingTherapist? acting)
         {
             using var content = JsonDocument.Parse(note.Content);
 
@@ -504,6 +556,8 @@ namespace PhysioLink.Infrastructure.Services
                 CreatedAt = note.CreatedAt,
                 UpdatedAt = note.UpdatedAt,
                 Version = note.Version,
+                ActingTherapistId = acting?.Id,
+                ActingTherapistName = acting?.Name,
                 Addenda = note.Addenda
                     .OrderBy(a => a.CreatedAt)
                     .Select(ToAddendumDto)

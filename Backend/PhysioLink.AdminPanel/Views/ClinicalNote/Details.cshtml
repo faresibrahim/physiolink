@@ -13,6 +13,12 @@
         .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
     var signedAt = note.SignedAtUtc is { } s ? Local(s) : "";
     var addenda = note.Addenda.OrderBy(a => a.CreatedAt).ToList();
+    // Who writes addenda: the note's therapist, or the patient's current therapist once
+    // the note's therapist has left (the API decides; null: nobody can right now).
+    var acting = note.ActingTherapistId;
+    var handedOver = acting is { } a && a != note.TherapistId;
+    // Names in sentences: bidi-isolated and kept on one line.
+    string Iso(string? name) => "\u2068" + (name ?? "").Replace(' ', '\u00a0') + "\u2069";
     var closeIcon = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line></svg>";
 }
 
@@ -90,12 +96,26 @@
         <form class="modal-form" id="cnAddendumForm" novalidate data-no-loading>
             @Html.AntiForgeryToken()
             <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
-            <div class="form-group">
-                @* Written by the note's own therapist. *@
-                <label class="form-label" for="cnAddendumTherapistName">@L["Therapist"]</label>
-                <input type="hidden" id="cnAddendumTherapist" value="@Model.Note.TherapistId" />
-                <input type="text" id="cnAddendumTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@Model.Note.TherapistName" />
-            </div>
+            @if (acting == null)
+            {
+                <div class="alert alert-warning cn-handover" role="note">
+                    @L["{0} is no longer active. Assign an active therapist to this patient to add an addendum.", Iso(note.TherapistName)]
+                    <a href="@Url.Action("Detail", "Patients", new { id = Model.PatientId })">@L["Edit Patient"]</a>
+                </div>
+            }
+            else
+            {
+                <div class="form-group">
+                    @* Written by the note's own therapist (or the patient's current one once they've left). *@
+                    <label class="form-label" for="cnAddendumTherapistName">@L["Therapist"]</label>
+                    <input type="hidden" id="cnAddendumTherapist" value="@acting" />
+                    <input type="text" id="cnAddendumTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@note.ActingTherapistName" />
+                    @if (handedOver)
+                    {
+                        <span class="form-hint">@L["{0} is no longer active. Addenda are now written by {1}, the patient's therapist.", Iso(note.TherapistName), Iso(note.ActingTherapistName)]</span>
+                    }
+                </div>
+            }
             <div class="form-group">
                 <label class="form-label" for="cnAddendumText">@L["Addendum"]</label>
                 <textarea id="cnAddendumText" class="form-input" dir="auto" rows="6" maxlength="4000"></textarea>
@@ -103,7 +123,7 @@
             </div>
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" data-cn-close>@L["Cancel"]</button>
-                <button type="submit" class="btn btn-primary" id="cnAddendumSubmit">@L["Add addendum"]</button>
+                <button type="submit" class="btn btn-primary" id="cnAddendumSubmit" disabled="@(acting == null)">@L["Add addendum"]</button>
             </div>
         </form>
     </div>
@@ -168,7 +188,7 @@
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': token },
-                    body: JSON.stringify({ therapistId: therapist.value, text: text.value })
+                    body: JSON.stringify({ therapistId: therapist ? therapist.value : null, text: text.value })
                 }).then(function (res) {
                     if (res.status === 401) { window.location.reload(); return; }
                     return res.json().catch(function () { return {}; }).then(function (data) {
