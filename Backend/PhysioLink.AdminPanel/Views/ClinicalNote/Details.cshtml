@@ -1,0 +1,212 @@
+@model ClinicalNoteDetailsViewModel
+@using System.Globalization
+@* A signed note, read-only: its content, its addenda (append-only corrections),
+   and links to print it or add an addendum. There is no edit path from here. *@
+@{
+    var note = Model.Note;
+    var title = ClinicalNoteText.TypeTitle(note.NoteType);
+    ViewData["Title"] = title;
+    ViewData["ActivePage"] = "Patients";
+    ViewData["NoIndex"] = true;
+    string Local(DateTime utc) => PhysioLink.AdminPanel.Helpers.ClinicTime
+        .ToLocal(DateTime.SpecifyKind(utc, DateTimeKind.Utc))
+        .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    var signedAt = note.SignedAtUtc is { } s ? Local(s) : "";
+    var addenda = note.Addenda.OrderBy(a => a.CreatedAt).ToList();
+    var closeIcon = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line></svg>";
+}
+
+<a asp-controller="Patients" asp-action="Detail" asp-route-id="@Model.PatientId" asp-fragment="clinical-notes" class="back-link">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    @L["Back to patient"]
+</a>
+
+<div class="cn-details-page">
+    <div class="card cn-details">
+        <div class="card-header-row cn-details-header">
+            <div>
+                <h1 class="cn-editor-title">@L[title] <span class="status-pill status-signed">@L["Signed"]</span></h1>
+                <p class="card-subtitle">
+                    <span dir="auto">@Model.PatientName</span> ·
+                    <span dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span> ·
+                    <span dir="auto">@note.TherapistName</span>
+                </p>
+            </div>
+            <div class="cn-header-actions">
+                <a class="btn btn-secondary" asp-action="Print" asp-route-id="@note.ClinicalNoteId" target="_blank" rel="noopener">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    @L["Print"]
+                </a>
+                <button type="button" class="btn btn-primary" id="cnAddendumOpen">@L["Add addendum"]</button>
+            </div>
+        </div>
+        <p class="cn-signed-line">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            @L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", signedAt]
+        </p>
+
+        <partial name="~/Views/ClinicalNote/_NoteDisplay.cshtml" model="Model" />
+    </div>
+
+    <section class="card cn-addenda-card" id="addenda" aria-labelledby="cnAddendaTitle">
+        <div class="card-header-row">
+            <div>
+                <h2 class="card-title" id="cnAddendaTitle">@L["Addenda"]</h2>
+                <p class="card-subtitle">@L["Corrections and later information. A signed note itself never changes."]</p>
+            </div>
+        </div>
+        @if (addenda.Count == 0)
+        {
+            <p class="empty-state-subtitle">@L["No addenda yet."]</p>
+        }
+        else
+        {
+            <ol class="cn-addenda-list">
+                @foreach (var addendum in addenda)
+                {
+                    <li class="cn-addendum">
+                        <p class="cn-addendum-meta">
+                            <span dir="auto">@addendum.TherapistName</span> ·
+                            <span dir="ltr">@Local(addendum.CreatedAt)</span>
+                        </p>
+                        <div class="cn-display-text" dir="auto">@addendum.Text</div>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+</div>
+
+@* ── Add addendum dialog ── *@
+<div class="modal-overlay" id="cnAddendumModal" aria-modal="true" role="dialog" aria-labelledby="cnAddendumTitle">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="cnAddendumTitle">@L["Add addendum"]</h2>
+                <p class="modal-subtitle">@L["An addendum can't be edited or deleted once added."]</p>
+            </div>
+            <button type="button" class="modal-close" data-cn-close aria-label="@L["Close"]">@Html.Raw(closeIcon)</button>
+        </div>
+        <form class="modal-form" id="cnAddendumForm" novalidate data-no-loading>
+            @Html.AntiForgeryToken()
+            <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
+            <div class="form-group">
+                <label class="form-label" for="cnAddendumTherapist">@L["Therapist"]</label>
+                <select id="cnAddendumTherapist" class="form-input">
+                    <option value="">@L["Choose a therapist"]</option>
+                    @foreach (var t in Model.Therapists)
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.DefaultTherapistId)">@($"{t.FirstName.Trim()} {t.LastName.Trim()}".Trim())</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="cnAddendumText">@L["Addendum"]</label>
+                <textarea id="cnAddendumText" class="form-input" dir="auto" rows="6" maxlength="4000"></textarea>
+                <span class="form-hint cn-counter" id="cnAddendumCount" dir="ltr">0 / 4000</span>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-cn-close>@L["Cancel"]</button>
+                <button type="submit" class="btn btn-primary" id="cnAddendumSubmit">@L["Add addendum"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        var URL = @Json.Serialize(Url.Action("AddAddendum", new { id = note.ClinicalNoteId }));
+        var T = {
+            therapist: @Json.Serialize(L["Choose a therapist."].Value),
+            text: @Json.Serialize(L["Addendum text is required."].Value),
+            generic: @Json.Serialize(L["Something went wrong. Please try again."].Value),
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value),
+            search: @Json.Serialize(L["Search therapists..."].Value)
+        };
+
+        function init() {
+            var modal = document.getElementById('cnAddendumModal');
+            var form = document.getElementById('cnAddendumForm');
+            var therapist = document.getElementById('cnAddendumTherapist');
+            var text = document.getElementById('cnAddendumText');
+            var count = document.getElementById('cnAddendumCount');
+            var submit = document.getElementById('cnAddendumSubmit');
+            var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+            var picker = null;
+
+            if (typeof TomSelect !== 'undefined') {
+                try { picker = new TomSelect(therapist, { placeholder: T.search, allowEmptyOption: true }); }
+                catch (err) { console.warn('[clinical-note-details] TomSelect failed'); }
+            }
+
+            function open() {
+                window.plForm.clearErrors(form);
+                modal.classList.add('modal-visible');
+                window.plModal.opened(modal);
+                setTimeout(function () { text.focus(); }, 50);
+            }
+
+            function close() {
+                modal.classList.remove('modal-visible');
+                window.plModal.closed(modal);
+            }
+
+            document.getElementById('cnAddendumOpen').addEventListener('click', open);
+            Array.prototype.forEach.call(modal.querySelectorAll('[data-cn-close]'), function (b) { b.addEventListener('click', close); });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('modal-visible')) close();
+            });
+
+            text.addEventListener('input', function () { count.textContent = text.value.length + ' / 4000'; });
+
+            function fieldFor(key) {
+                key = key.toLowerCase();
+                if (key === 'therapistid') return picker ? picker.wrapper : therapist;
+                if (key === 'text') return text;
+                return null;
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                window.plForm.clearErrors(form);
+
+                var missing = false;
+                if (!therapist.value) { window.plForm.setFieldError(fieldFor('therapistid'), T.therapist); missing = true; }
+                if (!text.value.trim()) { window.plForm.setFieldError(text, T.text); missing = true; }
+                if (missing) return;
+
+                var stopLoading = window.plLoading.start(submit);
+                fetch(URL, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({ therapistId: therapist.value, text: text.value })
+                }).then(function (res) {
+                    if (res.status === 401) { window.location.reload(); return; }
+                    return res.json().catch(function () { return {}; }).then(function (data) {
+                        if (res.ok && data.redirectUrl) {
+                            window.location.href = data.redirectUrl;
+                            window.location.reload();
+                            return;
+                        }
+                        stopLoading();
+                        var placed = false;
+                        Object.keys(data.errors || {}).forEach(function (key) {
+                            var field = fieldFor(key);
+                            if (field) { window.plForm.setFieldError(field, data.errors[key][0]); placed = true; }
+                        });
+                        if (!placed) window.plForm.showFormError(form, data.message || T.generic);
+                    });
+                }).catch(function () {
+                    stopLoading();
+                    window.plForm.showFormError(form, T.network);
+                });
+            });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    })();
+</script>

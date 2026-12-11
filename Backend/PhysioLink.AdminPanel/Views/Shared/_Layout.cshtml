@@ -7,6 +7,10 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @if (ViewData["NoIndex"] is true)
+    {
+        <meta name="robots" content="noindex" />
+    }
     <title>@L[ViewData["Title"]?.ToString() ?? ""] - @L["PhysioLink Admin"]</title>
     <link rel="icon" type="image/svg+xml" href="~/images/physiolink_logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">

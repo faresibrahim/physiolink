@@ -5917,3 +5917,1046 @@ textarea.input {
         font-size: var(--font-size-xl);
     }
 }
+
+/* =========================================================================
+   Clinical notes (patient page card + create dialog)
+   ========================================================================= */
+.status-draft {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.status-signed {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.cn-header-actions,
+.cn-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.cn-empty-actions {
+    justify-content: center;
+    margin-top: var(--space-3);
+}
+
+.cn-row {
+    cursor: pointer;
+}
+
+    .cn-row:hover td {
+        background: var(--surface-sunken);
+    }
+
+.cn-date-link {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+    .cn-date-link:hover,
+    .cn-date-link:focus-visible {
+        color: var(--primary);
+        text-decoration: underline;
+    }
+
+.cn-addenda {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.cn-page-status {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    padding: 0 var(--space-2);
+}
+
+#clinicalNotesList[aria-busy="true"] {
+    opacity: 0.55;
+    transition: opacity 150ms;
+}
+
+.cn-check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    cursor: pointer;
+}
+
+    .cn-check input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        accent-color: var(--primary);
+    }
+
+.cn-check-label {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cn-existing-note-link {
+    font-weight: 600;
+    margin-inline-start: var(--space-1);
+}
+
+@media (max-width: 768px) {
+    .cn-header-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+/* ---- Clinical note editor (Views/ClinicalNote/Edit) ---- */
+.cn-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.cn-editor-header {
+    position: sticky;
+    top: var(--space-2);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-4);
+    box-shadow: var(--shadow-pop);
+}
+
+.cn-editor-heading {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.cn-editor-title {
+    margin: 0;
+    font-size: var(--font-size-lg, 20px);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cn-editor-patient {
+    margin: var(--space-1) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.cn-editor-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+    .cn-editor-meta .form-group {
+        margin-bottom: 0;
+    }
+
+.cn-meta-field {
+    width: 220px;
+}
+
+.cn-save-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.cn-save-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+}
+
+.cn-save-status[data-state="saving"] .cn-save-dot,
+.cn-save-status[data-state="unsaved"] .cn-save-dot {
+    background: var(--warning);
+}
+
+.cn-save-status[data-state="retrying"],
+.cn-save-status[data-state="invalid"],
+.cn-save-status[data-state="stopped"] {
+    color: var(--danger-text);
+}
+
+    .cn-save-status[data-state="retrying"] .cn-save-dot,
+    .cn-save-status[data-state="invalid"] .cn-save-dot,
+    .cn-save-status[data-state="stopped"] .cn-save-dot {
+        background: var(--danger);
+    }
+
+.cn-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.cn-banner[hidden] {
+    display: none;
+}
+
+.cn-banner-actions {
+    display: inline-flex;
+    gap: var(--space-2);
+}
+
+.cn-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.cn-editor-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.cn-editor-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    position: sticky;
+    top: 120px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+    .cn-editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cn-editor-side {
+        position: static;
+        max-height: none;
+    }
+}
+
+.cn-section,
+.cn-side-card {
+    padding: 0;
+}
+
+.cn-section-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+}
+
+    .cn-section-summary::-webkit-details-marker {
+        display: none;
+    }
+
+.cn-section-title {
+    margin: 0;
+    font-size: var(--font-size-md, 16px);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cn-section-chevron {
+    color: var(--text-secondary);
+    transition: transform 150ms;
+    flex-shrink: 0;
+}
+
+details:not([open]) > .cn-section-summary .cn-section-chevron {
+    transform: rotate(-90deg);
+}
+
+[dir="rtl"] details:not([open]) > .cn-section-summary .cn-section-chevron {
+    transform: rotate(90deg);
+}
+
+.cn-section-body {
+    padding: 0 var(--space-4) var(--space-4);
+    border-top: 1px solid var(--divider-soft);
+    padding-top: var(--space-3);
+}
+
+.cn-side-card > :not(summary) {
+    margin-inline: var(--space-4);
+}
+
+.cn-side-card > :last-child {
+    margin-bottom: var(--space-4);
+}
+
+.cn-field {
+    margin-bottom: var(--space-4);
+}
+
+    .cn-field:last-child {
+        margin-bottom: 0;
+    }
+
+    .cn-field .form-input {
+        min-height: 44px;
+    }
+
+.cn-help {
+    display: block;
+    margin: calc(var(--space-1) * -1) 0 var(--space-2);
+}
+
+.cn-required {
+    color: var(--warning-text);
+    font-weight: 700;
+    margin-inline-start: 2px;
+    cursor: help;
+}
+
+.cn-autogrow {
+    resize: vertical;
+    overflow: hidden;
+    line-height: 1.5;
+}
+
+.cn-input-unit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 280px;
+}
+
+.cn-unit {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+}
+
+/* 0–10 scale: 40px+ tap targets */
+.cn-scale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.cn-scale-btn {
+    min-width: 44px;
+    height: 44px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms, color 120ms;
+}
+
+    .cn-scale-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    .cn-scale-btn[aria-checked="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #FFFFFF;
+    }
+
+    .cn-scale-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+/* Multi-select chips */
+.cn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.cn-chip {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+}
+
+    .cn-chip input {
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .cn-chip span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 var(--space-3);
+        border: 1px solid var(--divider);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        transition: background 120ms, border-color 120ms, color 120ms;
+    }
+
+    .cn-chip input:checked + span {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .cn-chip input:focus-visible + span {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+.cn-checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--space-2) var(--space-3);
+}
+
+    .cn-checklist .cn-check {
+        min-height: 40px;
+        align-items: center;
+    }
+
+.cn-date {
+    max-width: 220px;
+}
+
+/* Tables (ROM, MMT, special tests...) */
+.cn-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+}
+
+.cn-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+}
+
+    .cn-grid th {
+        text-align: start;
+        padding: var(--space-2);
+        background: var(--surface-sunken);
+        color: var(--text-secondary);
+        font-size: var(--font-size-xs);
+        font-weight: 500;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--divider);
+    }
+
+    .cn-grid td {
+        padding: 4px;
+        border-bottom: 1px solid var(--divider-soft);
+        vertical-align: middle;
+    }
+
+    .cn-grid tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .cn-grid .form-input {
+        min-width: 110px;
+        min-height: 40px;
+        height: 40px;
+    }
+
+.cn-row-actions {
+    width: 44px;
+    text-align: center;
+}
+
+.cn-add-row {
+    margin-top: var(--space-2);
+}
+
+/* Footer actions */
+.cn-editor-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop);
+}
+
+    .cn-editor-footer .btn {
+        min-height: 44px;
+    }
+
+.cn-footer-spacer {
+    flex: 1;
+}
+
+/* Sign dialog: fields still missing */
+.cn-missing {
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+}
+
+.cn-missing-title {
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+    color: var(--warning-text);
+}
+
+.cn-missing-list {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+}
+
+.cn-missing-link {
+    border: 0;
+    background: none;
+    padding: 4px 0;
+    color: var(--primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    text-align: start;
+}
+
+/* Side panel and read-only notes */
+.cn-side-meta {
+    margin-top: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.cn-side-note {
+    font-size: var(--font-size-sm);
+}
+
+.cn-side-link {
+    display: inline-block;
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+}
+
+.cn-side-list {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    font-size: var(--font-size-sm);
+    line-height: 1.8;
+}
+
+.cn-display-section + .cn-display-section {
+    margin-top: var(--space-4);
+}
+
+.cn-display-section-title {
+    margin: 0 0 var(--space-2);
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--divider);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.cn-display-fields {
+    margin: 0;
+}
+
+.cn-display-field + .cn-display-field {
+    margin-top: var(--space-2);
+}
+
+.cn-display-label {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.cn-display-value {
+    margin: 2px 0 0;
+    color: var(--text-primary);
+}
+
+.cn-display-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cn-display-list {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+}
+
+.cn-display-table {
+    border-collapse: collapse;
+    font-size: var(--font-size-xs);
+}
+
+    .cn-display-table th,
+    .cn-display-table td {
+        padding: 4px var(--space-2);
+        border: 1px solid var(--divider);
+        text-align: start;
+    }
+
+    .cn-display-table th {
+        background: var(--surface-sunken);
+        font-weight: 600;
+    }
+
+.cn-details .cn-editor-title {
+    font-size: 22px;
+}
+
+.cn-signed-line {
+    margin: 0 0 var(--space-4);
+    color: var(--success-text);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+/* ---- Clinical note: signed view and addenda (Views/ClinicalNote/Details) ---- */
+.cn-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.cn-details-header {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+    .cn-details-header .status-pill {
+        vertical-align: middle;
+        margin-inline-start: var(--space-2);
+    }
+
+.cn-signed-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.cn-addenda-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cn-addendum {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--divider-soft);
+    break-inside: avoid;
+}
+
+    .cn-addendum:first-child {
+        border-top: 0;
+        padding-top: 0;
+    }
+
+.cn-addendum-meta {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.cn-counter {
+    display: block;
+    text-align: end;
+}
+
+/* ---- Clinical note: printable report (Views/ClinicalNote/Print) ---- */
+@page {
+    size: A4;
+    margin: 15mm 14mm;
+}
+
+.cn-print-body {
+    background: var(--bg);
+    color: #111827;
+}
+
+.cn-print-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: var(--space-3) 0;
+    background: var(--bg);
+}
+
+.cn-print-page {
+    position: relative;
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto var(--space-6, 32px);
+    padding: 15mm 14mm;
+    background: #FFFFFF;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.cn-letterhead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
+    border-bottom: 2px solid var(--primary);
+}
+
+.cn-letterhead-logo {
+    flex-shrink: 0;
+}
+
+.cn-letterhead-text {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.cn-letterhead-name {
+    color: var(--primary);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.cn-ltr-inline {
+    unicode-bidi: isolate;
+}
+
+.cn-print-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.cn-print-draft {
+    padding: 2px 8px;
+    border: 1px solid var(--warning-text);
+    border-radius: var(--radius-full);
+    color: var(--warning-text);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.cn-print-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-4);
+    margin: 0 0 var(--space-3);
+}
+
+    .cn-print-meta div {
+        display: flex;
+        gap: var(--space-2);
+    }
+
+    .cn-print-meta dt {
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+        .cn-print-meta dt::after {
+            content: ":";
+        }
+
+    .cn-print-meta dd {
+        margin: 0;
+        font-weight: 600;
+    }
+
+.cn-print-signed {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--success-soft, #E8F6EF);
+    color: var(--success-text);
+    font-weight: 600;
+}
+
+.cn-print-unsigned {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.cn-print-body-content .cn-display-label {
+    font-size: 11px;
+}
+
+.cn-print-body-content .cn-display-value,
+.cn-print-addenda .cn-display-text {
+    font-size: 13px;
+}
+
+.cn-print-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-6, 32px);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--divider);
+    break-inside: avoid;
+}
+
+.cn-sign-line {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.cn-sign-blank {
+    flex: 1;
+    min-height: 28px;
+    border-bottom: 1px solid #111827;
+}
+
+.cn-print-printed {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+/* Drafts: a diagonal watermark on every printed page */
+.cn-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: rgba(196, 30, 58, 0.1);
+    font-size: 140px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transform: rotate(-30deg);
+}
+
+[dir="rtl"] .cn-watermark {
+    letter-spacing: 0;
+}
+
+@media print {
+    .cn-print-body {
+        background: #FFFFFF;
+    }
+
+    .cn-print-toolbar {
+        display: none;
+    }
+
+    .cn-print-page {
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .cn-print-body,
+    .cn-letterhead,
+    .cn-print-signed,
+    .cn-watermark,
+    .cn-display-table th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* Keep a field, a table row or an addendum on one page, and a heading with
+       what follows it. */
+    .cn-display-field,
+    .cn-addendum,
+    .cn-display-table tr,
+    .cn-print-meta,
+    .cn-letterhead {
+        break-inside: avoid;
+    }
+
+    .cn-display-section-title,
+    .cn-display-label {
+        break-after: avoid;
+    }
+
+    .cn-display-table thead {
+        display: table-header-group;
+    }
+
+    .cn-display-table {
+        width: 100%;
+    }
+
+    .table-scroll {
+        overflow: visible !important;
+    }
+}
+
+/* Read-only note values keep their own text direction (dir="auto") but line up
+   with their labels on the page's side, and each line of mixed Arabic/English
+   text gets its own direction. */
+.cn-display-text {
+    unicode-bidi: plaintext;
+}
+
+.cn-display-value,
+.cn-display-value [dir="auto"],
+.cn-display-table td,
+.cn-addendum [dir="auto"] {
+    text-align: left;
+}
+
+[dir="rtl"] .cn-display-value,
+[dir="rtl"] .cn-display-value [dir="auto"],
+[dir="rtl"] .cn-display-table td,
+[dir="rtl"] .cn-addendum [dir="auto"] {
+    text-align: right;
+}
+
+.cn-print-addenda {
+    margin-top: var(--space-4);
+}
+
+.cn-display-section-title + .cn-addendum {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* Therapists mix Arabic into English notes: DM Sans has no Arabic letters, so
+   fall back to the panel's Arabic font rather than a system one. */
+html[lang="en"] .cn-print-body,
+html[lang="en"] .cn-editor,
+html[lang="en"] .cn-details-page {
+    font-family: 'DM Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ── Clinical notes on appointments (board, History, appointment dialog) ── */
+/* Badge and button sit side by side, and stack when the table is tight. */
+.appt-note {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.modal-status-bar + .modal-status-bar {
+    margin-top: 0;
+    border-top: 0;
+}
+
+/* ── Patient detail page: the list pages' data-table cards (dt-card) ── */
+.pd-heading {
+    min-width: 0;
+}
+
+.pd-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--space-4) var(--space-3);
+    padding: var(--space-4);
+    border-top: 1px solid var(--dt-border);
+}
+
+.pd-body {
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.pd-empty {
+    padding: var(--space-6) var(--space-4);
+    border-top: 1px solid var(--dt-border);
+}
+
+.pd-danger .dt-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--danger-text);
+}
+
+/* The main column is narrower than a list page: tighter cells so tables fit. */
+.pd-page .dt-table th,
+.pd-page .dt-table td {
+    padding-inline: 12px;
+}
+
+.pd-page .dt-subbar.chip-row {
+    margin-bottom: 0;
+}
+
+.dt-menu-item-danger {
+    color: var(--danger-text);
+}
+
+    .dt-menu-item-danger:hover,
+    .dt-menu-item-danger:focus-visible {
+        background: var(--danger-soft);
+    }
+
+/* Pagination driven by script (clinical notes) uses buttons, not links. */
+button.dt-page {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Long exercise names and feedback labels wrap instead of widening the table. */
+.pd-page .dt-table td.pd-wrap {
+    white-space: normal;
+    min-width: 110px;
+}
+
+.pd-page .dt-table td.pd-wrap:first-child {
+    min-width: 136px;
+}

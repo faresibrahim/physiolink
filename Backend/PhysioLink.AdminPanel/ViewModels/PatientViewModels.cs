@@ -27,6 +27,11 @@ public class PatientDetailViewModel
     // Resolved from Patient.TherapistName against Therapists, so the Edit
     // Patient dialog can preselect the currently-assigned therapist.
     public Guid? PatientTherapistId { get; set; }
+
+    // "Clinical notes" card: first page of notes, and the newest signed SOAP note
+    // for the create dialog's "Start from previous note".
+    public ClinicalNotesListViewModel ClinicalNotes { get; set; } = new();
+    public ClinicalNoteSummaryResponse? LatestSignedSoap { get; set; }
 }
 
 public class PatientProgressViewModel

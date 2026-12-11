@@ -1,0 +1,14 @@
+@model ClinicalNoteFieldViewModel
+@* Chips: each is a checkbox, so it works with the keyboard and screen readers. *@
+@{
+    var chosen = ClinicalNoteText.AsSet(Model.Value);
+}
+<div class="cn-chips" role="group" aria-labelledby="@(Model.InputId)_label" id="@Model.InputId">
+    @foreach (var option in Model.Field.Options ?? [])
+    {
+        <label class="cn-chip">
+            <input type="checkbox" value="@option.Value" checked="@chosen.Contains(option.Value)" />
+            <span>@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</span>
+        </label>
+    }
+</div>

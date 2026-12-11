@@ -1,0 +1,37 @@
+@model PhysioLink.AdminPanel.Services.AppointmentSummaryResponse
+@using PhysioLink.AdminPanel.Helpers
+@* "Note" column of the board and History: the appointment's clinical note, a
+   "Write note" button that opens the new-note dialog filled in from this
+   appointment, or a "No note" badge on a past visit still waiting for one. *@
+@if (AppointmentNoteRules.HasNote(Model))
+{
+    var isDraft = AppointmentNoteRules.IsDraft(Model);
+    <span class="appt-note">
+        <a class="dt-name" asp-controller="ClinicalNote" asp-action="@(isDraft ? "Edit" : "Details")"
+           asp-route-id="@Model.ClinicalNoteId">@L["View note"]</a>
+        @if (isDraft)
+        {
+            <span class="dt-badge dt-badge-secondary">@L["Draft"]</span>
+        }
+    </span>
+}
+else if (AppointmentNoteRules.CanWrite(Model))
+{
+    <span class="appt-note">
+        @if (AppointmentNoteRules.IsMissing(Model))
+        {
+            <span class="dt-badge dt-badge-warning">@L["No note"]</span>
+        }
+        <button type="button" class="dt-btn dt-btn-outline dt-btn-sm"
+                data-appointment-id="@Model.AppointmentId"
+                data-patient-id="@Model.PatientId"
+                data-patient-name="@Model.PatientName"
+                data-therapist-id="@Model.TherapistId"
+                data-visit-date="@AppointmentNoteRules.VisitDate(Model)"
+                onclick="openClinicalNoteForAppointment(this)">@L["Write note"]</button>
+    </span>
+}
+else
+{
+    <span class="unassigned-text">—</span>
+}

@@ -1,0 +1,114 @@
+@model ClinicalNotesListViewModel
+@using PhysioLink.AdminPanel.Services
+@* The table inside the "Clinical notes" card: rendered with the patient page and
+   re-rendered by ClinicalNoteController.List when the filter or page changes. *@
+
+@if (Model.LoadFailed)
+{
+    <div class="empty-state pd-empty">
+        <h3 class="empty-state-title">@L["Could not load clinical notes"]</h3>
+        <p class="empty-state-subtitle">@L["Check your connection and try again."]</p>
+        <button type="button" class="btn btn-ghost btn-sm empty-state-action" data-cn-page="@Model.Page">@L["Try again"]</button>
+    </div>
+}
+else if (Model.Notes.Count == 0 && Model.NoteType == null)
+{
+    <div class="empty-state pd-empty">
+        <h3 class="empty-state-title">@L["No clinical notes yet"]</h3>
+        <p class="empty-state-subtitle">@L["Start with an initial assessment, then add a SOAP note after each treatment session."]</p>
+        <div class="cn-empty-actions">
+            <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('InitialAssessment')">+ @L["New assessment"]</button>
+            <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('SoapNote')">+ @L["New SOAP note"]</button>
+        </div>
+    </div>
+}
+else if (Model.Notes.Count == 0)
+{
+    <div class="empty-state pd-empty">
+        <h3 class="empty-state-title">@L["No notes of this type yet"]</h3>
+    </div>
+}
+else
+{
+    <div class="dt-scroll">
+        <table class="dt-table cn-table">
+            <thead>
+                <tr>
+                    <th>@L["Visit date"]</th>
+                    <th>@L["Type"]</th>
+                    <th>@L["Therapist"]</th>
+                    <th>@L["Status"]</th>
+                    <th>@L["Pain"]</th>
+                    <th><span class="visually-hidden">@L["Addenda"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var note in Model.Notes)
+                {
+                    var isAssessment = note.NoteType == ClinicalNoteTypes.InitialAssessment;
+                    var editUrl = Url.Action(note.Status == ClinicalNoteStatuses.Signed ? "Details" : "Edit", "ClinicalNote", new { id = note.ClinicalNoteId });
+                    <tr class="cn-row" data-href="@editUrl">
+                        <td>
+                            <a class="cn-date-link dt-name" href="@editUrl" dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</a>
+                        </td>
+                        <td>
+                            <span class="dt-badge @(isAssessment ? "dt-badge-primary" : "dt-badge-success")">
+                                @(isAssessment ? L["Assessment"] : L["SOAP"])
+                            </span>
+                        </td>
+                        <td dir="auto">@note.TherapistName</td>
+                        <td>
+                            <span class="status-pill status-@note.Status.ToLowerInvariant()">@L[note.Status]</span>
+                        </td>
+                        <td>
+                            @if (note.PainScore is { } pain)
+                            {
+                                <span dir="ltr">@pain/10</span>
+                            }
+                            else
+                            {
+                                <span class="unassigned-text">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (note.AddendaCount > 0)
+                            {
+                                var addendaLabel = note.AddendaCount == 1 ? L["1 addendum"].Value : L["{0} addenda", note.AddendaCount].Value;
+                                <span class="cn-addenda" title="@addendaLabel" aria-label="@addendaLabel">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                                    @note.AddendaCount
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    var firstEntry = (Model.Page - 1) * ClinicalNotesListViewModel.PageSize + 1;
+    var lastEntry = firstEntry + Model.Notes.Count - 1;
+    var onFirst = Model.Page <= 1;
+    var onLast = Model.Page >= Model.TotalPages;
+    <div class="dt-footer">
+        <span class="dt-count">@L["Showing {0} to {1} of {2} entries", firstEntry, lastEntry, Model.TotalCount]</span>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="@L["Pagination"]">
+                <ul class="dt-pagination">
+                    <li class="@(onFirst ? "is-disabled" : "")">
+                        <button type="button" class="dt-page dt-page-icon" data-cn-page="@(Model.Page - 1)" disabled="@onFirst" aria-label="@L["Previous page"]">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                        </button>
+                    </li>
+                    <li class="is-active"><span class="dt-page" aria-current="page">@Model.Page</span></li>
+                    <li class="@(onLast ? "is-disabled" : "")">
+                        <button type="button" class="dt-page dt-page-icon" data-cn-page="@(Model.Page + 1)" disabled="@onLast" aria-label="@L["Next page"]">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

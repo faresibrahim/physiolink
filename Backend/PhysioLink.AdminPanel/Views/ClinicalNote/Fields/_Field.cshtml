@@ -1,0 +1,43 @@
+@model ClinicalNoteFieldViewModel
+@* One editable field: label, help, the control for its type (_Field_{type}),
+   and the slot for its error. The editor script finds fields by data-cn-field
+   and matches API errors by data-cn-error-key ("section.field"). *@
+@{
+    var type = Model.Field.Type;
+    // Groups of controls get a heading instead of a <label for>.
+    var isGroup = type is "scale" or "multiselect" or "checklist" or "table";
+    var labelId = Model.InputId + "_label";
+}
+
+<div class="cn-field form-group" id="@(Model.InputId)_field"
+     data-cn-field="@Model.Key" data-cn-type="@type" data-cn-error-key="@Model.ErrorKey"
+     data-cn-label="@Model.Label" data-cn-required="@(Model.Field.RequiredToSign ? "true" : "false")">
+    @if (isGroup)
+    {
+        <span class="form-label" id="@labelId">
+            @Model.Label
+            @if (Model.Field.RequiredToSign)
+            {
+                <span class="cn-required" title="@L["Required to sign"]"><span aria-hidden="true">•</span><span class="visually-hidden">@L["Required to sign"]</span></span>
+            }
+        </span>
+    }
+    else
+    {
+        <label class="form-label" for="@Model.InputId" id="@labelId">
+            @Model.Label
+            @if (Model.Field.RequiredToSign)
+            {
+                <span class="cn-required" title="@L["Required to sign"]"><span aria-hidden="true">•</span><span class="visually-hidden">@L["Required to sign"]</span></span>
+            }
+        </label>
+    }
+    @if (Model.Help != null)
+    {
+        <span class="form-hint cn-help">@Model.Help</span>
+    }
+
+    <partial name="~/Views/ClinicalNote/Fields/_Field_@(type).cshtml" model="Model" />
+
+    <span class="field-error" hidden></span>
+</div>

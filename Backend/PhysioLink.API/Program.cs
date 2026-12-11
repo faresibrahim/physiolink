@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
+using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
@@ -155,6 +156,11 @@ builder.Services.AddScoped<IPatientSlotService, PatientSlotService>();
 builder.Services.AddScoped<IAdminExerciseService, AdminExerciseService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
+
+// Clinical note templates are defined in code. Built here (not lazily) so a broken
+// template definition stops the API at startup instead of on a therapist's first save.
+builder.Services.AddSingleton<IClinicalNoteTemplateRegistry>(ClinicalNoteTemplateRegistry.CreateDefault());
+builder.Services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
 
 // Daily exercise reminders: a once-a-minute timer that runs one dispatcher pass
 // per tick in its own scope.

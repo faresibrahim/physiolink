@@ -1,0 +1,78 @@
+@model ClinicalNoteFieldViewModel
+@using System.Text.Json
+@* Rows of cells typed by column. Rows can be added and removed; empty rows are
+   not saved. The <template> is the blank row the "Add row" button copies. *@
+@{
+    var columns = Model.Field.Columns ?? [];
+    var rows = ClinicalNoteText.Rows(Model.Value);
+    if (rows.Count == 0) rows.Add(default);
+
+    async Task Cell(ClinicalNoteTableColumnResponse column, JsonElement row)
+    {
+        var value = ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(row, column.Key));
+        var label = ClinicalNoteText.Pick(column.LabelEn, column.LabelAr);
+        switch (column.Type)
+        {
+            case "number":
+                <input type="text" inputmode="decimal" class="form-input cn-cell" dir="ltr" autocomplete="off"
+                       data-cn-col="@column.Key" data-cn-coltype="number" aria-label="@label" value="@value" />
+                break;
+            case "select":
+                <select class="form-input cn-cell" data-cn-col="@column.Key" data-cn-coltype="select" aria-label="@label">
+                    <option value="">—</option>
+                    @foreach (var option in column.Options ?? [])
+                    {
+                        <option value="@option.Value" selected="@(option.Value == value)">@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</option>
+                    }
+                </select>
+                break;
+            case "date":
+                <input type="date" class="form-input cn-cell" data-cn-col="@column.Key" data-cn-coltype="date" aria-label="@label" value="@value" />
+                break;
+            default:
+                <input type="text" class="form-input cn-cell" dir="auto" autocomplete="off" maxlength="@(column.MaxLength ?? 300)"
+                       data-cn-col="@column.Key" data-cn-coltype="text" aria-label="@label" value="@value" />
+                break;
+        }
+    }
+
+    async Task Row(JsonElement row)
+    {
+        <tr data-cn-row>
+            @foreach (var column in columns)
+            {
+                <td>@{ await Cell(column, row); }</td>
+            }
+            <td class="cn-row-actions">
+                <button type="button" class="icon-btn danger" data-cn-remove-row title="@L["Remove row"]" aria-label="@L["Remove row"]">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </td>
+        </tr>
+    }
+}
+
+<div class="cn-table-wrap" id="@Model.InputId" role="group" aria-labelledby="@(Model.InputId)_label">
+    <table class="cn-grid">
+        <thead>
+            <tr>
+                @foreach (var column in columns)
+                {
+                    var unit = ClinicalNoteText.PickOptional(column.UnitEn, column.UnitAr);
+                    <th scope="col">@ClinicalNoteText.Pick(column.LabelEn, column.LabelAr)@(unit != null ? $" ({unit})" : "")</th>
+                }
+                <th scope="col"><span class="visually-hidden">@L["Actions"]</span></th>
+            </tr>
+        </thead>
+        <tbody data-cn-rows>
+            @foreach (var row in rows)
+            {
+                await Row(row);
+            }
+        </tbody>
+    </table>
+</div>
+<template data-cn-row-template>
+    @{ await Row(default); }
+</template>
+<button type="button" class="btn btn-ghost btn-sm cn-add-row" data-cn-add-row>+ @L["Add row"]</button>

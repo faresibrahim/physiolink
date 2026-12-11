@@ -1,0 +1,30 @@
+@model ClinicalNoteDisplayViewModel
+@* A note's content, read-only, laid out by its own template version. Empty
+   fields and empty sections are left out. *@
+@{
+    var content = Model.Note.Content;
+    var any = false;
+}
+@foreach (var section in Model.Template.Sections)
+{
+    var filled = section.Fields
+        .Select(f => new ClinicalNoteFieldViewModel { SectionKey = section.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key) })
+        .Where(f => f.HasValue)
+        .ToList();
+    if (filled.Count == 0) { continue; }
+    any = true;
+
+    <section class="cn-display-section">
+        <h3 class="cn-display-section-title">@ClinicalNoteText.Pick(section.TitleEn, section.TitleAr)</h3>
+        <dl class="cn-display-fields">
+            @foreach (var field in filled)
+            {
+                <partial name="~/Views/ClinicalNote/Fields/_FieldDisplay.cshtml" model="field" />
+            }
+        </dl>
+    </section>
+}
+@if (!any)
+{
+    <p class="empty-state-subtitle">@L["This note has no content."]</p>
+}
