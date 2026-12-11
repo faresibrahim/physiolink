@@ -7475,3 +7475,97 @@ button.dt-page {
         align-items: flex-start;
     }
 }
+
+
+/* ── Clinical note editor: sections as pill tabs (the Settings page design) ── */
+.cn-tabs-wrap {
+    scroll-margin-top: 96px;
+}
+
+.cn-tabs {
+    --st-primary: var(--primary);
+    --st-primary-rgb: 0, 74, 173;
+    --st-heading: #384551;
+    --st-radius: 6px;
+    padding: var(--space-1);
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+}
+
+button.st-tab {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.cn-tab {
+    position: relative;
+}
+
+.cn-tab-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger, #D93025);
+    flex-shrink: 0;
+}
+
+    .cn-tab-dot[hidden] {
+        display: none;
+    }
+
+.cn-tab.active .cn-tab-dot {
+    box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+.cn-section[hidden] {
+    display: none;
+}
+
+.cn-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    min-height: 48px;
+}
+
+.cn-section-step {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+}
+
+.cn-section-foot {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.cn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+}
+
+[dir="rtl"] .cn-next-arrow {
+    transform: scaleX(-1);
+}
+
+@media (max-width: 767.98px) {
+    .cn-tabs {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .cn-tabs .st-tab {
+        width: auto;
+        flex-shrink: 0;
+    }
+}

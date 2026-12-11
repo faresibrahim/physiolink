@@ -260,16 +260,75 @@
         function clearFieldErrors() {
             window.plForm.clearErrors(form);
             window.plForm.clearErrors(document.querySelector('.cn-editor-header'));
+            markTabs();
         }
 
         function holderFor(baseKey) {
             return fields.filter(function (el) { return el.getAttribute('data-cn-error-key') === baseKey; })[0] || null;
         }
 
-        function openSection(el) {
-            var section = el.closest('details');
-            if (section) section.open = true;
+        // ── section tabs (one section shown at a time) ──────────────────
+        var tabList = document.getElementById('cnTabs');
+        var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[data-cn-tab]'));
+        var panels = Array.prototype.slice.call(form.querySelectorAll('[data-cn-section]'));
+
+        function showSection(key, moveFocus) {
+            var panel = panels.filter(function (p) { return p.getAttribute('data-cn-section') === key; })[0];
+            if (!panel) return;
+            tabs.forEach(function (tab) {
+                var on = tab.getAttribute('data-cn-tab') === key;
+                tab.classList.toggle('active', on);
+                tab.setAttribute('aria-selected', on ? 'true' : 'false');
+                tab.tabIndex = on ? 0 : -1;
+                if (on && moveFocus) tab.focus();
+            });
+            panels.forEach(function (p) { p.hidden = p !== panel; });
+            // On a phone the tabs are one swipeable row: bring the chosen one into it.
+            var activeTab = document.getElementById('cnt_' + key);
+            if (activeTab && tabList.scrollWidth > tabList.clientWidth)
+                activeTab.scrollIntoView({ block: 'nearest', inline: 'center' });
+            // Textareas can't be sized while hidden.
+            Array.prototype.forEach.call(panel.querySelectorAll('.cn-autogrow'), autoGrow);
+            // Keep the place on reload (the section key only, never content).
+            if (window.history.replaceState) window.history.replaceState(null, '', '#section-' + key);
+            // Scrolled past the tabs (e.g. "Next" at the bottom): back to the top.
+            if (tabList.getBoundingClientRect().top < 0) tabList.scrollIntoView({ block: 'start', behavior: 'smooth' });
         }
+
+        function openSection(el) {
+            var section = el.closest('[data-cn-section]');
+            if (section && section.hidden) showSection(section.getAttribute('data-cn-section'));
+        }
+
+        // A dot on the tabs whose section has a field error.
+        function markTabs() {
+            tabs.forEach(function (tab) {
+                var panel = document.getElementById(tab.getAttribute('aria-controls'));
+                tab.querySelector('.cn-tab-dot').hidden = !(panel && panel.querySelector('[aria-invalid="true"]'));
+            });
+        }
+
+        tabList.addEventListener('click', function (e) {
+            var tab = e.target.closest('[data-cn-tab]');
+            if (tab) showSection(tab.getAttribute('data-cn-tab'));
+        });
+
+        // Arrow keys move along the tabs (reversed in RTL), Home/End jump.
+        tabList.addEventListener('keydown', function (e) {
+            var i = tabs.indexOf(document.activeElement);
+            if (i < 0) return;
+            var rtl = getComputedStyle(tabList).direction === 'rtl';
+            var step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+            var to = step ? (i + step + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+            if (to < 0) return;
+            e.preventDefault();
+            showSection(tabs[to].getAttribute('data-cn-tab'), true);
+        });
+
+        form.addEventListener('click', function (e) {
+            var next = e.target.closest('[data-cn-next]');
+            if (next) showSection(next.getAttribute('data-cn-next'), true);
+        });
 
         // Puts each message under its field. Keys look like "section.field",
         // "section.field[2].column" (table cells) or "therapistId" / "visitDate".
@@ -311,8 +370,8 @@
             perHolder.forEach(function (e) {
                 var target = e.target || e.holder.querySelector('input:not([type="hidden"]), textarea, select, button');
                 window.plForm.setFieldError(target, e.messages.join(' · '));
-                openSection(e.holder);
             });
+            markTabs();
 
             if (unplaced.length) {
                 errorBanner.textContent = unplaced.join(' ');
@@ -340,6 +399,10 @@
             textarea.style.height = (textarea.scrollHeight + 2) + 'px';
         }
         Array.prototype.forEach.call(form.querySelectorAll('.cn-autogrow'), autoGrow);
+
+        // Back on the section the page was left on (after a reload).
+        var startMatch = /^#section-(.+)$/.exec(window.location.hash);
+        if (startMatch) showSection(startMatch[1]);
 
         function updateAddButtons() {
             fields.forEach(function (el) {
@@ -515,7 +578,7 @@
         function listMissing(holders) {
             missingList.innerHTML = '';
             holders.forEach(function (holder) {
-                var section = holder.closest('details');
+                var section = holder.closest('[data-cn-section]');
                 var li = document.createElement('li');
                 var button = document.createElement('button');
                 button.type = 'button';
