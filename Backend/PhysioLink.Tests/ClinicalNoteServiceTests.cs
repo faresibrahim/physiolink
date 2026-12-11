@@ -105,6 +105,69 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Clinics\" WHERE \"ClinicId\" IN ({0}, {1})", ids);
     }
 
+    // Task 8: the appointment reads carry the appointment's note (one LEFT JOIN).
+    [Fact]
+    public async Task AppointmentReads_CarryTheirNote_UntilTheDraftIsDeleted()
+    {
+        static AdminAppointmentService Appointments(PhysioLinkDbContext db, Guid clinicId) =>
+            new(db, new FakeClinicService(clinicId), new NoopSweep(), new NoopPushSender(),
+                NullLogger<AdminAppointmentService>.Instance);
+
+        await using (var db = Context(_clinicA))
+        {
+            var before = await Appointments(db, _clinicA).GetByIdAsync(_appointmentA);
+            Assert.NotNull(before);
+            Assert.Equal(_therapistA, before!.TherapistId);
+            Assert.Null(before.ClinicalNoteId);
+            Assert.Null(before.ClinicalNoteStatus);
+        }
+
+        var note = await CreateDraftAsync(appointmentId: _appointmentA);
+
+        await using (var db = Context(_clinicA))
+        {
+            var service = Appointments(db, _clinicA);
+            var byId = await service.GetByIdAsync(_appointmentA);
+            Assert.Equal(note.ClinicalNoteId, byId!.ClinicalNoteId);
+            Assert.Equal(ClinicalNoteStatus.Draft, byId.ClinicalNoteStatus);
+
+            // One row per appointment in the lists, with the note on it.
+            var history = await service.GetHistoryAsync(1, 20);
+            var row = Assert.Single(history.Items);
+            Assert.Equal(1, history.TotalRecordCount);
+            Assert.Equal(note.ClinicalNoteId, row.ClinicalNoteId);
+
+            var board = await service.GetAllAsync(1, 20);
+            Assert.Equal(note.ClinicalNoteId, Assert.Single(board.Items).ClinicalNoteId);
+        }
+
+        // Another clinic sees neither the appointment nor its note.
+        await using (var db = Context(_clinicB))
+        {
+            Assert.Null(await Appointments(db, _clinicB).GetByIdAsync(_appointmentA));
+            var other = Assert.Single((await Appointments(db, _clinicB).GetHistoryAsync(1, 20)).Items);
+            Assert.Equal(_appointmentB, other.AppointmentId);
+            Assert.Null(other.ClinicalNoteId);
+        }
+
+        // A deleted draft no longer counts.
+        await using (var db = Context(_clinicA))
+            Assert.Equal(ClinicalNoteOutcome.Success, (await Service(db, _clinicA).DeleteDraftAsync(note.ClinicalNoteId)).Outcome);
+        await using (var db = Context(_clinicA))
+            Assert.Null((await Appointments(db, _clinicA).GetByIdAsync(_appointmentA))!.ClinicalNoteId);
+    }
+
+    private sealed class NoopSweep : PhysioLink.Application.Interfaces.ISlotExpiryService
+    {
+        public Task<int> SweepAsync(CancellationToken ct = default) => Task.FromResult(0);
+    }
+
+    private sealed class NoopPushSender : IPushNotificationSender
+    {
+        public Task SendAsync(string deviceToken, string title, string body,
+            IDictionary<string, string> data, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     [Fact]
     public async Task Letterhead_IsTheCurrentClinicOnly()
     {

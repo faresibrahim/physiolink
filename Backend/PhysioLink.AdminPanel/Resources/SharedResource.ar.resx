@@ -1762,4 +1762,25 @@
   <data name="Signature" xml:space="preserve">
     <value>التوقيع</value>
   </data>
+  <data name="Clinical note" xml:space="preserve">
+    <value>الملاحظة السريرية</value>
+  </data>
+  <data name="View note" xml:space="preserve">
+    <value>عرض الملاحظة</value>
+  </data>
+  <data name="Write note" xml:space="preserve">
+    <value>كتابة ملاحظة</value>
+  </data>
+  <data name="No note" xml:space="preserve">
+    <value>لا توجد ملاحظة</value>
+  </data>
+  <data name="Note type" xml:space="preserve">
+    <value>نوع الملاحظة</value>
+  </data>
+  <data name="Couldn't check this patient's earlier notes. Choose the note type yourself." xml:space="preserve">
+    <value>تعذّر التحقق من ملاحظات هذا المريض السابقة. اختر نوع الملاحظة بنفسك.</value>
+  </data>
+  <data name="Can be written on the day of the visit." xml:space="preserve">
+    <value>يمكن كتابتها في يوم الزيارة.</value>
+  </data>
 </root>

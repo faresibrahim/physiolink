@@ -32,4 +32,9 @@ public class AppointmentSummaryResponse
     [JsonPropertyName("patientName")]     public string PatientName { get; set; } = string.Empty;
     [JsonPropertyName("therapistName")]   public string TherapistName { get; set; } = string.Empty;
     [JsonPropertyName("patientId")]       public Guid PatientId { get; set; }
+    [JsonPropertyName("therapistId")]     public Guid? TherapistId { get; set; }
+
+    // The appointment's clinical note, if it has one ("Draft" / "Signed").
+    [JsonPropertyName("clinicalNoteId")]     public Guid? ClinicalNoteId { get; set; }
+    [JsonPropertyName("clinicalNoteStatus")] public string? ClinicalNoteStatus { get; set; }
 }

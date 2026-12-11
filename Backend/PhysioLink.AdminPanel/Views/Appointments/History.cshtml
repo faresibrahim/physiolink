@@ -77,13 +77,14 @@
                     <th>@L["Therapist"]</th>
                     <th>@L["Title"]</th>
                     <th>@L["Outcome"]</th>
+                    <th>@L["Clinical note"]</th>
                 </tr>
             </thead>
             <tbody>
                 @if (!Model.Appointments.Any())
                 {
                     <tr>
-                        <td colspan="5" class="empty-row">@L["No finished appointments match these filters yet."]</td>
+                        <td colspan="6" class="empty-row">@L["No finished appointments match these filters yet."]</td>
                     </tr>
                 }
                 @foreach (var appt in Model.Appointments)
@@ -113,6 +114,9 @@
                         <td>
                             @await Html.PartialAsync("_DataTableBadge", appt.Status)
                         </td>
+                        <td>
+                            <partial name="_AppointmentNoteCell" model="appt" />
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -127,3 +131,13 @@
         Pagination = Model.Pagination
     })
 </div>
+
+@* New clinical note dialog, opened by "Write note" (filled in per appointment). *@
+@{
+    var noteModal = new CreateClinicalNoteModalViewModel
+    {
+        Therapists = Model.Therapists.Where(t => t.IsActive).ToList(),
+        Today = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+    };
+}
+<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />

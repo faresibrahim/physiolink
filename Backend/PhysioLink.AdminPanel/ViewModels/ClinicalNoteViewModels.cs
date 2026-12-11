@@ -51,6 +51,9 @@ public class CreateClinicalNoteForm
     public Guid? TherapistId { get; set; }
     public string? VisitDate { get; set; }
     public Guid? CopyFromNoteId { get; set; }
+
+    // Set when the note is written from an appointment (one note per appointment).
+    public Guid? AppointmentId { get; set; }
 }
 
 // The draft editor: the note rendered with its own template version.

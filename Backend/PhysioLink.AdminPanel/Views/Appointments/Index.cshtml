@@ -124,6 +124,7 @@
                     <th>@L["Therapist"]</th>
                     <th>@L["Title"]</th>
                     <th>@L["Status"]</th>
+                    <th>@L["Clinical note"]</th>
                     <th class="dt-col-actions">@L["Actions"]</th>
                 </tr>
             </thead>
@@ -131,7 +132,7 @@
             @if (!Model.Appointments.Any())
             {
                 <tr>
-                    <td colspan="6" class="empty-row">
+                    <td colspan="7" class="empty-row">
                         <div class="empty-state">
                             <h2 class="empty-state-title">@L["Nothing booked this week"]</h2>
                             <p class="empty-state-subtitle">@L["Use the week arrows to look around, or book an appointment."]</p>
@@ -163,6 +164,9 @@
                     <td>@appt.Title</td>
                     <td>
                         @await Html.PartialAsync("_DataTableBadge", appt.Status)
+                    </td>
+                    <td>
+                        <partial name="_AppointmentNoteCell" model="appt" />
                     </td>
                     <td class="dt-col-actions">
                         <div class="dt-menu" data-dt-menu>
@@ -256,6 +260,20 @@
                     <input type="hidden" name="therapistFilter" value="@Model.TherapistFilter" />
                 </form>
                 <span id="statusActionNone" class="modal-status-note" style="display:none;">@L["No further actions available."]</span>
+            </div>
+        </div>
+
+        @* Edit mode, Confirmed / Completed only: the visit's clinical note. *@
+        <div class="modal-status-bar" id="apptNoteBar" style="display:none;">
+            <div class="modal-status-current">
+                <span class="modal-status-label">@L["Clinical note"]</span>
+                <span id="apptNoteMissing" class="dt-badge dt-badge-warning" style="display:none;">@L["No note"]</span>
+                <span id="apptNoteDraft" class="dt-badge dt-badge-secondary" style="display:none;">@L["Draft"]</span>
+                <span id="apptNoteLater" class="modal-status-note" style="display:none;">@L["Can be written on the day of the visit."]</span>
+            </div>
+            <div class="modal-status-buttons">
+                <a id="apptViewNote" class="btn btn-secondary btn-sm" href="#" style="display:none;">@L["View note"]</a>
+                <button type="button" id="apptWriteNote" class="btn btn-primary btn-sm" style="display:none;">@L["Write note"]</button>
             </div>
         </div>
 
@@ -645,6 +663,38 @@
                 document.getElementById('lockedFieldsNote').style.display = fieldsLocked ? 'block' : 'none';
             }
 
+            // --- Clinical note (edit mode) --------------------------------
+            // note: { takesNote, url, isDraft, canWrite, missing, visitDate } from GetById.
+            function applyNoteActions(data, note) {
+                var bar = document.getElementById('apptNoteBar');
+                if (!note || !note.takesNote) { bar.style.display = 'none'; return; }
+
+                var view = document.getElementById('apptViewNote');
+                var write = document.getElementById('apptWriteNote');
+                view.style.display = note.url ? 'inline-flex' : 'none';
+                if (note.url) view.href = note.url;
+                write.style.display = note.canWrite ? 'inline-flex' : 'none';
+                document.getElementById('apptNoteDraft').style.display = note.url && note.isDraft ? 'inline-block' : 'none';
+                document.getElementById('apptNoteMissing').style.display = note.missing ? 'inline-block' : 'none';
+                document.getElementById('apptNoteLater').style.display = !note.url && !note.canWrite ? 'inline' : 'none';
+
+                write.dataset.appointmentId = data.appointmentId;
+                write.dataset.patientId = data.patientId;
+                write.dataset.patientName = data.patientName || '';
+                write.dataset.therapistId = data.therapistId || '';
+                write.dataset.visitDate = note.visitDate;
+
+                // A note to write is an action, so "No further actions" would be wrong.
+                if (note.canWrite) document.getElementById('statusActionNone').style.display = 'none';
+                bar.style.display = 'flex';
+            }
+
+            document.getElementById('apptWriteNote').addEventListener('click', function () {
+                var trigger = this;
+                closeAppointmentModal();
+                window.openClinicalNoteForAppointment(trigger);
+            });
+
             // --- Mode switcher --------------------------------------------
             function setModalMode(mode) {
                 var isEdit = mode === 'edit';
@@ -654,6 +704,7 @@
                 document.getElementById('patientPickerGroup').style.display = isEdit ? 'none'  : 'block';
                 document.getElementById('patientNameGroup').style.display   = isEdit ? 'block' : 'none';
                 document.getElementById('statusActions').style.display      = isEdit ? 'flex'  : 'none';
+                if (!isEdit) document.getElementById('apptNoteBar').style.display = 'none';
                 document.getElementById('AppointmentId').disabled           = !isEdit;
 
                 document.getElementById('appointmentModalTitle').textContent =
@@ -713,6 +764,7 @@
             // A failed load still opens the dialog — with the reason in it —
             // so the click has a visible result instead of doing nothing.
             function reportLoadFailure() {
+                document.getElementById('apptNoteBar').style.display = 'none';
                 setModalMode('edit');
                 modalEl.classList.add('modal-visible');
                 window.plModal.opened(modalEl);
@@ -726,8 +778,9 @@
                 try {
                     var response = await fetch('/Appointments/GetById/' + encodeURIComponent(appointmentId));
                     if (!response.ok) { reportLoadFailure(); return; }
-                    var data = await response.json();
-                    if (data.error) { reportLoadFailure(); return; }
+                    var body = await response.json();
+                    if (body.error) { reportLoadFailure(); return; }
+                    var data = body.appointment;
 
                     document.getElementById('AppointmentId').value        = data.appointmentId;
                     document.getElementById('EditPatientName').textContent = data.patientName;
@@ -742,6 +795,7 @@
                     }
 
                     applyStatusActions(data.appointmentId, data.status || 'Requested');
+                    applyNoteActions(data, body.note);
 
                     setModalMode('edit');
                     modalEl.classList.add('modal-visible');
@@ -825,3 +879,13 @@
         }
     })();
 </script>
+
+@* New clinical note dialog, opened by "Write note" (filled in per appointment). *@
+@{
+    var noteModal = new CreateClinicalNoteModalViewModel
+    {
+        Therapists = Model.Therapists.Where(t => t.IsActive).ToList(),
+        Today = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+    };
+}
+<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />

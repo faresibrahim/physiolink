@@ -83,6 +83,7 @@ public class ClinicalNoteController : BaseController
             NoteType = form.NoteType!,
             TherapistId = form.TherapistId!.Value,
             VisitDate = visitDate,
+            AppointmentId = form.AppointmentId,
             CopyFromNoteId = form.CopyFromNoteId
         });
 
@@ -90,6 +91,36 @@ public class ClinicalNoteController : BaseController
             return Json(new { redirectUrl = Url.Action(nameof(Edit), new { id = result.Value.ClinicalNoteId }) });
 
         return ApiError(result);
+    }
+
+    // GET /ClinicalNote/NewNoteDefaults?patientId= — what the create dialog needs when
+    // it opens from an appointment: the type to start with (an assessment until the
+    // patient has a signed one, then SOAP notes) and the newest signed SOAP note to
+    // offer as "Start from previous note".
+    [HttpGet]
+    public async Task<IActionResult> NewNoteDefaults(Guid patientId)
+    {
+        var assessmentTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.InitialAssessment);
+        var soapTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.SoapNote);
+        await Task.WhenAll(assessmentTask, soapTask);
+
+        var assessment = await assessmentTask;
+        var soap = await soapTask;
+        if (!assessment.Succeeded) return ApiError(assessment);
+        if (!soap.Succeeded) return ApiError(soap);
+
+        return Json(new
+        {
+            noteType = assessment.Value == null ? ClinicalNoteTypes.InitialAssessment : ClinicalNoteTypes.SoapNote,
+            latestSoap = soap.Value is { } latest
+                ? new
+                {
+                    id = latest.ClinicalNoteId,
+                    visitDate = latest.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    therapistName = latest.TherapistName
+                }
+                : null
+        });
     }
 
     // GET /ClinicalNote/Edit/{id} — the draft editor. Signed notes go to Details.

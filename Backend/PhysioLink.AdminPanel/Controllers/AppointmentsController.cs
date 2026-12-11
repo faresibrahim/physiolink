@@ -161,9 +161,23 @@ public class AppointmentsController : BaseController
     {
         var appointment = await _apiClient.GetAppointmentByIdAsync(id);
         if (appointment == null) return Json(new { error = "Not found" });
+
+        // The dialog's clinical-note bar; same rules as the tables' Note column.
+        var note = new
+        {
+            takesNote = AppointmentNoteRules.TakesNote(appointment),
+            url = appointment.ClinicalNoteId is { } noteId
+                ? Url.Action(AppointmentNoteRules.IsDraft(appointment) ? "Edit" : "Details", "ClinicalNote", new { id = noteId })
+                : null,
+            isDraft = AppointmentNoteRules.IsDraft(appointment),
+            canWrite = AppointmentNoteRules.CanWrite(appointment),
+            missing = AppointmentNoteRules.IsMissing(appointment),
+            visitDate = AppointmentNoteRules.VisitDate(appointment)
+        };
+
         // The edit modal's datetime-local field shows and submits clinic time.
         appointment.AppointmentTime = ClinicTime.ToLocal(appointment.AppointmentTime);
-        return Json(appointment);
+        return Json(new { appointment, note });
     }
 
     // GET /Appointments/TherapistSlots?therapistId=  — JSON for the modal's slot

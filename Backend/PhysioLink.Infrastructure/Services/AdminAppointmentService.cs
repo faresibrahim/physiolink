@@ -60,20 +60,7 @@ namespace PhysioLink.Infrastructure.Services
             if (!string.IsNullOrEmpty(therapistName))
                 baseQuery = baseQuery.Where(a => a.TherapistName == therapistName);
 
-            var query = baseQuery.OrderBy(a => a.AppointmentTime).Select(a => new AdminAppointmentDto
-                {
-                    AppointmentId = a.AppointmentId,
-                    Title = a.Title,
-                    Notes = a.Notes,
-                    PatientId = a.PatientId,
-                    PatientName = _dbContext.Patients
-                        .Where(p => p.PatientId == a.PatientId)
-                        .Select(p => p.FirstName + " " + p.LastName)
-                        .FirstOrDefault() ?? string.Empty,
-                    TherapistName = a.TherapistName,
-                    AppointmentTime = a.AppointmentTime,
-                    Status = a.Status
-                });
+            var query = WithClinicalNotes(baseQuery).OrderBy(a => a.AppointmentTime);
 
             var totalCount = await query.CountAsync();
 
@@ -115,20 +102,7 @@ namespace PhysioLink.Infrastructure.Services
             if (!string.IsNullOrEmpty(therapistName))
                 baseQuery = baseQuery.Where(a => a.TherapistName == therapistName);
 
-            var query = baseQuery.OrderByDescending(a => a.AppointmentTime).Select(a => new AdminAppointmentDto
-                {
-                    AppointmentId = a.AppointmentId,
-                    Title = a.Title,
-                    Notes = a.Notes,
-                    PatientId = a.PatientId,
-                    PatientName = _dbContext.Patients
-                        .Where(p => p.PatientId == a.PatientId)
-                        .Select(p => p.FirstName + " " + p.LastName)
-                        .FirstOrDefault() ?? string.Empty,
-                    TherapistName = a.TherapistName,
-                    AppointmentTime = a.AppointmentTime,
-                    Status = a.Status
-                });
+            var query = WithClinicalNotes(baseQuery).OrderByDescending(a => a.AppointmentTime);
 
             var totalCount = await query.CountAsync();
 
@@ -149,24 +123,36 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<AdminAppointmentDto?> GetByIdAsync(Guid id)
         {
-            return await _dbContext.Appointments.AsNoTracking()
-                .Where(a => a.AppointmentId == id)
-                .Select(a => new AdminAppointmentDto
-                {
-                    AppointmentId = a.AppointmentId,
-                    Title = a.Title,
-                    Notes = a.Notes,
-                    PatientId = a.PatientId,
-                    PatientName = _dbContext.Patients
-                        .Where(p => p.PatientId == a.PatientId)
-                        .Select(p => p.FirstName + " " + p.LastName)
-                        .FirstOrDefault() ?? string.Empty,
-                    TherapistName = a.TherapistName,
-                    AppointmentTime = a.AppointmentTime,
-                    Status = a.Status
-                })
+            return await WithClinicalNotes(_dbContext.Appointments.AsNoTracking()
+                    .Where(a => a.AppointmentId == id))
                 .FirstOrDefaultAsync();
         }
+
+        // The admin read model, with the appointment's clinical note (if any) joined
+        // in one query: a LEFT JOIN, not a lookup per row. The notes' query filter
+        // keeps it to the current clinic and drops deleted drafts, and the unique
+        // index on ClinicalNotes.AppointmentId means a row never doubles up.
+        private IQueryable<AdminAppointmentDto> WithClinicalNotes(IQueryable<Appointment> appointments) =>
+            from a in appointments
+            join n in _dbContext.ClinicalNotes on (Guid?)a.AppointmentId equals n.AppointmentId into notes
+            from n in notes.DefaultIfEmpty()
+            select new AdminAppointmentDto
+            {
+                AppointmentId = a.AppointmentId,
+                Title = a.Title,
+                Notes = a.Notes,
+                PatientId = a.PatientId,
+                PatientName = _dbContext.Patients
+                    .Where(p => p.PatientId == a.PatientId)
+                    .Select(p => p.FirstName + " " + p.LastName)
+                    .FirstOrDefault() ?? string.Empty,
+                TherapistId = a.TherapistId == Guid.Empty ? null : a.TherapistId,
+                TherapistName = a.TherapistName,
+                AppointmentTime = a.AppointmentTime,
+                Status = a.Status,
+                ClinicalNoteId = n == null ? null : n.ClinicalNoteId,
+                ClinicalNoteStatus = n == null ? null : n.Status
+            };
 
         private const string InactiveTherapistMessage =
             "This therapist is currently unavailable and can't be booked.";
