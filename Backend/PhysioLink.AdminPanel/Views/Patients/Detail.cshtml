@@ -15,55 +15,53 @@
 
 }
 
-@* =========================================================================
-   PAGE HEADER — title row above the two-column layout
-   ========================================================================= *@
+@* Same data-table cards as Patients, Therapists and Exercises (dt-card): title
+   and subtitle on one side of each card header, its actions on the other; tables
+   are dt-tables with a "⋮" row menu. Profile, exercises and clinical notes on
+   the left; attachments and deactivation on the right. *@
 <a asp-action="Index" class="back-link">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     @L["Back to Patients"]
 </a>
 
-<div class="detail-grid">
+<div class="detail-grid pd-page">
 
-    @* =====================================================================
-       LEFT COLUMN — profile, exercises
-       ===================================================================== *@
     <div class="detail-main">
 
-        @* --- Profile card ---------------------------------------------- *@
-        <div class="card">
-            <div class="profile-header">
-                <div class="profile-id">
-                    <div>
-                        <h2 class="profile-name">@Model.Patient.FirstName @Model.Patient.LastName</h2>
-                        <p class="profile-meta">@Model.Patient.Diagnosis</p>
-                        @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
-                        {
-                            Controller = "Patients",
-                            Id = Model.Patient.PatientId,
-                            Name = $"{Model.Patient.FirstName} {Model.Patient.LastName}",
-                            IsActive = Model.Patient.IsActive
-                        })
-                    </div>
+        @* --- Profile ---------------------------------------------------- *@
+        <section class="dt-card">
+            <div class="dt-header">
+                <div class="pd-heading">
+                    <h1 class="dt-title">@Model.Patient.FirstName @Model.Patient.LastName</h1>
+                    @if (!string.IsNullOrWhiteSpace(Model.Patient.Diagnosis))
+                    {
+                        <p class="dt-subtitle" dir="auto">@Model.Patient.Diagnosis</p>
+                    }
                 </div>
 
-                <div class="profile-actions">
-                    <a asp-action="Progress" asp-route-id="@Model.Patient.PatientId" class="btn btn-secondary btn-sm pp-open-btn">
+                <div class="dt-tools">
+                    @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
+                    {
+                        Controller = "Patients",
+                        Id = Model.Patient.PatientId,
+                        Name = $"{Model.Patient.FirstName} {Model.Patient.LastName}",
+                        IsActive = Model.Patient.IsActive
+                    })
+                    <a asp-action="Progress" asp-route-id="@Model.Patient.PatientId" class="dt-btn dt-btn-outline pp-open-btn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
                         @L["View progress"]
                     </a>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="openEditPatientModal()">
+                    <button type="button" class="dt-btn dt-btn-outline" onclick="openEditPatientModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></svg>
                         @L["Edit Patient"]
                     </button>
                 </div>
             </div>
 
-            <div class="profile-divider"></div>
-
-            <div class="profile-info-row">
+            <div class="pd-info">
                 <div class="info-item">
                     <p class="info-label">@L["Phone"]</p>
-                    <p class="info-value">@Model.Patient.PhoneNumber</p>
+                    <p class="info-value" dir="ltr">@Model.Patient.PhoneNumber</p>
                 </div>
                 <div class="info-item">
                     <p class="info-label">@L["Username"]</p>
@@ -91,191 +89,211 @@
                     </p>
                 </div>
             </div>
-        </div>
+        </section>
 
-        @* --- Assigned Exercises ---------------------------------------- *@
-        <div class="card">
-            <div class="card-header-row">
+        @* --- Assigned exercises ----------------------------------------- *@
+        <section class="dt-card">
+            <div class="dt-header">
                 <div>
-                    <h3 class="card-title">@L["Assigned Exercises"]</h3>
-                    <p class="card-subtitle">@L["{0} active programs · personalized per patient", Model.Patient.Exercises.Count]</p>
+                    <h2 class="dt-title">@L["Assigned Exercises"]</h2>
+                    <p class="dt-subtitle">@L["{0} active programs · personalized per patient", Model.Patient.Exercises.Count]</p>
                 </div>
-                <button type="button" onclick="openAssignModal()" class="btn btn-primary">
-                    + @L["Assign Exercise"]
-                </button>
+                <div class="dt-tools">
+                    <button type="button" onclick="openAssignModal()" class="dt-btn dt-btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                        @L["Assign Exercise"]
+                    </button>
+                </div>
             </div>
 
             @if (Model.Patient.Exercises.Count == 0)
             {
-                <div class="empty-state">
-                    <h4 class="empty-state-title">@L["No exercises assigned yet"]</h4>
+                <div class="empty-state pd-empty">
+                    <h3 class="empty-state-title">@L["No exercises assigned yet"]</h3>
                     <p class="empty-state-subtitle">@L["Assign an exercise to start this patient's program."]</p>
                 </div>
             }
             else
             {
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>@L["Exercise"]</th>
-                            <th>@L["Sets × Reps"]</th>
-                            <th>@L["Duration"]</th>
-                            <th>@L["Feedback"]</th>
-                            <th>@L["Status"]</th>
-                            <th>@L["Actions"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var exercise in Model.Patient.Exercises)
-                        {
+                <div class="dt-scroll">
+                    <table class="dt-table">
+                        <thead>
                             <tr>
-                                <td class="primary-cell">
-                                    @if (exercise.ExerciseId != Guid.Empty)
-                                    {
-                                        <button type="button" class="cell-exercise-link"
-                                                onclick="openExerciseModal('@exercise.ExerciseId')">@exercise.ExerciseName</button>
-                                    }
-                                    else
-                                    {
-                                        @exercise.ExerciseName
-                                    }
-                                </td>
-                                <td class="muted-cell">@exercise.Sets × @exercise.Reps</td>
-                                <td class="muted-cell">@L["{0} min", exercise.DurationMinutes]</td>
-                                <td class="muted-cell">
-                                    @if (exercise.Feedback.HasValue)
-                                    {
-                                        var fbVal = exercise.Feedback.Value;
-                                        var fbClass = fbVal <= 3 ? "fb-score-easy" : fbVal <= 6 ? "fb-score-moderate" : "fb-score-hard";
-                                        var fbLabel = fbVal switch {
-                                            1 => "Very Easy", 2 => "Easy", 3 => "Fairly Easy",
-                                            4 => "Somewhat Easy", 5 => "Moderate", 6 => "Somewhat Hard",
-                                            7 => "Fairly Hard", 8 => "Hard", 9 => "Very Hard",
-                                            10 => "Maximum Effort", _ => "Level {0}"
-                                        };
-                                        <span class="fb-score @fbClass">@fbVal</span>
-                                        <span class="muted-cell"> · @L[fbLabel, fbVal]</span>
-                                    }
-                                    else
-                                    {
-                                        <span>—</span>
-                                    }
-                                </td>
-                                <td>
-                                    @await Html.PartialAsync("_StatusBadge", exercise.Status)
-                                </td>
-                                <td>
-                                    <button type="button" class="btn btn-ghost btn-sm"
-                                            onclick="openEditModal('@exercise.ExerciseAssignmentId', this)">
-                                        @L["Edit"]
-                                    </button>
-                                    <button type="button" class="btn btn-danger-outline btn-sm"
-                                            onclick="confirmUnassign('@exercise.ExerciseAssignmentId', '@exercise.ExerciseName.Replace("\\", "\\\\").Replace("'", "\\'")')">
-                                        @L["Unassign"]
-                                    </button>
-                                </td>
+                                <th>@L["Exercise"]</th>
+                                <th>@L["Sets × Reps"]</th>
+                                <th>@L["Duration"]</th>
+                                <th>@L["Feedback"]</th>
+                                <th>@L["Status"]</th>
+                                <th class="dt-col-actions">@L["Actions"]</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var exercise in Model.Patient.Exercises)
+                            {
+                                <tr>
+                                    <td class="pd-wrap">
+                                        @if (exercise.ExerciseId != Guid.Empty)
+                                        {
+                                            <button type="button" class="cell-exercise-link dt-name"
+                                                    onclick="openExerciseModal('@exercise.ExerciseId')">@exercise.ExerciseName</button>
+                                        }
+                                        else
+                                        {
+                                            <span class="dt-name">@exercise.ExerciseName</span>
+                                        }
+                                    </td>
+                                    <td>@exercise.Sets × @exercise.Reps</td>
+                                    <td>@L["{0} min", exercise.DurationMinutes]</td>
+                                    <td class="pd-wrap">
+                                        @if (exercise.Feedback.HasValue)
+                                        {
+                                            var fbVal = exercise.Feedback.Value;
+                                            var fbClass = fbVal <= 3 ? "fb-score-easy" : fbVal <= 6 ? "fb-score-moderate" : "fb-score-hard";
+                                            var fbLabel = fbVal switch {
+                                                1 => "Very Easy", 2 => "Easy", 3 => "Fairly Easy",
+                                                4 => "Somewhat Easy", 5 => "Moderate", 6 => "Somewhat Hard",
+                                                7 => "Fairly Hard", 8 => "Hard", 9 => "Very Hard",
+                                                10 => "Maximum Effort", _ => "Level {0}"
+                                            };
+                                            <span class="fb-score @fbClass">@fbVal</span>
+                                            <span> · @L[fbLabel, fbVal]</span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @await Html.PartialAsync("_StatusBadge", exercise.Status)
+                                    </td>
+                                    <td class="dt-col-actions">
+                                        <div class="dt-menu" data-dt-menu>
+                                            <button type="button" class="dt-menu-toggle" data-dt-menu-toggle
+                                                    aria-haspopup="menu" aria-expanded="false"
+                                                    aria-label="@L["Actions for {0}", exercise.ExerciseName]">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="12" cy="19" r="1.75" /></svg>
+                                            </button>
+                                            <div class="dt-menu-list" role="menu" hidden>
+                                                <button type="button" role="menuitem" class="dt-menu-item"
+                                                        onclick="openEditModal('@exercise.ExerciseAssignmentId', this)">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></svg>
+                                                    @L["Edit"]
+                                                </button>
+                                                <button type="button" role="menuitem" class="dt-menu-item dt-menu-item-danger"
+                                                        onclick="confirmUnassign('@exercise.ExerciseAssignmentId', '@exercise.ExerciseName.Replace("\\", "\\\\").Replace("'", "\\'")')">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                                    @L["Unassign"]
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
-        </div>
+        </section>
 
-        @* --- Clinical notes -------------------------------------------- *@
+        @* --- Clinical notes --------------------------------------------- *@
         <partial name="~/Views/ClinicalNote/_ClinicalNotesCard.cshtml" model="Model.ClinicalNotes" />
     </div>
-        
 
-    @* =====================================================================
-       RIGHT COLUMN — sidebar (stats, appointments, danger zone)
-       ===================================================================== *@
     <aside class="detail-sidebar">
 
-        @* --- Attachments ----------------------------------------------- *@
-        <div class="card">
-            <div class="card-header-row">
+        @* --- Attachments ------------------------------------------------ *@
+        <section class="dt-card">
+            <div class="dt-header">
                 <div>
-                    <h3 class="card-title">@L["Attachments"]</h3>
-                    <p class="card-subtitle">@L[Model.Attachments.Count == 1 ? "{0} file · scans, referrals & documents" : "{0} files · scans, referrals & documents", Model.Attachments.Count]</p>
+                    <h2 class="dt-title">@L["Attachments"]</h2>
+                    <p class="dt-subtitle">@L[Model.Attachments.Count == 1 ? "{0} file · scans, referrals & documents" : "{0} files · scans, referrals & documents", Model.Attachments.Count]</p>
                 </div>
             </div>
 
-            <form method="post" asp-action="UploadAttachment" asp-controller="Patients"
-                  enctype="multipart/form-data" id="attachmentUploadForm">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
+            <div class="pd-body">
+                <form method="post" asp-action="UploadAttachment" asp-controller="Patients"
+                      enctype="multipart/form-data" id="attachmentUploadForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
 
-                <label class="upload-zone" id="uploadZone">
-                    <svg class="upload-zone-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="17 8 12 3 7 8"/>
-                        <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                    <span class="upload-zone-text"><strong>@L["Click to upload"]</strong> @L["or drag a file here"]</span>
-                    <span class="upload-zone-hint">@L["PDF, image, or document · up to 10 MB"]</span>
-                    <span class="upload-zone-progress" role="status">
-                        <span class="spinner spinner-primary" aria-hidden="true"></span>
-                        @L["Uploading…"]
-                    </span>
-                    <input type="file" name="file" id="attachmentFile" class="upload-input"
-                           accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv" />
-                </label>
-            </form>
-
-            <ul class="attachment-list">
-                @if (Model.Attachments.Count == 0)
-                {
-                    <li class="attachment-empty">@L["No attachments yet."]</li>
-                }
-                @foreach (var att in Model.Attachments)
-                {
-                    <li class="attachment-item">
-                        <span class="attachment-icon" aria-hidden="true">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    <label class="upload-zone" id="uploadZone">
+                        <svg class="upload-zone-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <span class="upload-zone-text"><strong>@L["Click to upload"]</strong> @L["or drag a file here"]</span>
+                        <span class="upload-zone-hint">@L["PDF, image, or document · up to 10 MB"]</span>
+                        <span class="upload-zone-progress" role="status">
+                            <span class="spinner spinner-primary" aria-hidden="true"></span>
+                            @L["Uploading…"]
                         </span>
-                        <div class="attachment-body">
-                            <a class="attachment-name"
-                               asp-action="ViewAttachment" asp-controller="Patients"
-                               asp-route-patientId="@Model.Patient.PatientId"
-                               asp-route-attachmentId="@att.PatientAttachmentId"
-                               target="_blank" rel="noopener"
-                               title="@L["View {0}", att.FileName]">@att.FileName</a>
-                            <span class="attachment-meta">@FormatBytes(att.SizeBytes) · @PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(att.CreatedAt).ToString(DatePatterns.MonthDayYear)</span>
-                        </div>
-                        <div class="attachment-actions">
-                            <a class="icon-btn"
-                               asp-action="DownloadAttachment" asp-controller="Patients"
-                               asp-route-patientId="@Model.Patient.PatientId"
-                               asp-route-attachmentId="@att.PatientAttachmentId"
-                               title="@L["Download"]" aria-label="@L["Download {0}", att.FileName]">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            </a>
-                            <form method="post" asp-action="DeleteAttachment" asp-controller="Patients" class="attachment-delete-form"
-                                  data-confirm="@L["Remove \"{0}\"?", att.FileName]" onsubmit="return confirm(this.dataset.confirm);">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
-                                <input type="hidden" name="attachmentId" value="@att.PatientAttachmentId" />
-                                <button type="submit" class="icon-btn danger" title="@L["Remove"]" aria-label="@L["Remove {0}", att.FileName]">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                </button>
-                            </form>
-                        </div>
-                    </li>
-                }
-            </ul>
-        </div>
+                        <input type="file" name="file" id="attachmentFile" class="upload-input"
+                               accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt,.csv" />
+                    </label>
+                </form>
 
-        @* --- Danger zone ----------------------------------------------- *@
-        <div class="card danger-card">
-            <h4 class="danger-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                @L["Deactivate Patient"]
-            </h4>
-            <p class="danger-text">@L["Patient will lose access to the app and exercise programs. Data is retained."]</p>
-            <button type="button" class="btn btn-danger-outline" onclick="openDeactivateModal()">
-                @L["Deactivate Account"]
-            </button>
-        </div>
+                <ul class="attachment-list">
+                    @if (Model.Attachments.Count == 0)
+                    {
+                        <li class="attachment-empty">@L["No attachments yet."]</li>
+                    }
+                    @foreach (var att in Model.Attachments)
+                    {
+                        <li class="attachment-item">
+                            <span class="attachment-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            </span>
+                            <div class="attachment-body">
+                                <a class="attachment-name"
+                                   asp-action="ViewAttachment" asp-controller="Patients"
+                                   asp-route-patientId="@Model.Patient.PatientId"
+                                   asp-route-attachmentId="@att.PatientAttachmentId"
+                                   target="_blank" rel="noopener"
+                                   title="@L["View {0}", att.FileName]">@att.FileName</a>
+                                <span class="attachment-meta">@FormatBytes(att.SizeBytes) · @PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(att.CreatedAt).ToString(DatePatterns.MonthDayYear)</span>
+                            </div>
+                            <div class="attachment-actions">
+                                <a class="icon-btn"
+                                   asp-action="DownloadAttachment" asp-controller="Patients"
+                                   asp-route-patientId="@Model.Patient.PatientId"
+                                   asp-route-attachmentId="@att.PatientAttachmentId"
+                                   title="@L["Download"]" aria-label="@L["Download {0}", att.FileName]">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                </a>
+                                <form method="post" asp-action="DeleteAttachment" asp-controller="Patients" class="attachment-delete-form"
+                                      data-confirm="@L["Remove \"{0}\"?", att.FileName]" onsubmit="return confirm(this.dataset.confirm);">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
+                                    <input type="hidden" name="attachmentId" value="@att.PatientAttachmentId" />
+                                    <button type="submit" class="icon-btn danger" title="@L["Remove"]" aria-label="@L["Remove {0}", att.FileName]">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+
+        @* --- Danger zone ------------------------------------------------ *@
+        <section class="dt-card pd-danger">
+            <div class="dt-header">
+                <div>
+                    <h2 class="dt-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        @L["Deactivate Patient"]
+                    </h2>
+                    <p class="dt-subtitle">@L["Patient will lose access to the app and exercise programs. Data is retained."]</p>
+                </div>
+            </div>
+            <div class="pd-body">
+                <button type="button" class="dt-btn dt-btn-danger-outline" onclick="openDeactivateModal()">
+                    @L["Deactivate Account"]
+                </button>
+            </div>
+        </section>
 
     </aside>
 </div>

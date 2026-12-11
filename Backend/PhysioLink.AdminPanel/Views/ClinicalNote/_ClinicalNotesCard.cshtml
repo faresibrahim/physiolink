@@ -6,19 +6,25 @@
     string ChipClass(string? type) => Model.NoteType == type ? "chip chip-active" : "chip";
 }
 
-<div class="card" id="clinical-notes">
-    <div class="card-header-row">
+<section class="dt-card" id="clinical-notes">
+    <div class="dt-header">
         <div>
-            <h3 class="card-title">@L["Clinical notes"]</h3>
-            <p class="card-subtitle">@L["Assessments and SOAP notes · private to the clinic"]</p>
+            <h2 class="dt-title">@L["Clinical notes"]</h2>
+            <p class="dt-subtitle">@L["Assessments and SOAP notes · private to the clinic"]</p>
         </div>
-        <div class="cn-header-actions">
-            <button type="button" class="btn btn-secondary" onclick="openClinicalNoteModal('InitialAssessment')">+ @L["New assessment"]</button>
-            <button type="button" class="btn btn-primary" onclick="openClinicalNoteModal('SoapNote')">+ @L["New SOAP note"]</button>
+        <div class="dt-tools">
+            <button type="button" class="dt-btn dt-btn-outline" onclick="openClinicalNoteModal('InitialAssessment')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                @L["New assessment"]
+            </button>
+            <button type="button" class="dt-btn dt-btn-primary" onclick="openClinicalNoteModal('SoapNote')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                @L["New SOAP note"]
+            </button>
         </div>
     </div>
 
-    <div class="chip-row" role="group" aria-label="@L["Filter by type"]">
+    <div class="dt-subbar chip-row" role="group" aria-label="@L["Filter by type"]">
         <button type="button" class="@ChipClass(null)" data-cn-type="" aria-pressed="@(Model.NoteType == null ? "true" : "false")">@L["All"]</button>
         <button type="button" class="@ChipClass(ClinicalNoteTypes.InitialAssessment)" data-cn-type="@ClinicalNoteTypes.InitialAssessment" aria-pressed="@(Model.NoteType == ClinicalNoteTypes.InitialAssessment ? "true" : "false")">@L["Assessments"]</button>
         <button type="button" class="@ChipClass(ClinicalNoteTypes.SoapNote)" data-cn-type="@ClinicalNoteTypes.SoapNote" aria-pressed="@(Model.NoteType == ClinicalNoteTypes.SoapNote ? "true" : "false")">@L["SOAP notes"]</button>
@@ -27,7 +33,7 @@
     <div id="clinicalNotesList" data-patient-id="@Model.PatientId" data-note-type="@Model.NoteType" aria-live="polite">
         <partial name="~/Views/ClinicalNote/_ClinicalNotesList.cshtml" model="Model" />
     </div>
-</div>
+</section>
 
 <script>
     (function () {
@@ -37,7 +43,7 @@
             if (!card || !list) return;
 
             var listUrl = @Json.Serialize(Url.Action("List", "ClinicalNote"));
-            var failedHtml = '<div class="empty-state"><h4 class="empty-state-title"></h4></div>';
+            var failedHtml = '<div class="empty-state pd-empty"><h3 class="empty-state-title"></h3></div>';
             var failedText = @Json.Serialize(L["Could not load clinical notes"].Value);
 
             function load(page) {

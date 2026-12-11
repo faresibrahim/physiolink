@@ -6895,3 +6895,68 @@ html[lang="en"] .cn-details-page {
     margin-top: 0;
     border-top: 0;
 }
+
+/* ── Patient detail page: the list pages' data-table cards (dt-card) ── */
+.pd-heading {
+    min-width: 0;
+}
+
+.pd-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--space-4) var(--space-3);
+    padding: var(--space-4);
+    border-top: 1px solid var(--dt-border);
+}
+
+.pd-body {
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.pd-empty {
+    padding: var(--space-6) var(--space-4);
+    border-top: 1px solid var(--dt-border);
+}
+
+.pd-danger .dt-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--danger-text);
+}
+
+/* The main column is narrower than a list page: tighter cells so tables fit. */
+.pd-page .dt-table th,
+.pd-page .dt-table td {
+    padding-inline: 12px;
+}
+
+.pd-page .dt-subbar.chip-row {
+    margin-bottom: 0;
+}
+
+.dt-menu-item-danger {
+    color: var(--danger-text);
+}
+
+    .dt-menu-item-danger:hover,
+    .dt-menu-item-danger:focus-visible {
+        background: var(--danger-soft);
+    }
+
+/* Pagination driven by script (clinical notes) uses buttons, not links. */
+button.dt-page {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Long exercise names and feedback labels wrap instead of widening the table. */
+.pd-page .dt-table td.pd-wrap {
+    white-space: normal;
+    min-width: 110px;
+}
+
+.pd-page .dt-table td.pd-wrap:first-child {
+    min-width: 136px;
+}
