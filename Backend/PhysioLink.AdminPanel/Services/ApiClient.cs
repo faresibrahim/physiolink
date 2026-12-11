@@ -371,6 +371,98 @@ public class ApiClient
                c => c.DeleteAsync($"api/v1/admin/patients/{patientId}/attachments/{attachmentId}"));
 
     // -------------------------------------------------------------------------
+    // Settings: the clinic's details and logo, and the admin's own password
+    // -------------------------------------------------------------------------
+
+    public Task<ClinicSettingsResponse?> GetClinicSettingsAsync()
+        => ExecuteWithRefreshAsync<ClinicSettingsResponse>(
+               c => c.GetAsync("api/v1/admin/settings/clinic"));
+
+    public async Task<(bool Success, string? Error)> UpdateClinicSettingsAsync(UpdateClinicSettingsRequest request)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PutAsJsonAsync("api/v1/admin/settings/clinic", request));
+        return response.IsSuccessStatusCode ? (true, null) : (false, await ReadMessageAsync(response));
+    }
+
+    // Forwards the image to the API. Buffered once so a 401-then-refresh retry can
+    // build fresh content (HttpContent can't be replayed).
+    public async Task<(bool Success, string? Error)> UploadClinicLogoAsync(IFormFile file)
+    {
+        byte[] bytes;
+        using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms);
+            bytes = ms.ToArray();
+        }
+        var fileName = file.FileName;
+        var contentType = file.ContentType;
+
+        using var response = await ExecuteRawWithRefreshAsync(c =>
+        {
+            var form = new MultipartFormDataContent();
+            var fileContent = new ByteArrayContent(bytes);
+            if (!string.IsNullOrEmpty(contentType))
+                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+            form.Add(fileContent, "file", fileName);
+            return c.PutAsync("api/v1/admin/settings/clinic/logo", form);
+        });
+
+        return response.IsSuccessStatusCode ? (true, null) : (false, await ReadMessageAsync(response));
+    }
+
+    // The logo's bytes, or null when the clinic has none.
+    public async Task<(byte[] Bytes, string ContentType)?> GetClinicLogoAsync()
+    {
+        using var response = await ExecuteRawWithRefreshAsync(c => c.GetAsync("api/v1/admin/settings/clinic/logo"));
+        if (!response.IsSuccessStatusCode) return null;
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        return (bytes, contentType);
+    }
+
+    public Task<bool> RemoveClinicLogoAsync()
+        => ExecuteWithRefreshAsync(c => c.DeleteAsync("api/v1/admin/settings/clinic/logo"));
+
+    // On success the API rotates the session; the new tokens are stored here (for the
+    // rest of this request and as cookies for the next), so the admin stays signed in.
+    public async Task<(bool Success, string? Error)> ChangeAdminPasswordAsync(ChangeAdminPasswordRequest request)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PostAsJsonAsync("api/v1/admin/settings/password", request));
+        if (!response.IsSuccessStatusCode)
+            return (false, await ReadMessageAsync(response));
+
+        var tokens = await response.Content.ReadFromJsonAsync<LoginResponse>();
+        if (tokens?.AccessToken is { } access && tokens.RefreshToken is { } refresh)
+        {
+            _refreshedAccessToken = access;
+            _refreshedRefreshToken = refresh;
+            var opts = TokenCookieOptions();
+            var http = _httpContextAccessor.HttpContext!;
+            http.Response.Cookies.Append("auth_token", access, opts);
+            http.Response.Cookies.Append("refresh_token", refresh, opts);
+        }
+        return (true, null);
+    }
+
+    // The API's { message } body, or null (non-JSON bodies, validation problems, 5xx).
+    private static async Task<string?> ReadMessageAsync(HttpResponseMessage response)
+    {
+        if ((int)response.StatusCode >= 500) return null;
+        try
+        {
+            var body = await response.Content.ReadFromJsonAsync<ErrorMessageResponse>();
+            return body?.Message;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Appointments / Recent
     // -------------------------------------------------------------------------
 

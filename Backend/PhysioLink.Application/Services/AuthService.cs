@@ -181,6 +181,41 @@ namespace PhysioLink.Application.Services
             };
         }
 
+        public async Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword)
+        {
+            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
+            {
+                return null;
+            }
+
+            var user = await _userRepository.GetUserByIdAsync(userId);
+            if (user == null)
+            {
+                return null;
+            }
+
+            var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword);
+            if (result == PasswordVerificationResult.Failed)
+            {
+                return null;
+            }
+
+            user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
+            user.MustChangePassword = false;
+
+            // One UpdateAsync saves the new hash and the rotated refresh token.
+            var (accessToken, refreshToken) = await IssueTokensAsync(user);
+
+            return new AuthResponseDto
+            {
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                ClinicName = await _userRepository.GetClinicNameAsync(user.ClinicId),
+                Role = user.Role,
+                MustChangePassword = false
+            };
+        }
+
         // Issues a fresh access token and rotates the refresh token onto the user
         // (7-day sliding expiry), persisting the change with a single UpdateAsync.
         // Any other pending edits already made to `user` are saved in the same call.

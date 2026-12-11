@@ -1,0 +1,181 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["ActivePage"] = "Settings";
+    var logoUrl = Url.Action("Logo", "Settings", new { v = Model.LogoVersion });
+}
+
+@* Settings → Clinic (layout from settings-export/account.html): the logo row and
+   the clinic details form in one card, then the letterhead preview card. Both
+   print at the top of assessment reports and SOAP notes. *@
+<div class="st-page">
+    <partial name="_SettingsTabs" model="@("Index")" />
+
+    <section class="st-card" aria-labelledby="clinicDetailsTitle">
+        <h2 class="visually-hidden" id="clinicDetailsTitle">@L["Clinic details"]</h2>
+
+        @* --- Logo ----------------------------------------------------- *@
+        <div class="st-card-body">
+            <div class="st-photo-row">
+                @if (Model.HasLogo)
+                {
+                    <img src="@logoUrl" alt="@L["Clinic logo"]" class="st-photo" width="100" height="100" />
+                }
+                else
+                {
+                    <div class="st-photo st-photo-empty" aria-hidden="true">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
+                    </div>
+                }
+
+                <div class="st-photo-actions">
+                    <div class="st-photo-buttons">
+                        <form method="post" asp-action="UploadLogo" enctype="multipart/form-data" id="logoUploadForm">
+                            @Html.AntiForgeryToken()
+                            <label for="logoFile" class="st-btn st-btn-primary" tabindex="0" id="logoUploadButton">
+                                <span class="st-btn-label">@L[Model.HasLogo ? "Upload new logo" : "Upload logo"]</span>
+                                <span class="st-btn-busy">@L["Uploading…"]</span>
+                                <input type="file" name="file" id="logoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
+                            </label>
+                        </form>
+                        @if (Model.HasLogo)
+                        {
+                            <form method="post" asp-action="RemoveLogo"
+                                  data-confirm="@L["Remove the clinic logo? Reports will print without a logo."]" onsubmit="return confirm(this.dataset.confirm);">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="st-btn st-btn-outline-secondary">@L["Remove"]</button>
+                            </form>
+                        }
+                    </div>
+                    <div class="st-photo-hint">@L["Allowed PNG, JPEG or WebP. Max size of 2 MB."]</div>
+                    <p class="st-error" id="logoError" role="alert" hidden></p>
+                </div>
+            </div>
+        </div>
+
+        @* --- Clinic details form ------------------------------------- *@
+        <div class="st-card-body st-card-body-follow">
+            <form method="post" asp-action="UpdateClinic" id="clinicForm" novalidate>
+                @Html.AntiForgeryToken()
+                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="st-alert st-alert-danger" role="alert">
+                        @foreach (var e in ViewData.ModelState[string.Empty]!.Errors)
+                        {
+                            <div>@L[e.ErrorMessage]</div>
+                        }
+                    </div>
+                }
+
+                <div class="st-grid">
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Clinic.Name">@L["Clinic name"]</label>
+                        <input asp-for="Clinic.Name" class="st-input" dir="auto" autocomplete="organization" data-preview="name" />
+                        <span asp-validation-for="Clinic.Name" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Clinic.Email">@L["Email"]</label>
+                        <input asp-for="Clinic.Email" class="st-input" type="email" dir="ltr" autocomplete="email" data-preview="email" />
+                        <span asp-validation-for="Clinic.Email" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Clinic.PhoneNumber">@L["Phone"]</label>
+                        <input asp-for="Clinic.PhoneNumber" class="st-input" type="tel" dir="ltr" autocomplete="tel" data-preview="phone" />
+                        <span asp-validation-for="Clinic.PhoneNumber" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Clinic.Address">@L["Address"]</label>
+                        <input asp-for="Clinic.Address" class="st-input" dir="auto" autocomplete="street-address" data-preview="address" />
+                        <span asp-validation-for="Clinic.Address" class="st-error"></span>
+                    </div>
+                </div>
+
+                <div class="st-actions">
+                    <button type="submit" class="st-btn st-btn-primary">@L["Save Changes"]</button>
+                    <button type="reset" class="st-btn st-btn-outline-secondary">@L["Cancel"]</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    @* --- Letterhead preview (the export's second, titled card) --------- *@
+    <section class="st-card" aria-labelledby="letterheadTitle">
+        <h2 class="st-card-header" id="letterheadTitle">@L["Report letterhead"]</h2>
+        <div class="st-card-body">
+            <div class="st-alert st-alert-info">
+                <p class="st-alert-heading">@L["How the top of a printed report looks."]</p>
+                <p>@L["Assessment reports and SOAP notes print with your clinic's logo, name, address, phone and email."]</p>
+            </div>
+            <div class="st-letterhead" aria-live="polite">
+                <div class="cn-letterhead">
+                    @if (Model.HasLogo)
+                    {
+                        <img src="@logoUrl" alt="" class="cn-letterhead-logo" />
+                    }
+                    <div class="cn-letterhead-text">
+                        <div class="cn-letterhead-name" dir="auto" data-preview-out="name">@Model.Clinic.Name</div>
+                        <div dir="auto" data-preview-out="address">@Model.Clinic.Address</div>
+                        <div dir="ltr" class="cn-ltr-inline" data-preview-out="phone">@Model.Clinic.PhoneNumber</div>
+                        <div dir="ltr" class="cn-ltr-inline" data-preview-out="email">@Model.Clinic.Email</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    (function () {
+        document.addEventListener('DOMContentLoaded', function () {
+            // Live letterhead preview while the clinic details are edited; Cancel
+            // (a form reset) puts the saved values back in the preview too.
+            var inputs = document.querySelectorAll('[data-preview]');
+            function sync() {
+                Array.prototype.forEach.call(inputs, function (input) {
+                    var out = document.querySelector('[data-preview-out="' + input.dataset.preview + '"]');
+                    if (out) out.textContent = input.value;
+                });
+            }
+            Array.prototype.forEach.call(inputs, function (input) { input.addEventListener('input', sync); });
+            var clinicForm = document.getElementById('clinicForm');
+            if (clinicForm) clinicForm.addEventListener('reset', function () { window.setTimeout(sync, 0); });
+
+            // Logo: choosing an image uploads it straight away, after a quick
+            // type and size check (the server checks again).
+            var form   = document.getElementById('logoUploadForm');
+            var button = document.getElementById('logoUploadButton');
+            var input  = document.getElementById('logoFile');
+            var error  = document.getElementById('logoError');
+            if (!form || !input) return;
+
+            // The label is the visible button: let Enter and Space open the picker.
+            button.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+            });
+
+            var maxBytes = 2 * 1024 * 1024;
+            var allowed = ['image/png', 'image/jpeg', 'image/webp'];
+            var messages = @Json.Serialize(new
+            {
+                type = L["The logo must be a PNG, JPEG or WebP image."].Value,
+                size = L["The logo exceeds the 2 MB limit."].Value
+            });
+
+            function showError(text) {
+                error.textContent = text;
+                error.hidden = !text;
+            }
+
+            input.addEventListener('change', function () {
+                if (!input.files || input.files.length === 0) return;
+                var file = input.files[0];
+                if (allowed.indexOf(file.type) === -1) { showError(messages.type); input.value = ''; return; }
+                if (file.size > maxBytes) { showError(messages.size); input.value = ''; return; }
+                showError('');
+                button.classList.add('is-busy');
+                button.setAttribute('aria-busy', 'true');
+                form.submit();
+            });
+        });
+    })();
+</script>

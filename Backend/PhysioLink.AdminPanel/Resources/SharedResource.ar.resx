@@ -264,9 +264,6 @@
   <data name="Online" xml:space="preserve">
     <value>متصل</value>
   </data>
-  <data name="Change language" xml:space="preserve">
-    <value>تغيير اللغة</value>
-  </data>
   <data name="Log out" xml:space="preserve">
     <value>تسجيل الخروج</value>
   </data>
@@ -1848,5 +1845,167 @@
   </data>
   <data name="This note's therapist is no longer active. Assign an active therapist to this patient to continue." xml:space="preserve">
     <value>معالج هذه الملاحظة لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض للمتابعة.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Clinic details" xml:space="preserve">
+    <value>بيانات العيادة</value>
+  </data>
+  <data name="Clinic name" xml:space="preserve">
+    <value>اسم العيادة</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Current password" xml:space="preserve">
+    <value>كلمة المرور الحالية</value>
+  </data>
+  <data name="New password" xml:space="preserve">
+    <value>كلمة المرور الجديدة</value>
+  </data>
+  <data name="At least {0} characters." xml:space="preserve">
+    <value>{0} أحرف على الأقل.</value>
+  </data>
+  <data name="Confirm new password" xml:space="preserve">
+    <value>تأكيد كلمة المرور الجديدة</value>
+  </data>
+  <data name="Change password" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="Report letterhead" xml:space="preserve">
+    <value>ترويسة التقارير</value>
+  </data>
+  <data name="How the top of a printed report looks." xml:space="preserve">
+    <value>شكل أعلى التقرير عند طباعته.</value>
+  </data>
+  <data name="Clinic logo" xml:space="preserve">
+    <value>شعار العيادة</value>
+  </data>
+  <data name="Upload logo" xml:space="preserve">
+    <value>رفع الشعار</value>
+  </data>
+  <data name="Remove the clinic logo? Reports will print without a logo." xml:space="preserve">
+    <value>إزالة شعار العيادة؟ ستُطبع التقارير بدون شعار.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="The logo must be a PNG, JPEG or WebP image." xml:space="preserve">
+    <value>يجب أن يكون الشعار صورة PNG أو JPEG أو WebP.</value>
+  </data>
+  <data name="The logo exceeds the 2 MB limit." xml:space="preserve">
+    <value>حجم الشعار يتجاوز الحد المسموح (2 ميغابايت).</value>
+  </data>
+  <data name="Could not load the clinic settings. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل إعدادات العيادة. حاول مرة أخرى.</value>
+  </data>
+  <data name="Could not save the clinic details. Please try again." xml:space="preserve">
+    <value>تعذّر حفظ بيانات العيادة. حاول مرة أخرى.</value>
+  </data>
+  <data name="Clinic details saved." xml:space="preserve">
+    <value>تم حفظ بيانات العيادة.</value>
+  </data>
+  <data name="Choose an image to upload." xml:space="preserve">
+    <value>اختر صورة لرفعها.</value>
+  </data>
+  <data name="Logo updated." xml:space="preserve">
+    <value>تم تحديث الشعار.</value>
+  </data>
+  <data name="Could not upload the logo. Please try again." xml:space="preserve">
+    <value>تعذّر رفع الشعار. حاول مرة أخرى.</value>
+  </data>
+  <data name="Logo removed." xml:space="preserve">
+    <value>تمت إزالة الشعار.</value>
+  </data>
+  <data name="Could not remove the logo. Please try again." xml:space="preserve">
+    <value>تعذّرت إزالة الشعار. حاول مرة أخرى.</value>
+  </data>
+  <data name="The new password must be different from the current one." xml:space="preserve">
+    <value>يجب أن تختلف كلمة المرور الجديدة عن الحالية.</value>
+  </data>
+  <data name="The current password is incorrect." xml:space="preserve">
+    <value>كلمة المرور الحالية غير صحيحة.</value>
+  </data>
+  <data name="Could not change the password. Please try again." xml:space="preserve">
+    <value>تعذّر تغيير كلمة المرور. حاول مرة أخرى.</value>
+  </data>
+  <data name="Password changed. Other devices have been signed out." xml:space="preserve">
+    <value>تم تغيير كلمة المرور. تم تسجيل الخروج من الأجهزة الأخرى.</value>
+  </data>
+  <data name="The file is empty." xml:space="preserve">
+    <value>الملف فارغ.</value>
+  </data>
+  <data name="No file was uploaded." xml:space="preserve">
+    <value>لم يتم رفع أي ملف.</value>
+  </data>
+  <data name="Clinic name is required." xml:space="preserve">
+    <value>اسم العيادة مطلوب.</value>
+  </data>
+  <data name="Clinic name cannot exceed 200 characters." xml:space="preserve">
+    <value>لا يمكن أن يتجاوز اسم العيادة 200 حرف.</value>
+  </data>
+  <data name="Address is required." xml:space="preserve">
+    <value>العنوان مطلوب.</value>
+  </data>
+  <data name="Address cannot exceed 500 characters." xml:space="preserve">
+    <value>لا يمكن أن يتجاوز العنوان 500 حرف.</value>
+  </data>
+  <data name="Phone number cannot exceed 20 characters." xml:space="preserve">
+    <value>لا يمكن أن يتجاوز رقم الهاتف 20 حرفًا.</value>
+  </data>
+  <data name="Email cannot exceed 200 characters." xml:space="preserve">
+    <value>لا يمكن أن يتجاوز البريد الإلكتروني 200 حرف.</value>
+  </data>
+  <data name="Enter a valid email address." xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا صحيحًا.</value>
+  </data>
+  <data name="Enter your current password." xml:space="preserve">
+    <value>أدخل كلمة المرور الحالية.</value>
+  </data>
+  <data name="Enter a new password." xml:space="preserve">
+    <value>أدخل كلمة مرور جديدة.</value>
+  </data>
+  <data name="The new password must be at least 8 characters." xml:space="preserve">
+    <value>يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.</value>
+  </data>
+  <data name="Confirm the new password." xml:space="preserve">
+    <value>أكّد كلمة المرور الجديدة.</value>
+  </data>
+  <data name="The passwords don&#x27;t match." xml:space="preserve">
+    <value>كلمتا المرور غير متطابقتين.</value>
+  </data>
+  <data name="Admin panel language" xml:space="preserve">
+    <value>لغة لوحة الإدارة</value>
+  </data>
+  <data name="Allowed PNG, JPEG or WebP. Max size of 2 MB." xml:space="preserve">
+    <value>مسموح PNG أو JPEG أو WebP. الحجم الأقصى 2 ميغابايت.</value>
+  </data>
+  <data name="Assessment reports and SOAP notes print with your clinic&#x27;s logo, name, address, phone and email." xml:space="preserve">
+    <value>تُطبع تقارير التقييم وملاحظات SOAP بشعار عيادتك واسمها وعنوانها وهاتفها وبريدها الإلكتروني.</value>
+  </data>
+  <data name="Changing the password signs you out everywhere else." xml:space="preserve">
+    <value>تغيير كلمة المرور يسجّل خروجك من كل مكان آخر.</value>
+  </data>
+  <data name="Different from the current password." xml:space="preserve">
+    <value>مختلفة عن كلمة المرور الحالية.</value>
+  </data>
+  <data name="Other devices" xml:space="preserve">
+    <value>الأجهزة الأخرى</value>
+  </data>
+  <data name="Password requirements:" xml:space="preserve">
+    <value>متطلبات كلمة المرور:</value>
+  </data>
+  <data name="Saved on this browser. Reports print in the language the panel is in." xml:space="preserve">
+    <value>تُحفظ على هذا المتصفح. تُطبع التقارير بلغة لوحة الإدارة.</value>
+  </data>
+  <data name="This browser stays signed in. Any other device using this account will need the new password." xml:space="preserve">
+    <value>يبقى هذا المتصفح مسجّل الدخول. أي جهاز آخر يستخدم هذا الحساب سيحتاج إلى كلمة المرور الجديدة.</value>
+  </data>
+  <data name="Security" xml:space="preserve">
+    <value>الأمان</value>
+  </data>
+  <data name="Upload new logo" xml:space="preserve">
+    <value>رفع شعار جديد</value>
   </data>
 </root>

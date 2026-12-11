@@ -6650,6 +6650,12 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 
 .cn-letterhead-logo {
     flex-shrink: 0;
+    /* A clinic logo can be any shape: fit it in a box, never stretch it */
+    width: auto;
+    height: auto;
+    max-width: 160px;
+    max-height: 64px;
+    object-fit: contain;
 }
 
 .cn-letterhead-text {
@@ -7045,4 +7051,427 @@ button.dt-page {
     color: inherit;
     text-decoration: underline;
     margin-inline-start: var(--space-1);
+}
+
+/* =============================================================================
+   SETTINGS — adapted from settings-export/ (Sneat "Account settings"): pill
+   tabs, cards with a 1.5rem body, a photo row above a two-column form, Sneat
+   inputs and buttons. Sneat's purple is swapped for the brand blue; the greys
+   are Sneat's (the same ones dt-card uses). Prefixed st- so they never meet
+   the panel's own .btn / .card / .alert.
+   ============================================================================= */
+
+.st-page {
+    --st-primary: var(--primary);
+    --st-primary-rgb: 0, 74, 173;
+    --st-heading: #384551;
+    --st-body: #646E78;
+    --st-muted: #7A838B;
+    --st-border: #E4E6E8;
+    --st-input-border: color-mix(in srgb, #22303E 22%, #FFFFFF);
+    --st-secondary: #8592A3;
+    --st-radius: 6px;
+    --st-shadow: 0 0.1875rem 0.5rem 0 rgba(34, 48, 62, 0.1);
+    color: var(--st-body);
+    font-size: 15px;
+}
+
+/* ---- Pill tabs ---- */
+.st-tabs-wrap {
+    margin-bottom: 1.5rem;
+}
+
+.st-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.st-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5435rem 1.375rem;
+    border-radius: var(--st-radius);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.375;
+    color: var(--st-heading);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+    .st-tab:hover {
+        color: var(--st-primary);
+        background-color: rgba(var(--st-primary-rgb), 0.16);
+    }
+
+    .st-tab:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .st-tab.active {
+        color: #FFFFFF;
+        background-color: var(--st-primary);
+        box-shadow: 0 0.125rem 0.25rem 0 rgba(var(--st-primary-rgb), 0.4);
+    }
+
+/* ---- Cards ---- */
+.st-card {
+    min-width: 0;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border-radius: var(--st-radius);
+    box-shadow: var(--st-shadow);
+    overflow-wrap: break-word;
+}
+
+.st-card-header {
+    margin: 0;
+    padding: 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.375;
+    color: var(--st-heading);
+}
+
+.st-card-body {
+    padding: 1.5rem;
+}
+
+.st-card-header + .st-card-body {
+    padding-top: 0;
+}
+
+/* The form under the photo row (Sneat's second card-body, pt-4) */
+.st-card-body-follow {
+    padding-top: 1rem;
+}
+
+/* ---- Photo (logo) row ---- */
+.st-photo-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--st-border);
+}
+
+.st-photo {
+    display: block;
+    flex-shrink: 0;
+    width: 100px;
+    height: 100px;
+    border-radius: var(--st-radius);
+    object-fit: contain;
+    background: var(--surface-sunken);
+}
+
+.st-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--st-muted);
+    border: 1px dashed var(--st-input-border);
+}
+
+.st-photo-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+}
+
+    .st-photo-buttons form {
+        margin: 0 0 1rem;
+    }
+
+.st-photo-hint {
+    color: var(--st-body);
+}
+
+/* ---- Buttons ---- */
+.st-btn {
+    --st-btn-color: var(--st-body);
+    --st-btn-bg: transparent;
+    --st-btn-border: transparent;
+    --st-btn-hover-color: var(--st-btn-color);
+    --st-btn-hover-bg: var(--st-btn-bg);
+    --st-btn-shadow: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    margin: 0;
+    padding: calc(0.4812rem) 1.25rem;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.375;
+    color: var(--st-btn-color);
+    background-color: var(--st-btn-bg);
+    border: 1px solid var(--st-btn-border);
+    border-radius: var(--st-radius);
+    box-shadow: var(--st-btn-shadow);
+    cursor: pointer;
+    user-select: none;
+    text-decoration: none;
+    transition: all 0.2s ease-in-out;
+}
+
+    .st-btn:hover {
+        color: var(--st-btn-hover-color);
+        background-color: var(--st-btn-hover-bg);
+        border-color: var(--st-btn-hover-bg);
+        transform: translateY(-1px);
+    }
+
+    .st-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .st-btn:active {
+        transform: translateY(0);
+    }
+
+    .st-btn:disabled {
+        opacity: 0.45;
+        pointer-events: none;
+    }
+
+.st-btn-primary {
+    --st-btn-color: #FFFFFF;
+    --st-btn-bg: var(--st-primary);
+    --st-btn-border: var(--st-primary);
+    --st-btn-hover-color: #FFFFFF;
+    --st-btn-hover-bg: color-mix(in srgb, #000000 10%, var(--st-primary));
+    --st-btn-shadow: 0 0.125rem 0.25rem 0 rgba(var(--st-primary-rgb), 0.4);
+}
+
+.st-btn-outline-secondary {
+    --st-btn-color: #6D7A8B;             /* Sneat #8592A3, darkened for AA on white */
+    --st-btn-border: var(--st-secondary);
+    --st-btn-hover-color: #FFFFFF;
+    --st-btn-hover-bg: color-mix(in srgb, #000000 10%, var(--st-secondary));
+}
+
+/* Upload button: swaps its label for "Uploading…" while the form posts */
+.st-btn .st-btn-busy,
+.st-btn.is-busy .st-btn-label {
+    display: none;
+}
+
+.st-btn.is-busy {
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+    .st-btn.is-busy .st-btn-busy {
+        display: inline;
+    }
+
+/* ---- Form ---- */
+.st-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.st-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.st-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--st-heading);
+}
+
+.st-input,
+.st-select {
+    display: block;
+    width: 100%;
+    padding: calc(0.543rem - 1px) calc(0.9375rem - 1px);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.375;
+    color: var(--st-heading);
+    background-color: transparent;
+    border: 1px solid var(--st-input-border);
+    border-radius: var(--st-radius);
+    appearance: none;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+    .st-input:hover:not(:focus):not(:disabled),
+    .st-select:hover:not(:focus):not(:disabled) {
+        border-color: var(--st-muted);
+    }
+
+    .st-input:focus,
+    .st-select:focus {
+        outline: 0;
+        border-width: 2px;
+        border-color: var(--st-primary);
+        padding: calc(0.543rem - 2px) calc(0.9375rem - 2px);
+        box-shadow: 0 0.125rem 0.25rem 0 rgba(var(--st-primary-rgb), 0.4);
+    }
+
+    .st-input:disabled {
+        color: var(--st-muted);
+        background-color: rgba(34, 48, 62, 0.06);
+        border-color: rgba(34, 48, 62, 0.24);
+    }
+
+    .st-input.input-validation-error {
+        border-color: var(--danger-strong);
+    }
+
+.st-select {
+    padding-inline-end: calc(2.625rem - 1px);
+    background-image: url('data:image/svg+xml,%3csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" fill="none"%3e%3cpath d="M10.9999 12.0743L15.5374 7.53676L16.8336 8.83292L10.9999 14.6666L5.16626 8.83292L6.46243 7.53676L10.9999 12.0743Z" fill="%2322303e" fill-opacity="0.9"/%3e%3c/svg%3e');
+    background-repeat: no-repeat;
+    background-position: right 0.9375rem center;
+    background-size: 22px 24px;
+    cursor: pointer;
+}
+
+    .st-select:focus {
+        padding-inline-end: calc(2.625rem - 2px);
+    }
+
+[dir="rtl"] .st-select {
+    background-position: left 0.9375rem center;
+}
+
+.st-hint {
+    margin-top: 0.25rem;
+    font-size: 13px;
+    color: var(--st-body);
+}
+
+.st-error {
+    margin: 0.25rem 0 0;
+    font-size: 13px;
+    color: var(--danger-text);
+}
+
+    .st-error:empty,
+    .st-error[hidden] {
+        display: none;
+    }
+
+.st-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.st-requirements {
+    margin-top: 1.5rem;
+    color: var(--st-body);
+}
+
+    .st-requirements ul {
+        margin: 0.25rem 0 0;
+        padding-inline-start: 1.25rem;
+    }
+
+.st-requirements-title {
+    margin: 0;
+    font-weight: 500;
+    color: var(--st-heading);
+}
+
+/* ---- Alerts (Sneat .alert: soft fill, 0.75rem 1rem) ---- */
+.st-alert {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--st-radius);
+    line-height: 1.375rem;
+}
+
+    .st-alert p {
+        margin: 0;
+    }
+
+.st-alert-flush {
+    margin-bottom: 0;
+}
+
+.st-alert-heading {
+    margin-bottom: 0.25rem !important;
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.st-alert-warning {
+    color: var(--warning-text);
+    background: var(--warning-soft);
+}
+
+.st-alert-info {
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.st-alert-danger {
+    color: var(--danger-text);
+    background: var(--danger-soft);
+}
+
+/* ---- Letterhead preview: a white "page" inside the card ---- */
+.st-letterhead {
+    padding: 1.5rem;
+    border: 1px solid var(--st-border);
+    border-radius: var(--st-radius);
+}
+
+    .st-letterhead .cn-letterhead {
+        flex-wrap: wrap;
+        margin-bottom: 0;
+    }
+
+    .st-letterhead .cn-letterhead-logo {
+        max-width: 100%;
+    }
+
+    .st-letterhead .cn-letterhead-text {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    .st-letterhead [data-preview-out]:empty {
+        display: none;
+    }
+
+/* ---- Small screens (Sneat: one column below md, stacked tabs) ---- */
+@media (max-width: 767.98px) {
+    .st-tabs {
+        flex-direction: column;
+    }
+
+    .st-tab {
+        width: 100%;
+    }
+
+    .st-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .st-photo-row {
+        align-items: flex-start;
+    }
 }

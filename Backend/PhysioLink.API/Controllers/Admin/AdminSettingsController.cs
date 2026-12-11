@@ -1,0 +1,99 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Extensions;
+using PhysioLink.Application.DTOs.Clinics;
+using PhysioLink.Application.Exceptions;
+using PhysioLink.Application.Interfaces;
+using PhysioLink.Infrastructure.Services;
+
+namespace PhysioLink.API.Controllers.Admin
+{
+    // The admin panel's Settings page: the current clinic's details and logo, and the
+    // clinic admin's own password. ClinicAdmin only (patients' JWTs carry a ClinicId
+    // too). The clinic always comes from the JWT. Errors are { message } bodies;
+    // validation failures are the usual ValidationProblemDetails.
+    [Authorize(Roles = "ClinicAdmin")]
+    [ApiController]
+    [Route("api/v1/admin/settings")]
+    public class AdminSettingsController : ControllerBase
+    {
+        private readonly IClinicSettingsService _settings;
+        private readonly IAuthService _authService;
+
+        public AdminSettingsController(IClinicSettingsService settings, IAuthService authService)
+        {
+            _settings = settings;
+            _authService = authService;
+        }
+
+        [HttpGet("clinic")]
+        public async Task<IActionResult> GetClinic(CancellationToken ct)
+        {
+            var result = await _settings.GetAsync(ct);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+
+        [HttpPut("clinic")]
+        public async Task<IActionResult> UpdateClinic([FromBody] UpdateClinicSettingsDto request, CancellationToken ct)
+        {
+            var result = await _settings.UpdateAsync(request, ct);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+
+        [HttpGet("clinic/logo")]
+        public async Task<IActionResult> GetLogo(CancellationToken ct)
+        {
+            var logo = await _settings.GetLogoAsync(ct);
+            if (logo == null) return NotFound();
+            return File(logo.Content, logo.ContentType);
+        }
+
+        [HttpPut("clinic/logo")]
+        [RequestSizeLimit(ClinicSettingsService.MaxLogoRequestBytes)]
+        public async Task<IActionResult> SetLogo(IFormFile file, CancellationToken ct)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "No file was uploaded." });
+
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, ct);
+
+            try
+            {
+                var result = await _settings.SetLogoAsync(stream.ToArray(), ct);
+                if (result == null) return NotFound();
+                return Ok(result);
+            }
+            catch (LogoValidationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("clinic/logo")]
+        public async Task<IActionResult> RemoveLogo(CancellationToken ct)
+        {
+            var removed = await _settings.RemoveLogoAsync(ct);
+            if (!removed) return NotFound();
+            return NoContent();
+        }
+
+        // Returns fresh tokens (the refresh token rotates, ending other sessions).
+        // A wrong current password is a 400, not a 401: the panel treats 401 as an
+        // expired access token and would refresh and retry.
+        [HttpPost("password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangeAdminPasswordDto request)
+        {
+            var userId = User.GetApplicationUserId();
+            if (userId == null) return Unauthorized();
+
+            var result = await _authService.ChangePasswordWithCurrentAsync(userId.Value, request.CurrentPassword, request.NewPassword);
+            if (result == null)
+                return BadRequest(new { message = "The current password is incorrect." });
+
+            return Ok(result);
+        }
+    }
+}

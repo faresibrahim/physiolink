@@ -109,6 +109,8 @@ public class ClinicLetterheadResponse
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
     [JsonPropertyName("address")] public string Address { get; set; } = string.Empty;
     [JsonPropertyName("phoneNumber")] public string PhoneNumber { get; set; } = string.Empty;
+    [JsonPropertyName("email")] public string Email { get; set; } = string.Empty;
+    [JsonPropertyName("hasLogo")] public bool HasLogo { get; set; }
 }
 
 public class SaveClinicalNoteDraftResponse

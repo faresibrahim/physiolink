@@ -59,6 +59,10 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public string Name { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+
+        // Whether the clinic has set a logo (Settings page); the panel then fetches it.
+        public bool HasLogo { get; set; }
     }
 
     public class ClinicalNoteSummaryDto

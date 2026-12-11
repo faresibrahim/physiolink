@@ -83,6 +83,14 @@
                         </a>
                     </li>
                     @await Component.InvokeAsync("RequestsNav")
+                    <li class="menu-header"><span class="menu-header-text">@L["Clinic"]</span></li>
+                    <li class="menu-item @(currentController == "Settings" ? "active" : "")">
+                        <a asp-action="Index" asp-controller="Settings" class="menu-link"
+                           aria-current="@(currentController == "Settings" ? "page" : null)">
+                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
+                            <span class="menu-text">@L["Settings"]</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
@@ -94,15 +102,6 @@
                         <div class="menu-clinic-meta">@L["Online"]</div>
                     </div>
                 </div>
-                @* Language switch — the first-visit choice can be changed here any time *@
-                <form asp-action="Set" asp-controller="Language" method="post">
-                    <input type="hidden" name="culture" value="@(PanelLanguages.IsArabic ? PanelLanguages.English : PanelLanguages.Arabic)" />
-                    <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
-                    <button type="submit" class="menu-link menu-language" lang="@(PanelLanguages.IsArabic ? "en" : "ar")" aria-label="@L["Change language"]: @(PanelLanguages.IsArabic ? "English" : "العربية")">
-                        <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
-                        <span class="menu-text">@(PanelLanguages.IsArabic ? "English" : "العربية")</span>
-                    </button>
-                </form>
                 <form asp-action="Logout" asp-controller="Auth" method="post">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="menu-link menu-logout">

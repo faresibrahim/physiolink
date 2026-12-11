@@ -155,6 +155,7 @@ builder.Services.AddScoped<ISlotExpiryService, SlotExpiryService>();
 builder.Services.AddScoped<IPatientSlotService, PatientSlotService>();
 builder.Services.AddScoped<IAdminExerciseService, AdminExerciseService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 
 // Clinical note templates are defined in code. Built here (not lazily) so a broken

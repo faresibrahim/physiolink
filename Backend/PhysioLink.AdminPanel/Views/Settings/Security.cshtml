@@ -1,0 +1,77 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["ActivePage"] = "Settings";
+}
+
+@* Settings → Security: the clinic admin's own password (settings-export card
+   and form styles). The current password is always checked by the API. *@
+<div class="st-page">
+    <partial name="_SettingsTabs" model="@("Security")" />
+
+    <section class="st-card" aria-labelledby="passwordTitle">
+        <h2 class="st-card-header" id="passwordTitle">@L["Change password"]</h2>
+        <div class="st-card-body">
+            <form method="post" asp-action="ChangePassword" novalidate>
+                @Html.AntiForgeryToken()
+                @* For password managers: the account this password belongs to *@
+                <input type="email" name="username" value="@Model.LoginEmail" autocomplete="username" hidden readonly />
+
+                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="st-alert st-alert-danger" role="alert">
+                        @foreach (var e in ViewData.ModelState[string.Empty]!.Errors)
+                        {
+                            <div>@L[e.ErrorMessage]</div>
+                        }
+                    </div>
+                }
+
+                <div class="st-grid">
+                    <div class="st-field">
+                        <label class="st-label" for="accountEmail">@L["Email"]</label>
+                        <input id="accountEmail" class="st-input" type="email" dir="ltr" value="@Model.LoginEmail" disabled />
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Password.CurrentPassword">@L["Current password"]</label>
+                        <input asp-for="Password.CurrentPassword" class="st-input" type="password" dir="ltr" autocomplete="current-password" />
+                        <span asp-validation-for="Password.CurrentPassword" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Password.NewPassword">@L["New password"]</label>
+                        <input asp-for="Password.NewPassword" class="st-input" type="password" dir="ltr" autocomplete="new-password" minlength="@ChangePasswordForm.MinLength" />
+                        <span asp-validation-for="Password.NewPassword" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Password.ConfirmPassword">@L["Confirm new password"]</label>
+                        <input asp-for="Password.ConfirmPassword" class="st-input" type="password" dir="ltr" autocomplete="new-password" />
+                        <span asp-validation-for="Password.ConfirmPassword" class="st-error"></span>
+                    </div>
+                </div>
+
+                <div class="st-requirements">
+                    <p class="st-requirements-title">@L["Password requirements:"]</p>
+                    <ul>
+                        <li>@L["At least {0} characters.", ChangePasswordForm.MinLength]</li>
+                        <li>@L["Different from the current password."]</li>
+                    </ul>
+                </div>
+
+                <div class="st-actions">
+                    <button type="submit" class="st-btn st-btn-primary">@L["Save Changes"]</button>
+                    <button type="reset" class="st-btn st-btn-outline-secondary">@L["Cancel"]</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="st-card" aria-labelledby="sessionsTitle">
+        <h2 class="st-card-header" id="sessionsTitle">@L["Other devices"]</h2>
+        <div class="st-card-body">
+            <div class="st-alert st-alert-warning st-alert-flush">
+                <p class="st-alert-heading">@L["Changing the password signs you out everywhere else."]</p>
+                <p>@L["This browser stays signed in. Any other device using this account will need the new password."]</p>
+            </div>
+        </div>
+    </section>
+</div>
