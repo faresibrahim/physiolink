@@ -414,6 +414,11 @@
             // Fonts and the page's own load scrolling can undo it: once more when loaded.
             window.addEventListener('load', function () { revealTab(startMatch[1]); });
         }
+        // A #section-… link followed on this page switches section without a reload.
+        window.addEventListener('hashchange', function () {
+            var m = /^#section-(.+)$/.exec(window.location.hash);
+            if (m) showSection(m[1]);
+        });
 
         function updateAddButtons() {
             fields.forEach(function (el) {

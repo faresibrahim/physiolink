@@ -7477,9 +7477,8 @@ button.dt-page {
 }
 
 
-/* ── Clinical note editor: sections as numbered steps in a segmented control.
-   A brand-tinted track; the open section is a raised white pill in brand blue
-   with its step number filled. ── */
+/* ── Clinical note editor: sections as a segmented control. A brand-tinted
+   track; the open section is a raised white pill in brand blue. ── */
 .cn-tabs-wrap {
     scroll-margin-top: 96px;
 }
@@ -7533,32 +7532,8 @@ button.dt-page {
 
 /* Tight on width (side panel open on a laptop): a long label takes two lines. */
 .cn-tab-label {
-    text-align: start;
+    text-align: center;
     text-wrap: balance;
-}
-
-.cn-tab-step {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-full);
-    background: var(--surface);
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    transition: background-color 150ms, color 150ms;
-}
-
-.cn-tab:hover .cn-tab-step {
-    color: var(--primary);
-}
-
-.cn-tab.active .cn-tab-step {
-    background: var(--primary);
-    color: #FFFFFF;
 }
 
 .cn-tab-dot {
@@ -7584,11 +7559,6 @@ button.dt-page {
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     min-height: 48px;
-}
-
-.cn-section-step {
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
 }
 
 .cn-section-foot {

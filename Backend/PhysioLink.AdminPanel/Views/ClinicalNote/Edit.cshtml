@@ -79,7 +79,7 @@
 
     <div class="cn-editor-grid">
 
-        @* ── The form: one section at a time, picked from the numbered step tabs
+        @* ── The form: one section at a time, picked from the section tabs
            (a segmented control). All sections stay in the one form, so autosave
            and signing see every field. ── *@
         <form id="cnEditorForm" class="cn-editor-main" novalidate data-no-loading autocomplete="off">
@@ -97,7 +97,6 @@
                                 id="cnt_@(tabSection.Key)" aria-controls="cns_@(tabSection.Key)"
                                 aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? "0" : "-1")"
                                 data-cn-tab="@tabSection.Key">
-                            <span class="cn-tab-step" aria-hidden="true">@(i + 1)</span>
                             <span class="cn-tab-label">@ClinicalNoteText.Pick(tabSection.TitleEn, tabSection.TitleAr)</span>
                             <span class="cn-tab-dot" aria-hidden="true" hidden></span>
                         </button>
@@ -114,7 +113,6 @@
                          data-cn-section="@templateSection.Key" data-cn-section-title="@sectionTitle" hidden="@(i != 0)">
                     <div class="cn-section-head">
                         <h2 class="cn-section-title">@sectionTitle</h2>
-                        <span class="cn-section-step" dir="ltr">@(i + 1) / @sections.Count</span>
                     </div>
                     <div class="cn-section-body">
                         @foreach (var field in templateSection.Fields)
