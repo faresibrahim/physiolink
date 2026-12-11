@@ -57,11 +57,16 @@ namespace PhysioLink.Infrastructure.Services
             if (_currentClinic.GetCurrentClinicId() is not { } clinicId)
                 return null;
 
-            return await _db.Clinics
+            var letterhead = await _db.Clinics
                 .AsNoTracking()
                 .Where(c => c.ClinicId == clinicId)
-                .Select(c => new ClinicLetterheadDto { Name = c.Name, Address = c.Address, PhoneNumber = c.PhoneNumber })
+                .Select(c => new ClinicLetterheadDto { Name = c.Name, Address = c.Address, PhoneNumber = c.PhoneNumber, Email = c.Email })
                 .FirstOrDefaultAsync(ct);
+            if (letterhead == null) return null;
+
+            // ClinicLogo is clinic-scoped: the query filter limits this to the current clinic.
+            letterhead.HasLogo = await _db.ClinicLogos.AnyAsync(ct);
+            return letterhead;
         }
 
         public async Task<PagedResult<ClinicalNoteSummaryDto>?> GetForPatientAsync(

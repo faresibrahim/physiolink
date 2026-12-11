@@ -17,6 +17,11 @@ namespace PhysioLink.Application.Interfaces
         //and rotates tokens so the returned session reflects the updated state.
         public Task<AuthResponseDto?> ChangePasswordAsync(Guid userId, string? currentPassword, string newPassword);
 
+        //A signed-in user's voluntary change (the admin panel Settings page): the current
+        //password is always verified, whatever the must-change flag says. Rotates tokens,
+        //which ends the account's other sessions. Null when the current password is wrong.
+        public Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword);
+
         //Confirms a password belongs to the given account without issuing or rotating
         //any tokens — used to re-authenticate before a destructive action.
         public Task<bool> VerifyPasswordAsync(Guid userId, string password);

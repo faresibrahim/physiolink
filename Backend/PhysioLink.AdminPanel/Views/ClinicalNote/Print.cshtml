@@ -43,7 +43,11 @@
 
     <main class="cn-print-page">
         <header class="cn-letterhead">
-            <img src="~/images/physiolink_logo.svg" alt="PhysioLink" class="cn-letterhead-logo" width="48" height="48" />
+            @* The clinic's own logo from Settings; without one the letterhead is text only. *@
+            @if (Model.ClinicLogoDataUri is { } logo)
+            {
+                <img src="@logo" alt="@Model.ClinicName" class="cn-letterhead-logo" />
+            }
             <div class="cn-letterhead-text">
                 <div class="cn-letterhead-name" dir="auto">@Model.ClinicName</div>
                 @if (!string.IsNullOrWhiteSpace(Model.ClinicAddress))
@@ -53,6 +57,10 @@
                 @if (!string.IsNullOrWhiteSpace(Model.ClinicPhone))
                 {
                     <div dir="ltr" class="cn-ltr-inline">@Model.ClinicPhone</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.ClinicEmail))
+                {
+                    <div dir="ltr" class="cn-ltr-inline">@Model.ClinicEmail</div>
                 }
             </div>
         </header>

@@ -247,6 +247,13 @@ public class ClinicalNoteController : BaseController
 
         var patient = await patientTask;
         var letterhead = (await letterheadTask).Value;
+
+        // The logo is only fetched when the clinic has one; a failed fetch prints
+        // the letterhead without it.
+        string? logoDataUri = null;
+        if (letterhead?.HasLogo == true && await _apiClient.GetClinicLogoAsync() is { } logo)
+            logoDataUri = $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Bytes)}";
+
         return View(new ClinicalNotePrintViewModel
         {
             Note          = note,
@@ -258,7 +265,9 @@ public class ClinicalNoteController : BaseController
             // clinic name from the login.
             ClinicName    = letterhead?.Name ?? User.FindFirst("ClinicName")?.Value ?? string.Empty,
             ClinicAddress = letterhead?.Address ?? string.Empty,
-            ClinicPhone   = letterhead?.PhoneNumber ?? string.Empty
+            ClinicPhone   = letterhead?.PhoneNumber ?? string.Empty,
+            ClinicEmail   = letterhead?.Email ?? string.Empty,
+            ClinicLogoDataUri = logoDataUri
         });
     }
 

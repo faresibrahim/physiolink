@@ -252,6 +252,45 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("Clinics", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicLogo", b =>
+                {
+                    b.Property<Guid>("ClinicLogoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ClinicLogoId");
+
+                    b.HasIndex("ClinicId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("ClinicLogos", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>
                 {
                     b.Property<Guid>("ClinicalNoteId")
@@ -827,6 +866,15 @@ namespace PhysioLink.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Therapist");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicLogo", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>

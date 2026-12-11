@@ -1,0 +1,216 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Services;
+using PhysioLink.AdminPanel.ViewModels;
+
+namespace PhysioLink.AdminPanel.Controllers;
+
+// Settings, in three tabs: Clinic (details and letterhead logo, both printed on
+// clinical notes), Security (the admin's own password) and Language (posts to
+// LanguageController.Set). Plain form posts, each redirecting back to its tab.
+[Authorize]
+public class SettingsController : BaseController
+{
+    // The API caps the logo at 2 MB; this leaves room for multipart overhead.
+    private const long MaxLogoRequestBytes = 3 * 1024 * 1024;
+
+    private readonly ApiClient _apiClient;
+
+    public SettingsController(ApiClient apiClient)
+    {
+        _apiClient = apiClient;
+    }
+
+    // GET /Settings
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var model = await BuildAsync();
+        if (model == null)
+        {
+            TempData["ErrorMessage"] = "Could not load the clinic settings. Please try again.";
+            return RedirectToAction("Index", "Dashboard");
+        }
+        return View(model);
+    }
+
+    // GET /Settings/Security
+    [HttpGet]
+    public IActionResult Security() => View(BuildAccount());
+
+    // GET /Settings/Language
+    [HttpGet]
+    public IActionResult Language() => View(BuildAccount());
+
+    // A form shown again after a failed post keeps the post's URL, so reloading
+    // it sends a GET there: send that to the right tab instead of a 405.
+    [HttpGet, ActionName("UpdateClinic")]
+    public IActionResult UpdateClinicGet() => RedirectToAction(nameof(Index));
+
+    [HttpGet, ActionName("ChangePassword")]
+    public IActionResult ChangePasswordGet() => RedirectToAction(nameof(Security));
+
+    // POST /Settings/UpdateClinic
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateClinic([Bind(Prefix = "Clinic")] ClinicSettingsForm form)
+    {
+        if (!ModelState.IsValid)
+            return await RedisplayAsync(clinic: form);
+
+        var (success, error) = await _apiClient.UpdateClinicSettingsAsync(new UpdateClinicSettingsRequest
+        {
+            Name = form.Name.Trim(),
+            Address = form.Address.Trim(),
+            PhoneNumber = form.PhoneNumber.Trim(),
+            Email = form.Email.Trim()
+        });
+        if (!success)
+        {
+            ModelState.AddModelError(string.Empty, error ?? "Could not save the clinic details. Please try again.");
+            return await RedisplayAsync(clinic: form);
+        }
+
+        // The sidebar shows the clinic name from the sign-in cookie: refresh it.
+        await UpdateClinicNameClaimAsync(form.Name.Trim());
+
+        TempData["SuccessMessage"] = "Clinic details saved.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST /Settings/UploadLogo
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxLogoRequestBytes)]
+    public async Task<IActionResult> UploadLogo(IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            TempData["ErrorMessage"] = "Choose an image to upload.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var (success, error) = await _apiClient.UploadClinicLogoAsync(file);
+        if (success)
+            TempData["SuccessMessage"] = "Logo updated.";
+        else
+            TempData["ErrorMessage"] = error ?? "Could not upload the logo. Please try again.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST /Settings/RemoveLogo
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveLogo()
+    {
+        if (await _apiClient.RemoveClinicLogoAsync())
+            TempData["SuccessMessage"] = "Logo removed.";
+        else
+            TempData["ErrorMessage"] = "Could not remove the logo. Please try again.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GET /Settings/Logo?v= — the logo for this page's preview. The version in the
+    // URL changes with the logo, so the browser may cache each one.
+    [HttpGet]
+    public async Task<IActionResult> Logo()
+    {
+        var logo = await _apiClient.GetClinicLogoAsync();
+        if (logo == null) return NotFound();
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        return File(logo.Value.Bytes, logo.Value.ContentType);
+    }
+
+    // POST /Settings/ChangePassword
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword([Bind(Prefix = "Password")] ChangePasswordForm form)
+    {
+        if (ModelState.IsValid && form.NewPassword == form.CurrentPassword)
+            ModelState.AddModelError("Password.NewPassword", L["The new password must be different from the current one."].Value);
+
+        if (!ModelState.IsValid)
+            return View(nameof(Security), BuildAccount());
+
+        var (success, error) = await _apiClient.ChangeAdminPasswordAsync(new ChangeAdminPasswordRequest
+        {
+            CurrentPassword = form.CurrentPassword,
+            NewPassword = form.NewPassword
+        });
+        if (!success)
+        {
+            // The API's only 400 with a message here is a wrong current password.
+            if (error != null)
+                ModelState.AddModelError("Password.CurrentPassword", L["The current password is incorrect."].Value);
+            else
+                ModelState.AddModelError(string.Empty, L["Could not change the password. Please try again."].Value);
+            return View(nameof(Security), BuildAccount());
+        }
+
+        TempData["SuccessMessage"] = "Password changed. Other devices have been signed out.";
+        return RedirectToAction(nameof(Security));
+    }
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+
+    private async Task<SettingsViewModel?> BuildAsync(ClinicSettingsForm? clinicForm = null)
+    {
+        var settings = await _apiClient.GetClinicSettingsAsync();
+        if (settings == null) return null;
+
+        return new SettingsViewModel
+        {
+            Clinic = clinicForm ?? new ClinicSettingsForm
+            {
+                Name = settings.Name,
+                Address = settings.Address,
+                PhoneNumber = settings.PhoneNumber,
+                Email = settings.Email
+            },
+            LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
+            HasLogo = settings.HasLogo,
+            LogoVersion = settings.LogoUpdatedAt?.Ticks ?? 0
+        };
+    }
+
+    // The Security and Language tabs need no API call.
+    private SettingsViewModel BuildAccount() => new()
+    {
+        LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty
+    };
+
+    // Shows the Clinic tab again with the posted values and their errors.
+    private async Task<IActionResult> RedisplayAsync(ClinicSettingsForm? clinic = null)
+    {
+        var model = await BuildAsync(clinic);
+        if (model == null)
+        {
+            TempData["ErrorMessage"] = "Could not load the clinic settings. Please try again.";
+            return RedirectToAction("Index", "Dashboard");
+        }
+        return View(nameof(Index), model);
+    }
+
+    private async Task UpdateClinicNameClaimAsync(string clinicName)
+    {
+        var auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (!auth.Succeeded || auth.Principal?.Identity is not ClaimsIdentity identity) return;
+
+        var updated = new ClaimsIdentity(
+            identity.Claims.Where(c => c.Type != "ClinicName"),
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        updated.AddClaim(new Claim("ClinicName", clinicName));
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(updated),
+            auth.Properties);
+    }
+}

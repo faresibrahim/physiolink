@@ -92,6 +92,11 @@ public class ClinicalNotePrintViewModel : ClinicalNoteDisplayViewModel
     public string ClinicName { get; set; } = string.Empty;
     public string ClinicAddress { get; set; } = string.Empty;
     public string ClinicPhone { get; set; } = string.Empty;
+    public string ClinicEmail { get; set; } = string.Empty;
+
+    // The clinic's logo (Settings page) as a data: URI, so it prints without a
+    // second authenticated request. Null when the clinic has no logo.
+    public string? ClinicLogoDataUri { get; set; }
 }
 
 // Body of POST /ClinicalNote/AddAddendum/{id}.
