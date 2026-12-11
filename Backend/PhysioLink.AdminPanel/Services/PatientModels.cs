@@ -93,6 +93,8 @@ public class CreatePatientRequest
         public string? Email { get; set; }
         [JsonPropertyName("phoneNumber")]
         public string PhoneNumber { get; set; } = string.Empty;
+        [JsonPropertyName("therapistId")]
+        public Guid? TherapistId { get; set; }
         [JsonPropertyName("therapistName")]
         public string? TherapistName { get; set; }
         [JsonPropertyName("clinicName")]

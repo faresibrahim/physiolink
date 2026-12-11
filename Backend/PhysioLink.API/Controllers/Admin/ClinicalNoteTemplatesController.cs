@@ -13,10 +13,12 @@ namespace PhysioLink.API.Controllers.Admin
     public class ClinicalNoteTemplatesController : ControllerBase
     {
         private readonly IClinicalNoteTemplateRegistry _registry;
+        private readonly ITemplateFeedbackService _feedback;
 
-        public ClinicalNoteTemplatesController(IClinicalNoteTemplateRegistry registry)
+        public ClinicalNoteTemplatesController(IClinicalNoteTemplateRegistry registry, ITemplateFeedbackService feedback)
         {
             _registry = registry;
+            _feedback = feedback;
         }
 
         // The latest version of every template (what a new note starts with).
@@ -33,6 +35,17 @@ namespace PhysioLink.API.Controllers.Admin
             var template = _registry.Get(key, version);
             if (template == null) return NotFound();
             return Ok(ClinicalNoteTemplateDto.From(template));
+        }
+
+        // Pilot feedback: a therapist's suggestion for changing a form (or one of its
+        // sections), sent from the note editor. 201 with the stored ids; 400 with
+        // field-keyed errors when the form version or section doesn't exist.
+        [HttpPost("feedback")]
+        public async Task<IActionResult> SubmitFeedback([FromBody] CreateTemplateFeedbackDto request, CancellationToken ct)
+        {
+            var result = await _feedback.SubmitAsync(request, ct);
+            if (!result.Succeeded) return ClinicalNotesController.ToErrorResult(result);
+            return StatusCode(StatusCodes.Status201Created, result.Value);
         }
     }
 }

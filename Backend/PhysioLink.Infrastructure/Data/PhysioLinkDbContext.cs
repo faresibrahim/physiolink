@@ -39,6 +39,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<PatientAttachment> PatientAttachments => Set<PatientAttachment>();
         public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
         public DbSet<ClinicalNoteAddendum> ClinicalNoteAddenda => Set<ClinicalNoteAddendum>();
+        public DbSet<TemplateFeedback> TemplateFeedback => Set<TemplateFeedback>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -3,7 +3,9 @@
    ClinicalNoteController.Create (JSON + anti-forgery header) and opens it.
    On the patient page it is opened with openClinicalNoteModal(type). On the
    appointment pages (PatientId empty) openClinicalNoteForAppointment(button)
-   fills it in from the appointment and links the note to it. *@
+   fills it in from the appointment and links the note to it. The therapist is
+   always the patient's assigned therapist, shown read-only; without an active
+   one the dialog explains and can't create. *@
 @{
     var latest = Model.LatestSignedSoap;
     var copyHintFormat = L["Copies interventions, treatment details and the plan from the SOAP note of {0} ({1}). Everything else starts empty."].Value;
@@ -50,19 +52,18 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label class="form-label" for="cnTherapist">@L["Therapist"]</label>
-                <select id="cnTherapist" class="form-input">
-                    <option value="">@L["Choose a therapist"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        <option value="@t.Id" selected="@(t.Id == Model.DefaultTherapistId)">@t.FirstName.Trim() @t.LastName.Trim()</option>
-                    }
-                </select>
-                @if (Model.Therapists.Count == 0)
-                {
-                    <span class="form-hint">@L["Add an active therapist first: notes are written by a therapist."]</span>
-                }
+            @* No (active) assigned therapist: the note can't be created yet. *@
+            <div class="alert alert-warning cn-no-therapist" id="cnNoTherapist" role="alert" hidden>
+                <span class="cn-no-therapist-text"></span>
+                <a class="cn-no-therapist-link" id="cnNoTherapistLink" href="#">@L["Edit Patient"]</a>
+            </div>
+
+            @* Always the patient's assigned therapist: shown, never chosen. *@
+            <div class="form-group" id="cnTherapistGroup">
+                <label class="form-label" for="cnTherapistName">@L["Therapist"]</label>
+                <input type="hidden" id="cnTherapist" />
+                <input type="text" id="cnTherapistName" class="form-input cn-fixed-value" readonly dir="auto" aria-describedby="cnTherapistHint" />
+                <span class="form-hint" id="cnTherapistHint">@L["The patient's assigned therapist writes and signs the note."]</span>
             </div>
 
             <div class="form-group">
@@ -104,7 +105,10 @@
         };
         var genericError = @Json.Serialize(L["Something went wrong. Please try again."].Value);
         var networkError = @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value);
-        var defaultsError = @Json.Serialize(L["Couldn't check this patient's earlier notes. Choose the note type yourself."].Value);
+        var defaultsError = @Json.Serialize(L["Couldn't load this patient's details. Close this and try again."].Value);
+        var noTherapistText = @Json.Serialize(L["This patient has no assigned therapist. Assign one before writing a note."].Value);
+        var inactiveTherapistFormat = @Json.Serialize(L["{0} is inactive. Assign an active therapist to this patient before writing a note."].Value);
+        var patientUrl = @Json.Serialize(Url.Action("Detail", "Patients"));
         var subtitleFormat = @Json.Serialize(L["A draft for {0}. It saves as you type and can be signed when complete."].Value);
         var copyHintFormat = @Json.Serialize(copyHintFormat);
         var createUrl = @Json.Serialize(Url.Action("Create", "ClinicalNote"));
@@ -115,8 +119,13 @@
         var appointmentId = null;
         var hasLatestSoap = @Json.Serialize(latest != null);
 
-        var modal, form, typeInput, therapistSelect, dateInput, copyGroup, copyBox, copyHint, submitBtn, titleEl,
-            subtitleEl, typeGroup, existingBox, therapistPicker = null;
+        // The patient page's patient; the appointment pages fill it in per appointment.
+        var assignedTherapist = @Json.Serialize(Model.AssignedTherapistId is { } assignedId
+            ? new { id = assignedId, name = Model.AssignedTherapistName ?? string.Empty, isActive = Model.AssignedTherapistActive }
+            : null);
+
+        var modal, form, typeInput, therapistInput, therapistName, therapistGroup, noTherapist, dateInput, copyGroup,
+            copyBox, copyHint, submitBtn, titleEl, subtitleEl, typeGroup, existingBox;
 
         function init() {
             modal = document.getElementById('clinicalNoteModal');
@@ -124,7 +133,10 @@
             if (!modal || !form) return;
 
             typeInput = document.getElementById('cnNoteType');
-            therapistSelect = document.getElementById('cnTherapist');
+            therapistInput = document.getElementById('cnTherapist');
+            therapistName = document.getElementById('cnTherapistName');
+            therapistGroup = document.getElementById('cnTherapistGroup');
+            noTherapist = document.getElementById('cnNoTherapist');
             dateInput = document.getElementById('cnVisitDate');
             copyGroup = document.getElementById('cnCopyGroup');
             copyBox = document.getElementById('cnCopyForward');
@@ -135,17 +147,13 @@
             titleEl = document.getElementById('clinicalNoteModalTitle');
             existingBox = modal.querySelector('.cn-existing-note');
 
-            if (typeof TomSelect !== 'undefined') {
-                try {
-                    therapistPicker = new TomSelect(therapistSelect, {
-                        placeholder: @Json.Serialize(L["Search therapists..."].Value),
-                        searchField: 'text',
-                        allowEmptyOption: false
-                    });
-                } catch (e) {
-                    console.warn('[clinical-notes] TomSelect failed:', e);
-                }
-            }
+            // On the patient page, "Edit patient" opens the patient dialog right there.
+            document.getElementById('cnNoTherapistLink').addEventListener('click', function (e) {
+                if (typeof window.openEditPatientModal !== 'function') return;
+                e.preventDefault();
+                close();
+                window.openEditPatientModal();
+            });
 
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape' && modal.classList.contains('modal-visible')) close();
@@ -176,18 +184,25 @@
             copyBox.checked = offerCopy;
         }
 
-        function setTherapist(id) {
-            var known = !!id && !!therapistSelect.querySelector('option[value="' + id + '"]');
-            if (therapistPicker) {
-                if (known) therapistPicker.setValue(id, true);
-                else therapistPicker.clear(true);
-            } else {
-                therapistSelect.value = known ? id : '';
-            }
+        // therapist: { id, name, isActive } | null. Without an active one the note
+        // can't be created: say why and point to the patient.
+        function setTherapist(therapist, unknown) {
+            var usable = !!therapist && therapist.isActive;
+            therapistInput.value = usable ? therapist.id : '';
+            therapistName.value = therapist ? therapist.name : '';
+            therapistGroup.hidden = !therapist;
+
+            noTherapist.hidden = usable || unknown;
+            noTherapist.querySelector('.cn-no-therapist-text').textContent = therapist
+                ? format(inactiveTherapistFormat, [therapist.name])
+                : noTherapistText;
+            document.getElementById('cnNoTherapistLink').href = patientUrl + '/' + encodeURIComponent(patientId);
+            submitBtn.disabled = !usable;
         }
 
         // appt (appointment pages only): { appointmentId, patientId, patientName,
-        // therapistId, visitDate (yyyy-MM-dd), latestSoap: { id, visitDate, therapistName } | null }
+        // visitDate (yyyy-MM-dd), latestSoap: { id, visitDate, therapistName } | null,
+        // assignedTherapist: { id, name, isActive } | null, failed: bool }
         function open(noteType, appt) {
             if (!modal) return;
             noteType = titles[noteType] ? noteType : 'SoapNote';
@@ -196,7 +211,7 @@
                 appointmentId = appt.appointmentId;
                 patientId = appt.patientId;
                 subtitleEl.textContent = format(subtitleFormat, [appt.patientName]);
-                setTherapist(appt.therapistId);
+                assignedTherapist = appt.assignedTherapist;
                 dateInput.value = appt.visitDate;
 
                 hasLatestSoap = !!appt.latestSoap;
@@ -214,6 +229,7 @@
             applyType(noteType);
             window.plForm.clearErrors(modal);
             existingBox.hidden = true;
+            setTherapist(assignedTherapist, !!(appt && appt.failed));
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
         }
@@ -239,11 +255,15 @@
                         appointmentId: d.appointmentId,
                         patientId: d.patientId,
                         patientName: d.patientName,
-                        therapistId: d.therapistId,
                         visitDate: d.visitDate,
-                        latestSoap: defaults ? defaults.latestSoap : null
+                        latestSoap: defaults ? defaults.latestSoap : null,
+                        assignedTherapist: defaults ? defaults.assignedTherapist : null,
+                        failed: !defaults
                     });
-                    if (!defaults) window.plForm.showFormError(modal, defaultsError);
+                    if (!defaults) {
+                        window.plForm.showFormError(modal, defaultsError);
+                        submitBtn.disabled = true;
+                    }
                 });
         }
 
@@ -254,7 +274,6 @@
 
         function fieldFor(key) {
             switch ((key || '').toLowerCase()) {
-                case 'therapistid': return therapistSelect;
                 case 'visitdate': return dateInput;
                 default: return null;
             }
@@ -279,8 +298,8 @@
             e.preventDefault();
             existingBox.hidden = true;
 
+            if (!therapistInput.value) return; // blocked: the banner says why
             var ok = window.plForm.requireFields(modal, [
-                [therapistSelect, @Json.Serialize(L["Therapist"].Value)],
                 [dateInput, @Json.Serialize(L["Visit date"].Value)]
             ]);
             if (!ok) return;
@@ -288,7 +307,7 @@
             var payload = {
                 patientId: patientId,
                 noteType: typeInput.value,
-                therapistId: therapistSelect.value,
+                therapistId: therapistInput.value,
                 visitDate: dateInput.value,
                 appointmentId: appointmentId,
                 copyFromNoteId: (!copyGroup.hidden && copyBox.checked && copyBox.value) ? copyBox.value : null

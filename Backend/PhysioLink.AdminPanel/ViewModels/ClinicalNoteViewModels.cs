@@ -28,11 +28,11 @@ public class CreateClinicalNoteModalViewModel
     public Guid PatientId { get; set; }
     public string PatientFirstName { get; set; } = string.Empty;
 
-    // Active therapists only: the API refuses inactive ones as authors.
-    public List<TherapistResponse> Therapists { get; set; } = [];
-
-    // Preselected: the patient's assigned therapist, when active.
-    public Guid? DefaultTherapistId { get; set; }
+    // The patient's assigned therapist writes the note; nobody else can be chosen.
+    // On the appointment pages these come from NewNoteDefaults instead.
+    public Guid? AssignedTherapistId { get; set; }
+    public string? AssignedTherapistName { get; set; }
+    public bool AssignedTherapistActive { get; set; }
 
     // Clinic-local today (Asia/Hebron), yyyy-MM-dd.
     public string Today { get; set; } = string.Empty;
@@ -64,10 +64,6 @@ public class ClinicalNoteEditorViewModel
     public Guid PatientId { get; set; }
     public string PatientName { get; set; } = string.Empty;
 
-    // Active therapists, plus the note's current author if they've since been
-    // deactivated (the API lets a draft keep its author).
-    public List<TherapistResponse> Therapists { get; set; } = [];
-
     // Side panel.
     public List<AssignmentSummaryResponse> Exercises { get; set; } = [];
     public ClinicalNoteResponse? LastSigned { get; set; }
@@ -83,11 +79,10 @@ public class ClinicalNoteDisplayViewModel
     public string PatientName { get; set; } = string.Empty;
 }
 
-// The signed note page: the note, its addenda, and who can add one.
+// The signed note page: the note and its addenda. Addenda are written by the
+// note's own therapist (Note.TherapistId).
 public class ClinicalNoteDetailsViewModel : ClinicalNoteDisplayViewModel
 {
-    public List<TherapistResponse> Therapists { get; set; } = [];
-    public Guid? DefaultTherapistId { get; set; }
 }
 
 // The printable report (signed notes and drafts).
@@ -100,6 +95,14 @@ public class ClinicalNotePrintViewModel : ClinicalNoteDisplayViewModel
 }
 
 // Body of POST /ClinicalNote/AddAddendum/{id}.
+public class TemplateFeedbackForm
+{
+    public string? TemplateKey { get; set; }
+    public int? TemplateVersion { get; set; }
+    public string? SectionKey { get; set; }
+    public string? Message { get; set; }
+}
+
 public class AddClinicalNoteAddendumForm
 {
     public Guid? TherapistId { get; set; }

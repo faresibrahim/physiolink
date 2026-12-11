@@ -316,13 +316,14 @@
 
 @* ── New clinical note dialog ─────────────────────────────────────────── *@
 @{
-    var activeTherapists = Model.Therapists.Where(t => t.IsActive).ToList();
+    var noteTherapist = Model.Therapists.FirstOrDefault(t => t.Id == Model.PatientTherapistId);
     var clinicalNoteModal = new CreateClinicalNoteModalViewModel
     {
         PatientId          = Model.Patient.PatientId,
         PatientFirstName   = Model.Patient.FirstName,
-        Therapists         = activeTherapists,
-        DefaultTherapistId = activeTherapists.Any(t => t.Id == Model.PatientTherapistId) ? Model.PatientTherapistId : null,
+        AssignedTherapistId     = noteTherapist?.Id,
+        AssignedTherapistName   = noteTherapist == null ? null : $"{noteTherapist.FirstName.Trim()} {noteTherapist.LastName.Trim()}".Trim(),
+        AssignedTherapistActive = noteTherapist?.IsActive ?? false,
         Today              = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
         LatestSignedSoap   = Model.LatestSignedSoap
     };

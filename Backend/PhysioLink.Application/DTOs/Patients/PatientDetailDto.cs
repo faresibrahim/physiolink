@@ -8,6 +8,7 @@ namespace PhysioLink.Application.DTOs.Patients
         public required string Username { get; set; }
         public string? Email { get; set; }
         public required string PhoneNumber { get; set; }
+        public Guid? TherapistId { get; set; }
         public string? TherapistName { get; set; }
         public string ClinicName { get; set; } = string.Empty;
         public required string Diagnosis { get; set; }

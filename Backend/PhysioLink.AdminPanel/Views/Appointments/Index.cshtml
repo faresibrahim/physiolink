@@ -884,7 +884,6 @@
 @{
     var noteModal = new CreateClinicalNoteModalViewModel
     {
-        Therapists = Model.Therapists.Where(t => t.IsActive).ToList(),
         Today = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
     };
 }

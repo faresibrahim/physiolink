@@ -102,10 +102,11 @@ public class PatientsController : BaseController
             return RedirectToAction(nameof(Index));
         }
 
-        // Resolve the currently-assigned therapist's ID by matching name, so the
-        // Edit Patient dialog can preselect it (PatientDetailResponse only carries the name).
-        var assignedTherapist = therapists?.Items.FirstOrDefault(t =>
-            $"{t.FirstName} {t.LastName}" == patient.TherapistName);
+        // The assigned therapist, for the Edit Patient dialog and the new-note dialog
+        // (which is locked to them). By id; by name for an API without the id.
+        var assignedTherapist = patient.TherapistId is { } assignedId
+            ? therapists?.Items.FirstOrDefault(t => t.Id == assignedId)
+            : therapists?.Items.FirstOrDefault(t => $"{t.FirstName} {t.LastName}" == patient.TherapistName);
 
         // A failed notes call shows a retry message in the card instead of "no notes".
         var clinicalNotes = notesTask.IsCompletedSuccessfully

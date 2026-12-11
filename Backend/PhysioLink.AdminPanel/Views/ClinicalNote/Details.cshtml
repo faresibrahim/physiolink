@@ -91,14 +91,10 @@
             @Html.AntiForgeryToken()
             <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
             <div class="form-group">
-                <label class="form-label" for="cnAddendumTherapist">@L["Therapist"]</label>
-                <select id="cnAddendumTherapist" class="form-input">
-                    <option value="">@L["Choose a therapist"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        <option value="@t.Id" selected="@(t.Id == Model.DefaultTherapistId)">@($"{t.FirstName.Trim()} {t.LastName.Trim()}".Trim())</option>
-                    }
-                </select>
+                @* Written by the note's own therapist. *@
+                <label class="form-label" for="cnAddendumTherapistName">@L["Therapist"]</label>
+                <input type="hidden" id="cnAddendumTherapist" value="@Model.Note.TherapistId" />
+                <input type="text" id="cnAddendumTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@Model.Note.TherapistName" />
             </div>
             <div class="form-group">
                 <label class="form-label" for="cnAddendumText">@L["Addendum"]</label>
@@ -119,11 +115,9 @@
 
         var URL = @Json.Serialize(Url.Action("AddAddendum", new { id = note.ClinicalNoteId }));
         var T = {
-            therapist: @Json.Serialize(L["Choose a therapist."].Value),
             text: @Json.Serialize(L["Addendum text is required."].Value),
             generic: @Json.Serialize(L["Something went wrong. Please try again."].Value),
-            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value),
-            search: @Json.Serialize(L["Search therapists..."].Value)
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value)
         };
 
         function init() {
@@ -134,12 +128,6 @@
             var count = document.getElementById('cnAddendumCount');
             var submit = document.getElementById('cnAddendumSubmit');
             var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-            var picker = null;
-
-            if (typeof TomSelect !== 'undefined') {
-                try { picker = new TomSelect(therapist, { placeholder: T.search, allowEmptyOption: true }); }
-                catch (err) { console.warn('[clinical-note-details] TomSelect failed'); }
-            }
 
             function open() {
                 window.plForm.clearErrors(form);
@@ -163,7 +151,6 @@
 
             function fieldFor(key) {
                 key = key.toLowerCase();
-                if (key === 'therapistid') return picker ? picker.wrapper : therapist;
                 if (key === 'text') return text;
                 return null;
             }
@@ -173,7 +160,6 @@
                 window.plForm.clearErrors(form);
 
                 var missing = false;
-                if (!therapist.value) { window.plForm.setFieldError(fieldFor('therapistid'), T.therapist); missing = true; }
                 if (!text.value.trim()) { window.plForm.setFieldError(text, T.text); missing = true; }
                 if (missing) return;
 
