@@ -79,8 +79,8 @@
 
     <div class="cn-editor-grid">
 
-        @* ── The form: one section at a time, picked from the pill tabs (the
-           Settings page design). All sections stay in the one form, so autosave
+        @* ── The form: one section at a time, picked from the numbered step tabs
+           (a segmented control). All sections stay in the one form, so autosave
            and signing see every field. ── *@
         <form id="cnEditorForm" class="cn-editor-main" novalidate data-no-loading autocomplete="off">
             @Html.AntiForgeryToken()
@@ -89,15 +89,16 @@
                 var sections = Model.Template.Sections.ToList();
             }
             <nav class="cn-tabs-wrap" aria-label="@L["Form sections"]">
-                <div class="st-tabs cn-tabs" role="tablist" id="cnTabs">
+                <div class="cn-tabs" role="tablist" id="cnTabs">
                     @for (var i = 0; i < sections.Count; i++)
                     {
                         var tabSection = sections[i];
-                        <button type="button" role="tab" class="st-tab cn-tab @(i == 0 ? "active" : "")"
+                        <button type="button" role="tab" class="cn-tab @(i == 0 ? "active" : "")"
                                 id="cnt_@(tabSection.Key)" aria-controls="cns_@(tabSection.Key)"
                                 aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? "0" : "-1")"
                                 data-cn-tab="@tabSection.Key">
-                            <span>@ClinicalNoteText.Pick(tabSection.TitleEn, tabSection.TitleAr)</span>
+                            <span class="cn-tab-step" aria-hidden="true">@(i + 1)</span>
+                            <span class="cn-tab-label">@ClinicalNoteText.Pick(tabSection.TitleEn, tabSection.TitleAr)</span>
                             <span class="cn-tab-dot" aria-hidden="true" hidden></span>
                         </button>
                     }

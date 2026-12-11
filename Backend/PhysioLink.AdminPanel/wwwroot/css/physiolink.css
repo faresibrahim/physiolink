@@ -7477,48 +7477,101 @@ button.dt-page {
 }
 
 
-/* ── Clinical note editor: sections as pill tabs (the Settings page design) ── */
+/* ── Clinical note editor: sections as numbered steps in a segmented control.
+   A brand-tinted track; the open section is a raised white pill in brand blue
+   with its step number filled. ── */
 .cn-tabs-wrap {
     scroll-margin-top: 96px;
 }
 
 .cn-tabs {
-    --st-primary: var(--primary);
-    --st-primary-rgb: 0, 74, 173;
-    --st-heading: #384551;
-    --st-radius: 6px;
+    display: flex;
+    gap: var(--space-1);
     padding: var(--space-1);
-    background: var(--surface);
-    border: 1px solid var(--divider);
+    background: var(--primary-soft);
     border-radius: var(--radius-md);
-}
-
-button.st-tab {
-    border: 0;
-    background: none;
-    font-family: inherit;
-    cursor: pointer;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
 .cn-tab {
-    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+    .cn-tab:hover {
+        color: var(--primary);
+        background: rgba(255, 255, 255, 0.6);
+    }
+
+    .cn-tab:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .cn-tab.active {
+        color: var(--primary);
+        background: var(--surface);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(0, 74, 173, 0.12);
+    }
+
+/* Tight on width (side panel open on a laptop): a long label takes two lines. */
+.cn-tab-label {
+    text-align: start;
+    text-wrap: balance;
+}
+
+.cn-tab-step {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    transition: background-color 150ms, color 150ms;
+}
+
+.cn-tab:hover .cn-tab-step {
+    color: var(--primary);
+}
+
+.cn-tab.active .cn-tab-step {
+    background: var(--primary);
+    color: #FFFFFF;
 }
 
 .cn-tab-dot {
+    flex-shrink: 0;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--danger, #D93025);
-    flex-shrink: 0;
+    background: var(--danger-strong);
 }
 
     .cn-tab-dot[hidden] {
         display: none;
     }
-
-.cn-tab.active .cn-tab-dot {
-    box-shadow: 0 0 0 2px #FFFFFF;
-}
 
 .cn-section[hidden] {
     display: none;
@@ -7556,16 +7609,13 @@ button.st-tab {
     transform: scaleX(-1);
 }
 
+/* Phones: one row of steps at their natural width that swipes sideways. */
 @media (max-width: 767.98px) {
-    .cn-tabs {
-        flex-direction: row;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
+    .cn-tab {
+        flex: 0 0 auto;
     }
 
-    .cn-tabs .st-tab {
-        width: auto;
-        flex-shrink: 0;
+    .cn-tab-label {
+        white-space: nowrap;
     }
 }

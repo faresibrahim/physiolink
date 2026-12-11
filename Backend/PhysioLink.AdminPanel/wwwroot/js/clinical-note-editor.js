@@ -272,6 +272,16 @@
         var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[data-cn-tab]'));
         var panels = Array.prototype.slice.call(form.querySelectorAll('[data-cn-section]'));
 
+        // On a phone the tabs are one swipeable row: centre the chosen one in it.
+        // (Moves only the row, never the page; works in RTL too.)
+        function revealTab(key) {
+            var tab = document.getElementById('cnt_' + key);
+            if (!tab || tabList.scrollWidth <= tabList.clientWidth) return;
+            var row = tabList.getBoundingClientRect();
+            var box = tab.getBoundingClientRect();
+            tabList.scrollLeft += (box.left + box.width / 2) - (row.left + row.width / 2);
+        }
+
         function showSection(key, moveFocus) {
             var panel = panels.filter(function (p) { return p.getAttribute('data-cn-section') === key; })[0];
             if (!panel) return;
@@ -283,10 +293,7 @@
                 if (on && moveFocus) tab.focus();
             });
             panels.forEach(function (p) { p.hidden = p !== panel; });
-            // On a phone the tabs are one swipeable row: bring the chosen one into it.
-            var activeTab = document.getElementById('cnt_' + key);
-            if (activeTab && tabList.scrollWidth > tabList.clientWidth)
-                activeTab.scrollIntoView({ block: 'nearest', inline: 'center' });
+            revealTab(key);
             // Textareas can't be sized while hidden.
             Array.prototype.forEach.call(panel.querySelectorAll('.cn-autogrow'), autoGrow);
             // Keep the place on reload (the section key only, never content).
@@ -402,7 +409,11 @@
 
         // Back on the section the page was left on (after a reload).
         var startMatch = /^#section-(.+)$/.exec(window.location.hash);
-        if (startMatch) showSection(startMatch[1]);
+        if (startMatch) {
+            showSection(startMatch[1]);
+            // Fonts and the page's own load scrolling can undo it: once more when loaded.
+            window.addEventListener('load', function () { revealTab(startMatch[1]); });
+        }
 
         function updateAddButtons() {
             fields.forEach(function (el) {
