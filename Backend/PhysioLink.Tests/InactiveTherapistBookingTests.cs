@@ -53,7 +53,7 @@ public class InactiveTherapistBookingTests : IAsyncLifetime
         var user = new ApplicationUser("Inactive", "Patient", $"{TestPrefix}{Guid.NewGuid():N}@example.test",
             "not-a-real-hash", "Patient", Clinic1Id)
         {
-            Username = $"{TestPrefix}{Guid.NewGuid():N}"
+            Username = $"{TestPrefix}{Guid.NewGuid().ToString("N")[..12]}"
         };
         var patient = new Patient("Inactive", "Patient", "+970599000002", user.ApplicationUserId,
             user.Username, user.Email, "Test fixture")
