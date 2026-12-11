@@ -386,7 +386,15 @@ public class ClinicalNoteContentValidatorTests
 
 public class ClinicalNoteTemplatesControllerTests
 {
-    private readonly ClinicalNoteTemplatesController _controller = new(ClinicalNoteTemplateRegistry.CreateDefault());
+    private readonly ClinicalNoteTemplatesController _controller =
+        new(ClinicalNoteTemplateRegistry.CreateDefault(), new UnusedFeedbackService());
+
+    // The template reads never touch feedback (it has its own tests).
+    private sealed class UnusedFeedbackService : PhysioLink.Application.Interfaces.ITemplateFeedbackService
+    {
+        public Task<ClinicalNoteResult<TemplateFeedbackDto>> SubmitAsync(CreateTemplateFeedbackDto request, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+    }
 
     [Fact]
     public void GetAll_Returns_Both_Templates_With_English_And_Arabic_Labels()

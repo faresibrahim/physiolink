@@ -659,6 +659,11 @@ public class ApiClient
         => SendClinicalNoteAsync<ClinicalNoteAddendumResponse>(
                c => c.PostAsJsonAsync($"api/v1/admin/clinical-notes/{id}/addenda", request));
 
+    // Pilot feedback on a form (or one of its sections) from the note editor.
+    public Task<ClinicalNoteApiResult<TemplateFeedbackResponse>> SubmitTemplateFeedbackAsync(TemplateFeedbackRequest request)
+        => SendClinicalNoteAsync<TemplateFeedbackResponse>(
+               c => c.PostAsJsonAsync("api/v1/admin/clinical-note-templates/feedback", request));
+
     public Task<ClinicalNoteApiResult<ClinicLetterheadResponse>> GetClinicLetterheadAsync()
         => SendClinicalNoteAsync<ClinicLetterheadResponse>(
                c => c.GetAsync("api/v1/admin/clinical-notes/letterhead"));

@@ -199,6 +199,19 @@ public class SignClinicalNoteRequest
     public uint Version { get; set; }
 }
 
+public class TemplateFeedbackRequest
+{
+    [JsonPropertyName("templateKey")] public required string TemplateKey { get; set; }
+    [JsonPropertyName("templateVersion")] public int TemplateVersion { get; set; }
+    [JsonPropertyName("sectionKey")] public string? SectionKey { get; set; }
+    [JsonPropertyName("message")] public required string Message { get; set; }
+}
+
+public class TemplateFeedbackResponse
+{
+    [JsonPropertyName("templateFeedbackId")] public Guid TemplateFeedbackId { get; set; }
+}
+
 public class AddClinicalNoteAddendumRequest
 {
     public Guid TherapistId { get; set; }

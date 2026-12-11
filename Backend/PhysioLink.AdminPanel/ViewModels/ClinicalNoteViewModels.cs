@@ -100,6 +100,14 @@ public class ClinicalNotePrintViewModel : ClinicalNoteDisplayViewModel
 }
 
 // Body of POST /ClinicalNote/AddAddendum/{id}.
+public class TemplateFeedbackForm
+{
+    public string? TemplateKey { get; set; }
+    public int? TemplateVersion { get; set; }
+    public string? SectionKey { get; set; }
+    public string? Message { get; set; }
+}
+
 public class AddClinicalNoteAddendumForm
 {
     public Guid? TherapistId { get; set; }

@@ -18,6 +18,7 @@ public class ClinicalNoteController : BaseController
 
     // Same limit as the API's addendum validator.
     private const int MaxAddendumLength = 4000;
+    private const int MaxFeedbackLength = 2000;
 
     private readonly ApiClient _apiClient;
 
@@ -286,6 +287,36 @@ public class ClinicalNoteController : BaseController
             TempData["SuccessMessage"] = "Addendum added.";
             return Json(new { redirectUrl = Url.Action(nameof(Details), "ClinicalNote", new { id }, null, null, "addenda") });
         }
+
+        return ApiError(result);
+    }
+
+    // POST /ClinicalNote/Feedback — "Suggest a change to this form" from the editor.
+    // Answers { message } (the thank-you) or { message, errors }.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Feedback([FromBody] TemplateFeedbackForm form)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var message = form.Message?.Trim() ?? string.Empty;
+        if (message.Length == 0)
+            errors["message"] = [L["Write your suggestion."].Value];
+        else if (message.Length > MaxFeedbackLength)
+            errors["message"] = [L["Must be at most {0} characters.", MaxFeedbackLength].Value];
+        if (string.IsNullOrWhiteSpace(form.TemplateKey) || form.TemplateVersion is not > 0)
+            return BadRequest(new { message = L["Something went wrong. Please try again."].Value });
+        if (errors.Count > 0)
+            return BadRequest(new { message = L["Check the highlighted fields."].Value, errors });
+
+        var result = await _apiClient.SubmitTemplateFeedbackAsync(new TemplateFeedbackRequest
+        {
+            TemplateKey = form.TemplateKey,
+            TemplateVersion = form.TemplateVersion.Value,
+            SectionKey = string.IsNullOrWhiteSpace(form.SectionKey) ? null : form.SectionKey,
+            Message = message
+        });
+        if (result.Succeeded)
+            return Json(new { message = L["Thanks! Your suggestion was sent."].Value });
 
         return ApiError(result);
     }

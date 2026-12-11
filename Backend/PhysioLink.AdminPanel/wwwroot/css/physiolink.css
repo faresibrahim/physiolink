@@ -6960,3 +6960,52 @@ button.dt-page {
 .pd-page .dt-table td.pd-wrap:first-child {
     min-width: 136px;
 }
+
+/* ── Clinical note editor: pilot feedback ("Suggest a change to this form") ── */
+.cn-section-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-3);
+}
+
+.cn-feedback-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 32px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+    .cn-feedback-link:hover,
+    .cn-feedback-link:focus-visible {
+        color: var(--primary);
+        background: var(--primary-soft);
+    }
+
+.cn-feedback-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
+}
+
+/* A thank-you that floats above the page (the editor doesn't reload). */
+.cn-toast {
+    position: fixed;
+    top: var(--space-4);
+    left: 50%;
+    z-index: 300;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
+    margin: 0;
+    transform: translateX(-50%);
+    box-shadow: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
+    transition: opacity 200ms;
+}

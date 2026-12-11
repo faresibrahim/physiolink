@@ -77,6 +77,12 @@
                         {
                             <partial name="~/Views/ClinicalNote/Fields/_Field.cshtml" model="new ClinicalNoteFieldViewModel { SectionKey = templateSection.Key, Field = field, Value = ClinicalNoteText.ValueOf(note.Content, field.Key) }" />
                         }
+                        <div class="cn-section-foot">
+                            <button type="button" class="cn-feedback-link" data-cn-feedback="@templateSection.Key" data-cn-feedback-title="@sectionTitle">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                @L["Suggest a change to this form"]
+                            </button>
+                        </div>
                     </div>
                 </details>
             }
@@ -199,6 +205,149 @@
         </div>
     </div>
 </div>
+
+@* ── Pilot feedback dialog: "Suggest a change to this form" ── *@
+<div class="modal-overlay" id="cnFeedbackModal" aria-modal="true" role="dialog" aria-labelledby="cnFeedbackTitle">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="cnFeedbackTitle">@L["Suggest a change to this form"]</h2>
+                <p class="modal-subtitle" id="cnFeedbackWhere"></p>
+            </div>
+            <button type="button" class="modal-close" data-cn-close aria-label="@L["Close"]">@Html.Raw(closeIcon)</button>
+        </div>
+        <form class="modal-form" id="cnFeedbackForm" novalidate data-no-loading autocomplete="off">
+            <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
+            <div class="form-group">
+                <label class="form-label" for="cnFeedbackMessage">@L["Your suggestion"]</label>
+                <textarea id="cnFeedbackMessage" class="form-input" rows="5" maxlength="2000" dir="auto"
+                          placeholder="@L["What should we add, remove or reword?"]"></textarea>
+                <div class="cn-feedback-meta">
+                    <span class="form-hint">@L["Please don't include patient details."]</span>
+                    <span class="form-hint" id="cnFeedbackCount" dir="ltr">0 / 2000</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-cn-close>@L["Cancel"]</button>
+                <button type="submit" class="btn btn-primary" id="cnFeedbackSubmit">@L["Send suggestion"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="alert alert-success alert-dismissible cn-toast" id="cnFeedbackToast" role="status" hidden>
+    <span class="cn-toast-text"></span>
+    <button type="button" class="alert-dismiss" aria-label="@L["Dismiss"]"></button>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        var URL = @Json.Serialize(Url.Action("Feedback"));
+        var FORM = {
+            key: @Json.Serialize(note.TemplateKey),
+            version: @Json.Serialize(note.TemplateVersion),
+            title: @Json.Serialize(L[title].Value)
+        };
+        var T = {
+            required: @Json.Serialize(L["Write your suggestion."].Value),
+            generic: @Json.Serialize(L["Something went wrong. Please try again."].Value),
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value)
+        };
+
+        function init() {
+            var modal = document.getElementById('cnFeedbackModal');
+            var form = document.getElementById('cnFeedbackForm');
+            var where = document.getElementById('cnFeedbackWhere');
+            var message = document.getElementById('cnFeedbackMessage');
+            var count = document.getElementById('cnFeedbackCount');
+            var submit = document.getElementById('cnFeedbackSubmit');
+            var toast = document.getElementById('cnFeedbackToast');
+            var tokenInput = document.querySelector('#cnEditorForm input[name="__RequestVerificationToken"]');
+            var sectionKey = null;
+            var toastTimer = null;
+            if (!modal || !tokenInput) return;
+
+            function updateCount() { count.textContent = message.value.length + ' / 2000'; }
+
+            function open(trigger) {
+                sectionKey = trigger.getAttribute('data-cn-feedback') || null;
+                var section = trigger.getAttribute('data-cn-feedback-title');
+                where.textContent = section ? FORM.title + ' · ' + section : FORM.title;
+                window.plForm.clearErrors(form);
+                message.value = '';
+                updateCount();
+                modal.classList.add('modal-visible');
+                window.plModal.opened(modal);
+                setTimeout(function () { message.focus(); }, 50);
+            }
+
+            function close() {
+                modal.classList.remove('modal-visible');
+                window.plModal.closed(modal);
+            }
+
+            function showToast(text) {
+                toast.querySelector('.cn-toast-text').textContent = text;
+                toast.style.opacity = '';
+                toast.hidden = false;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.style.opacity = '0';
+                    toastTimer = setTimeout(function () { toast.hidden = true; }, 200);
+                }, 4000);
+            }
+
+            document.addEventListener('click', function (e) {
+                var trigger = e.target.closest('[data-cn-feedback]');
+                if (trigger) open(trigger);
+            });
+            Array.prototype.forEach.call(modal.querySelectorAll('[data-cn-close]'), function (b) { b.addEventListener('click', close); });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('modal-visible')) close();
+            });
+            message.addEventListener('input', updateCount);
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                window.plForm.clearErrors(form);
+                if (!message.value.trim()) { window.plForm.setFieldError(message, T.required); message.focus(); return; }
+
+                var stopLoading = window.plLoading.start(submit);
+                fetch(URL, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': tokenInput.value },
+                    body: JSON.stringify({ templateKey: FORM.key, templateVersion: FORM.version, sectionKey: sectionKey, message: message.value })
+                }).then(function (res) {
+                    if (res.status === 401) { window.location.reload(); return; }
+                    return res.json().catch(function () { return {}; }).then(function (data) {
+                        stopLoading();
+                        if (res.ok) {
+                            close();
+                            showToast(data.message || '');
+                            return;
+                        }
+                        var errors = data.errors || {};
+                        var key = Object.keys(errors).filter(function (k) { return k.toLowerCase() === 'message'; })[0];
+                        if (key) window.plForm.setFieldError(message, errors[key][0]);
+                        else {
+                            var first = Object.keys(errors)[0];
+                            window.plForm.showFormError(form, (first && errors[first][0]) || data.message || T.generic);
+                        }
+                    });
+                }).catch(function () {
+                    stopLoading();
+                    window.plForm.showFormError(form, T.network);
+                });
+            });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    })();
+</script>
 
 <script>
     window.cnEditorConfig = {

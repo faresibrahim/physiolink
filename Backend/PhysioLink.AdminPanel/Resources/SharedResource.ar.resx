@@ -1783,4 +1783,31 @@
   <data name="Can be written on the day of the visit." xml:space="preserve">
     <value>يمكن كتابتها في يوم الزيارة.</value>
   </data>
+  <data name="Suggest a change to this form" xml:space="preserve">
+    <value>اقترح تعديلًا على هذا النموذج</value>
+  </data>
+  <data name="Your suggestion" xml:space="preserve">
+    <value>اقتراحك</value>
+  </data>
+  <data name="What should we add, remove or reword?" xml:space="preserve">
+    <value>ما الذي يجب إضافته أو حذفه أو إعادة صياغته؟</value>
+  </data>
+  <data name="Please don't include patient details." xml:space="preserve">
+    <value>يُرجى عدم ذكر بيانات المرضى.</value>
+  </data>
+  <data name="Send suggestion" xml:space="preserve">
+    <value>إرسال الاقتراح</value>
+  </data>
+  <data name="Write your suggestion." xml:space="preserve">
+    <value>اكتب اقتراحك.</value>
+  </data>
+  <data name="Thanks! Your suggestion was sent." xml:space="preserve">
+    <value>شكرًا! تم إرسال اقتراحك.</value>
+  </data>
+  <data name="This form doesn't exist." xml:space="preserve">
+    <value>هذا النموذج غير موجود.</value>
+  </data>
+  <data name="This section isn't part of the form." xml:space="preserve">
+    <value>هذا القسم ليس جزءًا من النموذج.</value>
+  </data>
 </root>
