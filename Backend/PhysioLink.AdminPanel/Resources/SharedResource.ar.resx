@@ -1834,4 +1834,19 @@
   <data name="The note's therapist can't be changed." xml:space="preserve">
     <value>لا يمكن تغيير معالج الملاحظة.</value>
   </data>
+  <data name="{0} is no longer active. This note will be written and signed by {1}, the patient's therapist." xml:space="preserve">
+    <value>{0} لم يعد نشطًا. سيكتب هذه الملاحظة ويوقّعها {1}، معالج المريض.</value>
+  </data>
+  <data name="{0} is no longer active. Assign an active therapist to this patient to sign this note." xml:space="preserve">
+    <value>{0} لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض لتوقيع هذه الملاحظة.</value>
+  </data>
+  <data name="{0} is no longer active. Assign an active therapist to this patient to add an addendum." xml:space="preserve">
+    <value>{0} لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض لإضافة ملحق.</value>
+  </data>
+  <data name="{0} is no longer active. Addenda are now written by {1}, the patient's therapist." xml:space="preserve">
+    <value>{0} لم يعد نشطًا. يكتب الملاحق الآن {1}، معالج المريض.</value>
+  </data>
+  <data name="This note's therapist is no longer active. Assign an active therapist to this patient to continue." xml:space="preserve">
+    <value>معالج هذه الملاحظة لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض للمتابعة.</value>
+  </data>
 </root>

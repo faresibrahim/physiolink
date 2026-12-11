@@ -10,6 +10,13 @@
     ViewData["NoIndex"] = true;
     var savedAt = PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(DateTime.SpecifyKind(note.UpdatedAt, DateTimeKind.Utc));
     var today = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    // Who saves and signs: the note's therapist, or the patient's current therapist
+    // once the note's therapist has left (the API decides; null: nobody can sign).
+    var actingId = note.ActingTherapistId ?? note.TherapistId;
+    var actingName = note.ActingTherapistName ?? note.TherapistName;
+    var handedOver = note.ActingTherapistId is { } a && a != note.TherapistId;
+    // Names in sentences: bidi-isolated and kept on one line.
+    string Iso(string? name) => "\u2068" + (name ?? "").Replace(' ', '\u00a0') + "\u2069";
     var closeIcon = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line></svg>";
 }
 
@@ -30,8 +37,8 @@
             <div class="form-group cn-meta-field">
                 @* Fixed when the note was created: the patient's assigned therapist. *@
                 <label class="form-label" for="cnTherapistName">@L["Therapist"]</label>
-                <input type="hidden" id="cnTherapist" value="@note.TherapistId" />
-                <input type="text" id="cnTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@note.TherapistName" />
+                <input type="hidden" id="cnTherapist" value="@actingId" />
+                <input type="text" id="cnTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@actingName" />
             </div>
             <div class="form-group cn-meta-field">
                 <label class="form-label" for="cnVisitDate">@L["Visit date"]</label>
@@ -44,6 +51,21 @@
             <span class="cn-save-text">@L["Saved · {0}", savedAt.ToString("HH:mm", CultureInfo.InvariantCulture)]</span>
         </div>
     </header>
+
+    @* The note's therapist has left: who takes it over, or why it can't be signed. *@
+    @if (handedOver)
+    {
+        <div class="alert alert-warning cn-handover" role="note">
+            @L["{0} is no longer active. This note will be written and signed by {1}, the patient's therapist.", Iso(note.TherapistName), Iso(actingName)]
+        </div>
+    }
+    else if (note.ActingTherapistId == null)
+    {
+        <div class="alert alert-warning cn-handover" role="note">
+            @L["{0} is no longer active. Assign an active therapist to this patient to sign this note.", Iso(note.TherapistName)]
+            <a href="@Url.Action("Detail", "Patients", new { id = Model.PatientId })">@L["Edit Patient"]</a>
+        </div>
+    }
 
     @* Stops autosave: shown on a version conflict, a signed/deleted note, or an expired session. *@
     <div class="alert alert-danger cn-banner" id="cnBanner" role="alert" hidden>
@@ -160,10 +182,10 @@
             </div>
 
             <div class="form-group">
-                @* Signed by the note's own therapist. *@
+                @* Signed by the note's own therapist (or whoever took it over). *@
                 <label class="form-label" for="cnSignTherapistName">@L["Signed by"]</label>
-                <input type="hidden" id="cnSignTherapist" value="@note.TherapistId" />
-                <input type="text" id="cnSignTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@note.TherapistName" />
+                <input type="hidden" id="cnSignTherapist" value="@actingId" />
+                <input type="text" id="cnSignTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@actingName" />
             </div>
             <div class="form-group">
                 <label class="cn-check">

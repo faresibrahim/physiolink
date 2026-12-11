@@ -87,6 +87,10 @@ public class ClinicalNoteResponse
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("version")] public uint Version { get; set; }
     [JsonPropertyName("addenda")] public List<ClinicalNoteAddendumResponse> Addenda { get; set; } = [];
+    // Who writes on the note now: its therapist while active, else the patient's
+    // current therapist; null when nobody can (assign an active therapist).
+    [JsonPropertyName("actingTherapistId")] public Guid? ActingTherapistId { get; set; }
+    [JsonPropertyName("actingTherapistName")] public string? ActingTherapistName { get; set; }
 
     public bool IsSigned => Status == ClinicalNoteStatuses.Signed;
 }
