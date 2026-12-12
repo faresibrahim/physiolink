@@ -4,7 +4,7 @@ These are the Arabic labels in the clinical notes forms (initial assessment and 
 
 Bold rows are field names; indented rows (•) are the choices offered for the field above them.
 
-Total items: 145.
+Total items: 146.
 
 ## Initial assessment form
 
@@ -193,6 +193,7 @@ Total items: 145.
 | &nbsp;&nbsp;• Therapeutic exercise | التمارين العلاجية |
 | &nbsp;&nbsp;• Electrotherapy / TENS | العلاج الكهربائي / TENS |
 | &nbsp;&nbsp;• Ultrasound | الموجات فوق الصوتية |
+| &nbsp;&nbsp;• Shockwave therapy | العلاج بالموجات التصادمية |
 | &nbsp;&nbsp;• Heat | العلاج الحراري |
 | &nbsp;&nbsp;• Cold | العلاج بالتبريد |
 | &nbsp;&nbsp;• Dry needling | الإبر الجافة |

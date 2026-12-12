@@ -4,7 +4,8 @@ using static PhysioLink.Application.ClinicalNotes.Templates.TemplateParts;
 namespace PhysioLink.Application.ClinicalNotes.Templates
 {
     // initial_assessment v2: one pain rating, on the visual analogue scale (VAS),
-    // replaces v1's current / worst / best 0-10 scales. Everything else is as in v1.
+    // replaces v1's current / worst / best 0-10 scales. Interventions add
+    // shockwave therapy. Everything else is as in v1.
     // Once a note has been saved against this version, do not edit it in place:
     // copy this file to InitialAssessmentV3 and change the copy.
     // Arabic labels are drafts and must be reviewed by a physiotherapist partner
@@ -427,7 +428,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                         },
                         new()
                         {
-                            Key = "interventions", Type = FieldTypes.MultiSelect, Options = ClinicalOptionsV1.Interventions,
+                            Key = "interventions", Type = FieldTypes.MultiSelect, Options = ClinicalOptionsV2.Interventions,
                             LabelEn = "Planned interventions",
                             LabelAr = "التدخلات العلاجية المخطط لها", // TODO(ar-review)
                         },

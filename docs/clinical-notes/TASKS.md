@@ -168,11 +168,13 @@ Field types for v1: `text`, `textarea`, `number`, `scale` (0–10 buttons), `sel
 - **Objective:** observation/posture (textarea), palpation (textarea), ROM (table: joint, movement, side [L/R], active°, passive°, end-feel/notes), strength MMT (table: muscle/group, side, grade [0–5 select incl. 3+/4-/4+], notes), special tests (table: test, side, result [positive/negative/equivocal], notes), neurological screen (textarea), outcome measures (table: measure name, score, notes; free-text names like ODI/NDI/LEFS/DASH in v1), gait/balance/function (textarea).
 - **Assessment:** clinical impression / PT diagnosis (textarea, *required*), problem list (textarea), prognosis (select: good / fair / poor), short-term goals (table: goal, target date), long-term goals (table: goal, target date).
 - **Plan:** frequency (number, sessions/week), duration (number, weeks), planned interventions (multiselect: manual therapy, therapeutic exercise, electrotherapy/TENS, ultrasound, heat, cold, dry needling, taping, traction, patient education, home exercise program, other), plan details (textarea, *required*), HEP notes (textarea), next review date (date).
+  - _v2 (12/12/2026):_ interventions add shockwave therapy.
 
 **`soap_note` v1**
 - **Subjective:** patient report (textarea, *required*), pain NPRS today (scale, *promote → PainScore*), changes since last visit (textarea), HEP adherence (select: full / partial / none / n/a).
   - _v2 (12/12/2026):_ pain today uses the same VAS field as the assessment (`pain_vas`). v1 notes keep the 0–10 scale.
 - **Objective:** interventions provided (multiselect, same options as above, *copy forward*), treatment details (textarea, *copy forward*), measurements (table, same columns as ROM), response to treatment (textarea).
+  - _v2 (12/12/2026):_ interventions add shockwave therapy.
 - **Assessment:** progress toward goals (select: improving / no change / worse), assessment (textarea, *required*).
 - **Plan:** plan for next session (textarea, *required*, *copy forward*), HEP changes (textarea), next visit (date).
 

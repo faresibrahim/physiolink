@@ -5,8 +5,9 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
 {
     // soap_note v2, the daily treatment note: pain today is rated on the visual
     // analogue scale (VAS), as in initial_assessment v2, instead of v1's 0-10 scale.
-    // Everything else is as in v1. Once a note has been saved against this version,
-    // do not edit it in place: copy this file to SoapNoteV3 and change the copy.
+    // Interventions add shockwave therapy. Everything else is as in v1. Once a note has
+    // been saved against this version, do not edit it in place: copy this file to
+    // SoapNoteV3 and change the copy.
     // Arabic labels are drafts and must be reviewed by a physiotherapist partner
     // before the pilot (search for TODO(ar-review)).
     public static class SoapNoteV2
@@ -74,7 +75,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                         new()
                         {
                             Key = "interventions_provided", Type = FieldTypes.MultiSelect, CopyForward = true,
-                            Options = ClinicalOptionsV1.Interventions,
+                            Options = ClinicalOptionsV2.Interventions,
                             LabelEn = "Interventions provided",
                             LabelAr = "التدخلات العلاجية المقدَّمة", // TODO(ar-review)
                         },

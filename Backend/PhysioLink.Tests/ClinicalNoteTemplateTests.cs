@@ -50,6 +50,20 @@ public class ClinicalNoteTemplateRegistryTests
         Assert.Equal(v1.FindIndex(f => f.Key == replaced), v2.FindIndex(f => f.Key == "pain_vas"));
     }
 
+    [Theory]
+    [InlineData("initial_assessment", "interventions")]
+    [InlineData("soap_note", "interventions_provided")]
+    public void V2_Forms_Offer_Shockwave_And_V1_Forms_Do_Not(string key, string field)
+    {
+        var registry = ClinicalNoteTemplateRegistry.CreateDefault();
+        IReadOnlyList<FieldOption> Options(int version) =>
+            registry.Get(key, version)!.AllFields().Single(e => e.Field.Key == field).Field.Options!;
+
+        Assert.DoesNotContain(Options(1), o => o.Value == "shockwave");
+        Assert.Contains(Options(2), o => o.Value == "shockwave");
+        Assert.Equal(Options(1), Options(2).Where(o => o.Value != "shockwave"));
+    }
+
     [Fact]
     public void Vas_Field_With_Another_Range_Is_Reported()
     {
