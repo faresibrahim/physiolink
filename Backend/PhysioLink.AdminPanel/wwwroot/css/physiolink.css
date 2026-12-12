@@ -6288,6 +6288,105 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
         outline-offset: 2px;
     }
 
+/* Visual analogue scale: a plain line with end stops and the patient's mark.
+   No numbers or ticks on the line; that is what makes it a VAS. */
+.cn-vas {
+    max-width: 560px;
+}
+
+.cn-vas-line {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    /* The line, and a stop at each end. */
+    background:
+        linear-gradient(var(--text-primary), var(--text-primary)) center / 100% 2px no-repeat,
+        linear-gradient(var(--text-primary), var(--text-primary)) left center / 2px 20px no-repeat,
+        linear-gradient(var(--text-primary), var(--text-primary)) right center / 2px 20px no-repeat;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+    .cn-vas-line::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 6px;
+        height: 32px;
+        border: 0;
+        border-radius: 3px;
+        background: var(--primary);
+    }
+
+    .cn-vas-line::-moz-range-thumb {
+        width: 6px;
+        height: 32px;
+        border: 0;
+        border-radius: 3px;
+        background: var(--primary);
+    }
+
+    .cn-vas-line:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+.cn-vas[data-empty="true"] .cn-vas-line::-webkit-slider-thumb {
+    opacity: 0;
+}
+
+.cn-vas[data-empty="true"] .cn-vas-line::-moz-range-thumb {
+    opacity: 0;
+}
+
+.cn-vas-anchors {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.cn-vas-result {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 44px;
+}
+
+.cn-vas-value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.cn-vas[data-empty="true"] .cn-vas-value {
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.cn-vas-clear {
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+    .cn-vas-clear:hover {
+        text-decoration: underline;
+    }
+
+    .cn-vas-clear[hidden] {
+        display: none;
+    }
+
 /* Multi-select chips */
 .cn-chips {
     display: flex;

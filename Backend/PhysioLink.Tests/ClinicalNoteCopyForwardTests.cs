@@ -13,6 +13,21 @@ public class ClinicalNoteCopyForwardTests
         return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
     }
 
+    // Patients' previous notes were written with v1; new ones start on v2.
+    [Fact]
+    public void A_V1_Soap_Note_Carries_Over_To_V2_Without_Its_Pain_Score()
+    {
+        const string previous = """
+            {"patient_report":"better","pain_today":3,"treatment_details":"STM","next_session_plan":"progress"}
+            """;
+
+        var copied = Copy(SoapNoteV1.Definition, previous, SoapNoteV2.Definition);
+
+        Assert.Equal(["next_session_plan", "treatment_details"], copied.Keys.Order());
+        Assert.Equal("STM", copied["treatment_details"].GetString());
+        Assert.Equal("progress", copied["next_session_plan"].GetString());
+    }
+
     [Fact]
     public void Soap_To_Soap_Copies_Only_CopyForward_Fields()
     {

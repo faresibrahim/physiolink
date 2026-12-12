@@ -4,7 +4,7 @@ These are the Arabic labels in the clinical notes forms (initial assessment and 
 
 Bold rows are field names; indented rows (•) are the choices offered for the field above them.
 
-Total items: 145.
+Total items: 146.
 
 ## Initial assessment form
 
@@ -46,9 +46,9 @@ Total items: 145.
 | **History of present condition** | تاريخ الحالة الحالية |
 | **Onset date** | تاريخ بدء الأعراض |
 | **Mechanism of injury** | آلية الإصابة |
-| **Current pain (NPRS)** | شدة الألم الحالية (NPRS) |
-| **Worst pain** | أشد ألم |
-| **Best pain** | أخف ألم |
+| **Current pain (VAS)** | شدة الألم الحالية (VAS) |
+| &nbsp;&nbsp;• No pain (left end of the line) | لا ألم |
+| &nbsp;&nbsp;• Worst pain imaginable (right end of the line) | أسوأ ألم يمكن تخيّله |
 | **Pain quality** | طبيعة الألم |
 | &nbsp;&nbsp;• Sharp | حاد |
 | &nbsp;&nbsp;• Dull | مبهم |
@@ -140,7 +140,7 @@ Total items: 145.
 | English | Arabic (please check) |
 |---|---|
 | **Patient report** | إفادة المريض |
-| **Pain today (NPRS)** | شدة الألم اليوم (NPRS) |
+| **Pain today (VAS)** | شدة الألم اليوم (VAS) |
 | **Changes since last visit** | التغيّرات منذ الزيارة السابقة |
 | **Home exercise adherence** | الالتزام بالتمارين المنزلية |
 | &nbsp;&nbsp;• Full | كامل |
@@ -193,6 +193,7 @@ Total items: 145.
 | &nbsp;&nbsp;• Therapeutic exercise | التمارين العلاجية |
 | &nbsp;&nbsp;• Electrotherapy / TENS | العلاج الكهربائي / TENS |
 | &nbsp;&nbsp;• Ultrasound | الموجات فوق الصوتية |
+| &nbsp;&nbsp;• Shockwave therapy | العلاج بالموجات التصادمية |
 | &nbsp;&nbsp;• Heat | العلاج الحراري |
 | &nbsp;&nbsp;• Cold | العلاج بالتبريد |
 | &nbsp;&nbsp;• Dry needling | الإبر الجافة |

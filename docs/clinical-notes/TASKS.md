@@ -164,13 +164,17 @@ Field types for v1: `text`, `textarea`, `number`, `scale` (0–10 buttons), `sel
 **`initial_assessment` v1**
 - **Header:** referral source (select: self / physician / other), referring physician (text), medical diagnosis (text), body region (multiselect: neck, shoulder, elbow, wrist/hand, thoracic, lumbar, hip, knee, ankle/foot, other), side (select: left / right / bilateral / n/a).
 - **Subjective:** chief complaint (textarea, *required*), history of present condition (textarea), onset date (date), mechanism of injury (text), current pain NPRS (scale, *promote → PainScore*), worst pain (scale), best pain (scale), pain quality (multiselect: sharp, dull, aching, burning, tingling, numbness, throbbing), aggravating factors (textarea), easing factors (textarea), 24-hour pattern (textarea), past medical history (textarea), medications (textarea), red-flag screen (checklist: none, unexplained weight loss, night pain unrelieved by rest, bowel/bladder changes, saddle anaesthesia, fever/malaise, history of cancer, recent trauma), occupation / activity level (text), patient goals (textarea).
+  - _v2 (12/12/2026):_ the three pain scales are replaced by one **current pain (VAS)** field, `pain_vas` (type `vas`: a mark on an unnumbered line, "no pain" to "worst pain imaginable", stored as 0–100 mm, shown as 0.0–10.0, *promote → PainScore* rounded to 0–10). v1 notes keep their three scales.
 - **Objective:** observation/posture (textarea), palpation (textarea), ROM (table: joint, movement, side [L/R], active°, passive°, end-feel/notes), strength MMT (table: muscle/group, side, grade [0–5 select incl. 3+/4-/4+], notes), special tests (table: test, side, result [positive/negative/equivocal], notes), neurological screen (textarea), outcome measures (table: measure name, score, notes; free-text names like ODI/NDI/LEFS/DASH in v1), gait/balance/function (textarea).
 - **Assessment:** clinical impression / PT diagnosis (textarea, *required*), problem list (textarea), prognosis (select: good / fair / poor), short-term goals (table: goal, target date), long-term goals (table: goal, target date).
 - **Plan:** frequency (number, sessions/week), duration (number, weeks), planned interventions (multiselect: manual therapy, therapeutic exercise, electrotherapy/TENS, ultrasound, heat, cold, dry needling, taping, traction, patient education, home exercise program, other), plan details (textarea, *required*), HEP notes (textarea), next review date (date).
+  - _v2 (12/12/2026):_ interventions add shockwave therapy.
 
 **`soap_note` v1**
 - **Subjective:** patient report (textarea, *required*), pain NPRS today (scale, *promote → PainScore*), changes since last visit (textarea), HEP adherence (select: full / partial / none / n/a).
+  - _v2 (12/12/2026):_ pain today uses the same VAS field as the assessment (`pain_vas`). v1 notes keep the 0–10 scale.
 - **Objective:** interventions provided (multiselect, same options as above, *copy forward*), treatment details (textarea, *copy forward*), measurements (table, same columns as ROM), response to treatment (textarea).
+  - _v2 (12/12/2026):_ interventions add shockwave therapy.
 - **Assessment:** progress toward goals (select: improving / no change / worse), assessment (textarea, *required*).
 - **Plan:** plan for next session (textarea, *required*, *copy forward*), HEP changes (textarea), next visit (date).
 

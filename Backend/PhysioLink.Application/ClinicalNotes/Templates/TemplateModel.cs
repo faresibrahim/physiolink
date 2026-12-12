@@ -51,7 +51,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         // select / multiselect / checklist.
         public IReadOnlyList<FieldOption>? Options { get; init; }
 
-        // number / scale.
+        // number / scale / vas.
         public decimal? Min { get; init; }
         public decimal? Max { get; init; }
         public string? UnitEn { get; init; }
@@ -98,6 +98,11 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public const string Textarea = "textarea";
         public const string Number = "number";
         public const string Scale = "scale";
+
+        // Visual analogue scale: a mark on an unnumbered line between two anchors,
+        // stored as whole millimetres of the standard 100 mm line (0-100).
+        public const string Vas = "vas";
+
         public const string Select = "select";
         public const string MultiSelect = "multiselect";
         public const string Checklist = "checklist";
@@ -106,7 +111,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
 
         public static readonly IReadOnlySet<string> All = new HashSet<string>
         {
-            Text, Textarea, Number, Scale, Select, MultiSelect, Checklist, Date, Table
+            Text, Textarea, Number, Scale, Vas, Select, MultiSelect, Checklist, Date, Table
         };
 
         public static bool HasOptions(string type) =>
@@ -143,6 +148,8 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public const int MaxContentBytes = 256 * 1024;
         public const int ScaleMin = 0;
         public const int ScaleMax = 10;
+        public const int VasMin = 0;
+        public const int VasMax = 100;
         public const string DateFormat = "yyyy-MM-dd";
     }
 

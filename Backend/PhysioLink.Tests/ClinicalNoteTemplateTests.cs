@@ -21,10 +21,56 @@ public class ClinicalNoteTemplateRegistryTests
 
         Assert.Equal(2, registry.GetAllLatest().Count);
         Assert.Same(InitialAssessmentV1.Definition, registry.Get("initial_assessment", 1));
-        Assert.Same(SoapNoteV1.Definition, registry.GetLatest("soap_note"));
-        Assert.Same(SoapNoteV1.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
+        Assert.Same(InitialAssessmentV2.Definition, registry.GetLatest("initial_assessment"));
+        Assert.Same(SoapNoteV1.Definition, registry.Get("soap_note", 1));
+        Assert.Same(SoapNoteV2.Definition, registry.GetLatest("soap_note"));
+        Assert.Same(SoapNoteV2.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
         Assert.Null(registry.Get("soap_note", 99));
         Assert.Null(registry.GetLatest("nope"));
+    }
+
+    // Both v2 forms rate pain with one VAS where v1 had 0-10 scales, and change
+    // nothing else.
+    [Theory]
+    [InlineData("initial_assessment", "pain_current")]
+    [InlineData("soap_note", "pain_today")]
+    public void V2_Forms_Have_One_Pain_Scale_And_Are_Otherwise_V1(string key, string replaced)
+    {
+        static List<(string Section, string Key, string Type, string En, string Ar, bool Required, bool Copied)> Fields(TemplateDefinition t) =>
+            t.AllFields().Select(e => (e.Section.Key, e.Field.Key, e.Field.Type, e.Field.LabelEn, e.Field.LabelAr,
+                e.Field.RequiredToSign, e.Field.CopyForward)).ToList();
+
+        string[] pain = ["pain_current", "pain_worst", "pain_best", "pain_today", "pain_vas"];
+        var registry = ClinicalNoteTemplateRegistry.CreateDefault();
+        var v1 = Fields(registry.Get(key, 1)!);
+        var v2 = Fields(registry.Get(key, 2)!);
+
+        Assert.Equal(["pain_vas"], v2.Select(f => f.Key).Intersect(pain));
+        Assert.Equal(v1.Where(f => !pain.Contains(f.Key)), v2.Where(f => !pain.Contains(f.Key)));
+        Assert.Equal(v1.FindIndex(f => f.Key == replaced), v2.FindIndex(f => f.Key == "pain_vas"));
+    }
+
+    [Theory]
+    [InlineData("initial_assessment", "interventions")]
+    [InlineData("soap_note", "interventions_provided")]
+    public void V2_Forms_Offer_Shockwave_And_V1_Forms_Do_Not(string key, string field)
+    {
+        var registry = ClinicalNoteTemplateRegistry.CreateDefault();
+        IReadOnlyList<FieldOption> Options(int version) =>
+            registry.Get(key, version)!.AllFields().Single(e => e.Field.Key == field).Field.Options!;
+
+        Assert.DoesNotContain(Options(1), o => o.Value == "shockwave");
+        Assert.Contains(Options(2), o => o.Value == "shockwave");
+        Assert.Equal(Options(1), Options(2).Where(o => o.Value != "shockwave"));
+    }
+
+    [Fact]
+    public void Vas_Field_With_Another_Range_Is_Reported()
+    {
+        var broken = WithExtraField(SoapNoteV1.Definition, "plan",
+            new Field { Key = "extra_vas", Type = FieldTypes.Vas, LabelEn = "x", LabelAr = "x", Min = 0, Max = 10 });
+
+        Assert.Single(ClinicalNoteTemplateRegistry.Check([broken]));
     }
 
     [Fact]
@@ -375,6 +421,33 @@ public class ClinicalNoteContentValidatorTests
         Assert.Equal(0, ClinicalNoteContentValidator.ExtractPromoted(Soap, Json(new JsonObject { ["pain_today"] = 0 })).PainScore);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(4, 0)]
+    [InlineData(5, 1)]
+    [InlineData(64, 6)]
+    [InlineData(65, 7)]
+    [InlineData(100, 10)]
+    public void PainScore_From_A_Vas_Mark_Is_Rounded_To_0_To_10(int mm, int expected)
+    {
+        var content = Json(new JsonObject { ["pain_vas"] = mm });
+
+        Assert.Empty(ClinicalNoteContentValidator.Validate(InitialAssessmentV2.Definition, content, forSigning: false));
+        Assert.Equal(expected, ClinicalNoteContentValidator.ExtractPromoted(InitialAssessmentV2.Definition, content).PainScore);
+    }
+
+    [Theory]
+    [InlineData(101)]
+    [InlineData(-1)]
+    [InlineData(6.4)]
+    public void Vas_Outside_0_To_100_Or_Fractional_Is_Rejected(double mark)
+    {
+        var content = Json(new JsonObject { ["pain_vas"] = mark });
+
+        Assert.Equal(["subjective.pain_vas"], ClinicalNoteContentValidator.Validate(InitialAssessmentV2.Definition, content, forSigning: false).Keys);
+        Assert.Null(ClinicalNoteContentValidator.ExtractPromoted(InitialAssessmentV2.Definition, content).PainScore);
+    }
+
     [Fact]
     public void PainScore_Is_Null_When_Missing_Or_Invalid()
     {
@@ -422,7 +495,7 @@ public class ClinicalNoteTemplatesControllerTests
     }
 
     [Theory]
-    [InlineData("soap_note", 2)]
+    [InlineData("soap_note", 99)]
     [InlineData("discharge_summary", 1)]
     public void GetVersion_Unknown_Returns_404(string key, int version)
     {

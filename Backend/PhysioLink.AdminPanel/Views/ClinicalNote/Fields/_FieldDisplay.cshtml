@@ -25,6 +25,10 @@
                 <span dir="ltr">@ClinicalNoteText.AsString(value)/@((int)(field.Max ?? 10))</span>
                 break;
 
+            case "vas":
+                <span dir="ltr">@ClinicalNoteText.FormatVas(value)</span>
+                break;
+
             case "select":
                 @ClinicalNoteText.OptionLabel(field.Options, ClinicalNoteText.AsString(value))
                 break;
