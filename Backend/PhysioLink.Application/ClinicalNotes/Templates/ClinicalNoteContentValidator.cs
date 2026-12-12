@@ -90,7 +90,10 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                     value.TryGetInt32(out var score) &&
                     InRange(score, field.Min ?? FieldLimits.ScaleMin, field.Max ?? FieldLimits.ScaleMax))
                 {
-                    painScore = score;
+                    // PainScore is 0-10. A VAS mark is 0-100 mm, so 64 mm (6.4) -> 6.
+                    painScore = field.Type == FieldTypes.Vas
+                        ? (int)Math.Round(score / 10m, MidpointRounding.AwayFromZero)
+                        : score;
                 }
             }
 
@@ -114,6 +117,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                     break;
 
                 case FieldTypes.Scale:
+                case FieldTypes.Vas:
                     var min = field.Min ?? FieldLimits.ScaleMin;
                     var max = field.Max ?? FieldLimits.ScaleMax;
                     if (value.ValueKind != JsonValueKind.Number ||

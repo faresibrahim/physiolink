@@ -46,9 +46,9 @@ Total items: 145.
 | **History of present condition** | تاريخ الحالة الحالية |
 | **Onset date** | تاريخ بدء الأعراض |
 | **Mechanism of injury** | آلية الإصابة |
-| **Current pain (NPRS)** | شدة الألم الحالية (NPRS) |
-| **Worst pain** | أشد ألم |
-| **Best pain** | أخف ألم |
+| **Current pain (VAS)** | شدة الألم الحالية (VAS) |
+| &nbsp;&nbsp;• No pain (left end of the line) | لا ألم |
+| &nbsp;&nbsp;• Worst pain imaginable (right end of the line) | أسوأ ألم يمكن تخيّله |
 | **Pain quality** | طبيعة الألم |
 | &nbsp;&nbsp;• Sharp | حاد |
 | &nbsp;&nbsp;• Dull | مبهم |

@@ -11,6 +11,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public static IReadOnlyList<TemplateDefinition> PublishedTemplates =>
         [
             InitialAssessmentV1.Definition,
+            InitialAssessmentV2.Definition,
             SoapNoteV1.Definition,
         ];
 
@@ -162,6 +163,12 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                 }
             }
 
+            if (field.Type == FieldTypes.Vas &&
+                (field.Min != FieldLimits.VasMin || field.Max != FieldLimits.VasMax))
+            {
+                problems.Add($"{fieldName}: vas fields run from {FieldLimits.VasMin} to {FieldLimits.VasMax}.");
+            }
+
             if (field.Min is { } lo && field.Max is { } hi && lo > hi)
                 problems.Add($"{fieldName}: Min is greater than Max.");
 
@@ -175,8 +182,8 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
             {
                 if (!PromoteTargets.All.Contains(field.PromoteTo))
                     problems.Add($"{fieldName}: unknown promote target '{field.PromoteTo}'.");
-                else if (field.PromoteTo == PromoteTargets.PainScore && field.Type != FieldTypes.Scale)
-                    problems.Add($"{fieldName}: only a scale field can promote to PainScore.");
+                else if (field.PromoteTo == PromoteTargets.PainScore && field.Type is not (FieldTypes.Scale or FieldTypes.Vas))
+                    problems.Add($"{fieldName}: only a scale or vas field can promote to PainScore.");
             }
         }
 

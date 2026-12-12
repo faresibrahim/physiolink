@@ -106,6 +106,9 @@
                 case 'scale':
                     var on = el.querySelector('[aria-checked="true"]');
                     return on ? parseInt(on.getAttribute('data-value'), 10) : undefined;
+                case 'vas':
+                    var vas = el.querySelector('.cn-vas');
+                    return vas.getAttribute('data-empty') === 'true' ? undefined : parseInt(vas.querySelector('.cn-vas-line').value, 10);
                 case 'select':
                 case 'date':
                     return textValue(el.querySelector('select, input').value);
@@ -429,9 +432,30 @@
         }
         updateAddButtons();
 
+        // VAS: the line has no mark until it is touched, and the mark can be cleared.
+        function setVas(vas, marked) {
+            var line = vas.querySelector('.cn-vas-line');
+            if (!marked) line.value = 0;
+            var text = marked ? (parseInt(line.value, 10) / 10).toFixed(1) + ' / 10' : vas.getAttribute('data-empty-text');
+            vas.setAttribute('data-empty', marked ? 'false' : 'true');
+            vas.querySelector('.cn-vas-value').textContent = text;
+            line.setAttribute('aria-valuetext', text);
+            vas.querySelector('.cn-vas-clear').hidden = !marked;
+        }
+
         form.addEventListener('input', function (e) {
             if (e.target.classList.contains('cn-autogrow')) autoGrow(e.target);
+            if (e.target.classList.contains('cn-vas-line')) setVas(e.target.closest('.cn-vas'), true);
             markChanged();
+        });
+
+        // An unmarked line sits at 0, so choosing exactly "no pain" moves nothing and
+        // fires no "input": take the key press (or the click, below) as the mark.
+        form.addEventListener('keydown', function (e) {
+            if (!e.target.classList.contains('cn-vas-line')) return;
+            if (['Home', 'ArrowLeft', 'ArrowDown', 'PageDown'].indexOf(e.key) < 0) return;
+            var vas = e.target.closest('.cn-vas');
+            if (vas.getAttribute('data-empty') === 'true') { setVas(vas, true); markChanged(); }
         });
         // Checkboxes, selects and dates fire "input" too, so no "change" listener on
         // the form (a late "change" after a save would mark it dirty again).
@@ -447,6 +471,19 @@
                 });
                 if (!wasOn) scaleBtn.setAttribute('aria-checked', 'true');
                 markChanged();
+                return;
+            }
+
+            var vas = e.target.closest('.cn-vas');
+            if (vas) {
+                if (e.target.closest('.cn-vas-clear')) {
+                    setVas(vas, false);
+                    vas.querySelector('.cn-vas-line').focus();
+                    markChanged();
+                } else if (e.target.classList.contains('cn-vas-line') && vas.getAttribute('data-empty') === 'true') {
+                    setVas(vas, true);
+                    markChanged();
+                }
                 return;
             }
 

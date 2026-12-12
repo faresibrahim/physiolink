@@ -2014,4 +2014,16 @@
   <data name="Next: {0}" xml:space="preserve">
     <value>التالي: {0}</value>
   </data>
+  <data name="No pain" xml:space="preserve">
+    <value>لا ألم</value>
+  </data>
+  <data name="Worst pain imaginable" xml:space="preserve">
+    <value>أسوأ ألم يمكن تخيّله</value>
+  </data>
+  <data name="Not marked yet" xml:space="preserve">
+    <value>لم تُحدَّد بعد</value>
+  </data>
+  <data name="Clear mark" xml:space="preserve">
+    <value>مسح العلامة</value>
+  </data>
 </root>

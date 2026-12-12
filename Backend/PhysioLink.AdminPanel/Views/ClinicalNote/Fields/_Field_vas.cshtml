@@ -1,0 +1,21 @@
+@model ClinicalNoteFieldViewModel
+@* Visual analogue scale: one line, no numbers or ticks on it, "no pain" at one end
+   and "worst pain imaginable" at the other. The patient's mark is stored as 0-100
+   (mm of the standard 100 mm line) and read out as 0.0-10.0. Until the line is
+   touched there is no mark (data-empty), so an unanswered field is never "0". *@
+@{
+    var current = ClinicalNoteText.AsInt(Model.Value);
+}
+<div class="cn-vas" id="@Model.InputId" dir="ltr" data-empty="@(current == null ? "true" : "false")" data-empty-text="@L["Not marked yet"]">
+    <input type="range" class="cn-vas-line" min="0" max="100" step="1" value="@(current ?? 0)" autocomplete="off"
+           aria-labelledby="@(Model.InputId)_label" aria-describedby="@(Model.InputId)_anchors"
+           aria-valuetext="@(current == null ? L["Not marked yet"].Value : ClinicalNoteText.FormatVas(Model.Value))" />
+    <div class="cn-vas-anchors" id="@(Model.InputId)_anchors">
+        <span dir="auto">@L["No pain"]</span>
+        <span dir="auto">@L["Worst pain imaginable"]</span>
+    </div>
+    <div class="cn-vas-result">
+        <output class="cn-vas-value" dir="auto">@(current == null ? L["Not marked yet"].Value : ClinicalNoteText.FormatVas(Model.Value))</output>
+        <button type="button" class="cn-vas-clear" hidden="@(current == null)">@L["Clear mark"]</button>
+    </div>
+</div>
