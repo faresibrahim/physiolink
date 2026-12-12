@@ -13,6 +13,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
             InitialAssessmentV1.Definition,
             InitialAssessmentV2.Definition,
             SoapNoteV1.Definition,
+            SoapNoteV2.Definition,
         ];
 
         private const int MaxTemplateKeyLength = 50;

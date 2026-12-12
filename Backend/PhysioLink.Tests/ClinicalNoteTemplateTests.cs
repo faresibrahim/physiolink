@@ -22,26 +22,32 @@ public class ClinicalNoteTemplateRegistryTests
         Assert.Equal(2, registry.GetAllLatest().Count);
         Assert.Same(InitialAssessmentV1.Definition, registry.Get("initial_assessment", 1));
         Assert.Same(InitialAssessmentV2.Definition, registry.GetLatest("initial_assessment"));
-        Assert.Same(SoapNoteV1.Definition, registry.GetLatest("soap_note"));
-        Assert.Same(SoapNoteV1.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
+        Assert.Same(SoapNoteV1.Definition, registry.Get("soap_note", 1));
+        Assert.Same(SoapNoteV2.Definition, registry.GetLatest("soap_note"));
+        Assert.Same(SoapNoteV2.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
         Assert.Null(registry.Get("soap_note", 99));
         Assert.Null(registry.GetLatest("nope"));
     }
 
-    // v2 swaps v1's three pain scales for one VAS and changes nothing else.
-    [Fact]
-    public void Assessment_V2_Has_One_Pain_Scale_And_Is_Otherwise_V1()
+    // Both v2 forms rate pain with one VAS where v1 had 0-10 scales, and change
+    // nothing else.
+    [Theory]
+    [InlineData("initial_assessment", "pain_current")]
+    [InlineData("soap_note", "pain_today")]
+    public void V2_Forms_Have_One_Pain_Scale_And_Are_Otherwise_V1(string key, string replaced)
     {
-        static IEnumerable<(string, string, string, string, string)> Fields(TemplateDefinition t) =>
-            t.AllFields().Select(e => (e.Section.Key, e.Field.Key, e.Field.Type, e.Field.LabelEn, e.Field.LabelAr));
+        static List<(string Section, string Key, string Type, string En, string Ar, bool Required, bool Copied)> Fields(TemplateDefinition t) =>
+            t.AllFields().Select(e => (e.Section.Key, e.Field.Key, e.Field.Type, e.Field.LabelEn, e.Field.LabelAr,
+                e.Field.RequiredToSign, e.Field.CopyForward)).ToList();
 
-        string[] pain = ["pain_current", "pain_worst", "pain_best", "pain_vas"];
-        var v1 = Fields(InitialAssessmentV1.Definition).ToList();
-        var v2 = Fields(InitialAssessmentV2.Definition).ToList();
+        string[] pain = ["pain_current", "pain_worst", "pain_best", "pain_today", "pain_vas"];
+        var registry = ClinicalNoteTemplateRegistry.CreateDefault();
+        var v1 = Fields(registry.Get(key, 1)!);
+        var v2 = Fields(registry.Get(key, 2)!);
 
-        Assert.Equal(["pain_vas"], v2.Select(f => f.Item2).Intersect(pain));
-        Assert.Equal(v1.Where(f => !pain.Contains(f.Item2)), v2.Where(f => !pain.Contains(f.Item2)));
-        Assert.Equal(v1.FindIndex(f => f.Item2 == "pain_current"), v2.FindIndex(f => f.Item2 == "pain_vas"));
+        Assert.Equal(["pain_vas"], v2.Select(f => f.Key).Intersect(pain));
+        Assert.Equal(v1.Where(f => !pain.Contains(f.Key)), v2.Where(f => !pain.Contains(f.Key)));
+        Assert.Equal(v1.FindIndex(f => f.Key == replaced), v2.FindIndex(f => f.Key == "pain_vas"));
     }
 
     [Fact]
@@ -475,7 +481,7 @@ public class ClinicalNoteTemplatesControllerTests
     }
 
     [Theory]
-    [InlineData("soap_note", 2)]
+    [InlineData("soap_note", 99)]
     [InlineData("discharge_summary", 1)]
     public void GetVersion_Unknown_Returns_404(string key, int version)
     {

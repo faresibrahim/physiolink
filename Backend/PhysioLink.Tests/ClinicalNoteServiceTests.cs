@@ -247,7 +247,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         Assert.NotNull(note);
         Assert.Equal(ClinicalNoteStatus.Draft, note!.Status);
         Assert.Equal("soap_note", note.TemplateKey);
-        Assert.Equal(1, note.TemplateVersion);
+        Assert.Equal(SoapNoteV2.Version, note.TemplateVersion);
         Assert.Equal("Dana Saleh", note.TherapistName);
         Assert.Equal(JsonValueKind.Object, note.Content.ValueKind);
         Assert.Empty(note.Content.EnumerateObject());
@@ -585,7 +585,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
 
         await using var db = Context(_clinicA);
         var service = Service(db, _clinicA);
-        var saved = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_today":2}"""));
+        var saved = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_vas":20}"""));
 
         var stale = await service.DeleteDraftAsync(created.ClinicalNoteId, created.Version);
         Assert.Equal(ClinicalNoteOutcome.VersionConflict, stale.Outcome);
@@ -674,7 +674,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         await using (var db = Context(_clinicA))
         {
             var result = await Service(db, _clinicA).SaveDraftAsync(created.ClinicalNoteId,
-                SaveRequest(created.Version, """{"patient_report":"أفضل اليوم / better today","pain_today":3}"""));
+                SaveRequest(created.Version, """{"patient_report":"أفضل اليوم / better today","pain_vas":30}"""));
 
             Assert.Equal(ClinicalNoteOutcome.Success, result.Outcome);
             Assert.Equal(3, result.Value!.PainScore);
@@ -694,9 +694,9 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
 
         await using var db = Context(_clinicA);
         var service = Service(db, _clinicA);
-        var first = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_today":2}"""));
-        var stale = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_today":9}"""));
-        var fresh = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(first.Value!.Version, """{"pain_today":4}"""));
+        var first = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_vas":20}"""));
+        var stale = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(created.Version, """{"pain_vas":90}"""));
+        var fresh = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(first.Value!.Version, """{"pain_vas":40}"""));
 
         Assert.Equal(ClinicalNoteOutcome.Success, first.Outcome);
         Assert.Equal(ClinicalNoteOutcome.VersionConflict, stale.Outcome);
@@ -715,10 +715,10 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         // ...tab 2 saves first...
         await using (var tab2 = Context(_clinicA))
             Assert.True((await Service(tab2, _clinicA).SaveDraftAsync(created.ClinicalNoteId,
-                SaveRequest(created.Version, """{"pain_today":5}"""))).Succeeded);
+                SaveRequest(created.Version, """{"pain_vas":50}"""))).Succeeded);
 
         // ...so tab 1's write is refused by the xmin check.
-        loaded.UpdateDraft(_therapistA, "Dana Saleh", Today, """{"pain_today":1}""", 1);
+        loaded.UpdateDraft(_therapistA, "Dana Saleh", Today, """{"pain_vas":10}""", 1);
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => tab1.SaveChangesAsync());
     }
 
@@ -729,10 +729,10 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
 
         await using var db = Context(_clinicA);
         var result = await Service(db, _clinicA).SaveDraftAsync(created.ClinicalNoteId,
-            SaveRequest(created.Version, """{"pain_today":11,"favourite_colour":"blue"}"""));
+            SaveRequest(created.Version, """{"pain_vas":101,"favourite_colour":"blue"}"""));
 
         Assert.Equal(ClinicalNoteOutcome.ValidationFailed, result.Outcome);
-        Assert.Equal(["favourite_colour", "subjective.pain_today"], result.Errors!.Keys.Order());
+        Assert.Equal(["favourite_colour", "subjective.pain_vas"], result.Errors!.Keys.Order());
     }
 
     [Fact]
@@ -779,7 +779,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         var service = Service(db, _clinicA);
         var current = await service.GetByIdAsync(created.ClinicalNoteId);
 
-        var save = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(current!.Version, """{"pain_today":1}"""));
+        var save = await service.SaveDraftAsync(created.ClinicalNoteId, SaveRequest(current!.Version, """{"pain_vas":10}"""));
         var delete = await DeleteCurrentAsync(service, created.ClinicalNoteId);
 
         Assert.Equal(ClinicalNoteOutcome.NoteLocked, save.Outcome);
@@ -790,7 +790,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
     // ── sign (task 4) ────────────────────────────────────────────────────────
 
     private const string CompleteSoap = """
-        {"patient_report":"less pain on stairs","pain_today":4,"assessment":"improving",
+        {"patient_report":"less pain on stairs","pain_vas":40,"assessment":"improving",
          "next_session_plan":"progress loading","treatment_details":"STM quads, 3x10 squats",
          "interventions_provided":["manual_therapy","therapeutic_exercise"],"hep_changes":"add step-ups"}
         """;

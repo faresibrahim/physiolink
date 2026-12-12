@@ -140,7 +140,7 @@ Total items: 145.
 | English | Arabic (please check) |
 |---|---|
 | **Patient report** | إفادة المريض |
-| **Pain today (NPRS)** | شدة الألم اليوم (NPRS) |
+| **Pain today (VAS)** | شدة الألم اليوم (VAS) |
 | **Changes since last visit** | التغيّرات منذ الزيارة السابقة |
 | **Home exercise adherence** | الالتزام بالتمارين المنزلية |
 | &nbsp;&nbsp;• Full | كامل |

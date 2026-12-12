@@ -171,6 +171,7 @@ Field types for v1: `text`, `textarea`, `number`, `scale` (0–10 buttons), `sel
 
 **`soap_note` v1**
 - **Subjective:** patient report (textarea, *required*), pain NPRS today (scale, *promote → PainScore*), changes since last visit (textarea), HEP adherence (select: full / partial / none / n/a).
+  - _v2 (12/12/2026):_ pain today uses the same VAS field as the assessment (`pain_vas`). v1 notes keep the 0–10 scale.
 - **Objective:** interventions provided (multiselect, same options as above, *copy forward*), treatment details (textarea, *copy forward*), measurements (table, same columns as ROM), response to treatment (textarea).
 - **Assessment:** progress toward goals (select: improving / no change / worse), assessment (textarea, *required*).
 - **Plan:** plan for next session (textarea, *required*, *copy forward*), HEP changes (textarea), next visit (date).
