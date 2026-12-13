@@ -84,9 +84,9 @@ Conventions that must be preserved:
 - Brand: primary #004AAD, secondary #4CAF82, background #F2F2F7, DM Sans, 16px card radius.
 - Arabic UI must render RTL. Free-text inputs use dir="auto" (therapists mix Arabic and English).
 - Tests: xUnit with hand-written fakes (no mocking library). DB tests run against the local dev
-  DB (TestDb.ConnectionString, TEST_DB_PASSWORD env var) using the seeded clinics
-  11111111-1111-1111-1111-111111111111 and 22222222-2222-2222-2222-222222222222, and must
-  delete the rows they create.
+  DB (TestDb.ConnectionString, TEST_DB_PASSWORD env var). Tests run in parallel, so a test that
+  writes creates its own clinics (TestClinic helper) and deletes only those. Never write to the
+  seeded clinics (11111111-... and 22222222-...).
 
 ## Profiles & role-based access feature, context and rules
 
