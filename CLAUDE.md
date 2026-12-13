@@ -84,6 +84,51 @@ Conventions that must be preserved:
 - Brand: primary #004AAD, secondary #4CAF82, background #F2F2F7, DM Sans, 16px card radius.
 - Arabic UI must render RTL. Free-text inputs use dir="auto" (therapists mix Arabic and English).
 - Tests: xUnit with hand-written fakes (no mocking library). DB tests run against the local dev
-  DB (TestDb.ConnectionString, TEST_DB_PASSWORD env var) using the seeded clinics
-  11111111-1111-1111-1111-111111111111 and 22222222-2222-2222-2222-222222222222, and must
-  delete the rows they create.
+  DB (TestDb.ConnectionString, TEST_DB_PASSWORD env var). Tests run in parallel, so a test that
+  writes creates its own clinics (TestClinic helper) and deletes only those. Never write to the
+  seeded clinics (11111111-... and 22222222-...).
+
+## Profiles & role-based access feature, context and rules
+
+Read docs/profiles-rbac/DECISIONS.md before any task in docs/profiles-rbac/TASKS.md. Work one task
+per session, on branch feature/profiles-rbac. The solution, conventions and migration rules above
+apply here too. Until task 3 is done the code still uses the single ClinicAdmin role, as the
+clinical notes section says; from task 3 on, the rules below replace its "Auth model" paragraph.
+
+The Flutter patient app calls the same API with PATIENT tokens, and shares auth/login, auth/refresh
+and auth/logout with the panel. Never break patient endpoints or sign patients out.
+
+Naming: code, routes, headers, env vars, docs and UI text use the PhysioLink name only, never the
+parent company's. Exception: the public privacy and support pages, which name the legal owner.
+
+Access model (decided, do not redesign):
+- The shared clinic login stays. It is NOT a security boundary: all staff know it.
+- Clinic login returns a CLINIC SESSION token (no role). It may ONLY list profiles and unlock one.
+  It carries a clinic id, so the clinic query filter would happily return clinic-wide data if it
+  reached a normal endpoint: reject it at the authorization layer.
+- Clinic sessions are per device: signing in on one device must not sign another out.
+- Unlock returns a PROFILE token with claims sub (the clinic's user id), ClinicId (exact casing,
+  CurrentClinicService matches it case-sensitively), profileId, role ("Owner" | "Therapist"),
+  therapistId (Therapist only), secretVersion.
+- Roles are strings/enum, never a bool, so "Staff"/"Accountant" can be added later.
+- Owner sees everything in the clinic, but only reads clinical notes.
+- Therapist sees only patients where Patient.TherapistId == therapistId. Anything that belongs to a
+  patient (appointments, notes, attachments, assignments, completions) is scoped through the
+  PATIENT's therapist, not the therapist on the record, so history follows the patient. Only
+  AppointmentSlot is scoped by its own TherapistId. Patient.TherapistId is nullable: unassigned
+  patients are Owner only.
+- ExerciseAssignment and ExerciseCompletion are not ClinicScopedEntity, so no clinic filter protects
+  them: check the patient on every read and write.
+- Out-of-scope records return 404, not 403. Owner-only endpoints return 403 to therapists.
+- Any cache key for scoped data includes the profile, not just the clinic.
+- Therapist.IsActive = false means on leave (no new bookings, profile still works). A therapist who
+  left is soft-deleted, which also deactivates the profile. Profiles are never hard-deleted.
+- Secrets: therapist = 6-digit PIN, owner = password (min 8 chars), hashed with PasswordHasher<T>.
+  Never log PINs, passwords or tokens.
+- Lockout after 5 wrong attempts. Therapist: until the owner unlocks or resets. Owner: 15 minutes
+  (time-based, so a therapist can't lock the owner out on purpose).
+
+Code with no HTTP user gets NO clinic id. In those places only (background jobs, the support
+endpoint), use .IgnoreQueryFilters() and ALWAYS filter by a specific id.
+
+Releases: merge to master after task 2, then not again until task 7.

@@ -221,7 +221,11 @@ namespace PhysioLink.Infrastructure.Data
                 var t6 = new Therapist(Clinic2Id, "Robert", "Taylor", "robert.taylor@clinic2.com", "+970599200006", "Post-Surgical Rehabilitation", true);
                 t6.TherapistId = C2T3Id;
 
-                context.Therapists.AddRange(t1, t2, t3, t4, t5, t6);
+                var therapists = new[] { t1, t2, t3, t4, t5, t6 };
+                context.Therapists.AddRange(therapists);
+                // On a fresh database this runs after the migration that gave existing
+                // therapists their profiles.
+                context.ClinicProfiles.AddRange(therapists.Select(ClinicProfile.ForTherapist));
                 await context.SaveChangesAsync();
             }
 
