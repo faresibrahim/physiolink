@@ -21,6 +21,7 @@ namespace PhysioLink.API.Controllers.Admin
         public async Task<IActionResult> GetAllByPatient(Guid patientId, int page = 1, int pageSize = 10)
         {
             var result = await _adminAssignmentService.GetAllByPatientAsync(patientId, page, pageSize);
+            if (result == null) return NotFound();
             return Ok(result);
         }
 
@@ -36,6 +37,7 @@ namespace PhysioLink.API.Controllers.Admin
         public async Task<IActionResult> Create(Guid patientId, [FromBody] CreateAssignmentDto createAssignmentDto)
         {
             var result = await _adminAssignmentService.CreateAsync(patientId, createAssignmentDto);
+            if (result == null) return NotFound();
             return CreatedAtAction(nameof(GetById), new { id = result.ExerciseAssignmentId }, result);
         }
 

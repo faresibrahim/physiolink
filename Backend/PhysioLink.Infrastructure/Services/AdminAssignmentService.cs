@@ -25,9 +25,21 @@ namespace PhysioLink.Infrastructure.Services
             _logger = logger;
         }
 
-        public async Task<PagedResult<AssignmentDto>> GetAllByPatientAsync(Guid patientId, int page, int pageSize)
+        // ExerciseAssignment has no ClinicId, so its query filter only drops deleted
+        // rows. Patients is clinic-filtered: always go through it, so another clinic's
+        // assignment (or patient) reads as not found.
+        private IQueryable<ExerciseAssignment> ClinicAssignments =>
+            _dbContext.ExerciseAssignments
+                .Where(ea => _dbContext.Patients.Any(p => p.PatientId == ea.PatientId));
+
+        private Task<bool> PatientExistsAsync(Guid patientId) =>
+            _dbContext.Patients.AnyAsync(p => p.PatientId == patientId);
+
+        public async Task<PagedResult<AssignmentDto>?> GetAllByPatientAsync(Guid patientId, int page, int pageSize)
         {
-            var query = _dbContext.ExerciseAssignments.AsNoTracking()
+            if (!await PatientExistsAsync(patientId)) return null;
+
+            var query = ClinicAssignments.AsNoTracking()
                 .Where(ea => ea.PatientId == patientId)
                 .Select(ea => new AssignmentDto
                 {
@@ -66,7 +78,7 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<AssignmentDto?> GetByIdAsync(Guid id)
         {
-            return await _dbContext.ExerciseAssignments.AsNoTracking()
+            return await ClinicAssignments.AsNoTracking()
                 .Where(ea => ea.ExerciseAssignmentId == id)
                 .Select(ea => new AssignmentDto
                 {
@@ -88,8 +100,10 @@ namespace PhysioLink.Infrastructure.Services
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<AssignmentDto> CreateAsync(Guid patientId, CreateAssignmentDto dto)
+        public async Task<AssignmentDto?> CreateAsync(Guid patientId, CreateAssignmentDto dto)
         {
+            if (!await PatientExistsAsync(patientId)) return null;
+
             var exerciseName = await _dbContext.Exercises.AsNoTracking()
                 .Where(e => e.ExerciseId == dto.ExerciseId)
                 .Select(e => e.Name)
@@ -167,7 +181,7 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<AssignmentDto?> UpdateAsync(Guid id, UpdateAssignmentDto dto)
         {
-            var assignment = await _dbContext.ExerciseAssignments
+            var assignment = await ClinicAssignments
                 .SingleOrDefaultAsync(ea => ea.ExerciseAssignmentId == id);
 
             if (assignment == null) return null;
@@ -223,7 +237,7 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<bool> DeleteAsync(Guid id)
         {
-            var assignment = await _dbContext.ExerciseAssignments
+            var assignment = await ClinicAssignments
                 .FirstOrDefaultAsync(ea => ea.ExerciseAssignmentId == id);
 
             if (assignment == null) return false;

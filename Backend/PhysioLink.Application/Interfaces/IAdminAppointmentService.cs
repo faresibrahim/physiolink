@@ -13,7 +13,9 @@ namespace PhysioLink.Application.Interfaces
         Task<PagedResult<AdminAppointmentDto>> GetHistoryAsync(int page, int pageSize, string? status = null, string? therapistName = null);
 
         Task<AdminAppointmentDto?> GetByIdAsync(Guid id);
-        Task<AdminAppointmentDto> CreateAsync(CreateAppointmentDto dto);
+
+        // Null when the patient isn't in the current clinic.
+        Task<AdminAppointmentDto?> CreateAsync(CreateAppointmentDto dto);
         Task<AdminAppointmentDto?> UpdateAsync(Guid id, UpdateAppointmentDto dto);
         Task<bool> DeleteAsync(Guid id);
 

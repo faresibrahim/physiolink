@@ -59,6 +59,7 @@ namespace PhysioLink.API.Controllers.Admin
             try
             {
                 var result = await _adminAppointmentService.CreateAsync(createAppointmentDto);
+                if (result == null) return NotFound();
                 return CreatedAtAction(nameof(GetById), new { id = result.AppointmentId }, result);
             }
             catch (SlotConflictException ex)

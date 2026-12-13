@@ -68,6 +68,10 @@ namespace PhysioLink.API.Controllers.Admin
             {
                 return Conflict(new { message = ex.Message });
             }
+            catch (TherapistNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
         }
 
         [HttpPut("{id:guid}")]
@@ -86,6 +90,10 @@ namespace PhysioLink.API.Controllers.Admin
             catch (UsernameInUseException ex)
             {
                 return Conflict(new { message = ex.Message });
+            }
+            catch (TherapistNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
             }
         }
 

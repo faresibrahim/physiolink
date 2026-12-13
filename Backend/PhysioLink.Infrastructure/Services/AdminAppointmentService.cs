@@ -160,7 +160,7 @@ namespace PhysioLink.Infrastructure.Services
         private const string InactivePatientMessage =
             "This patient is inactive and can't be booked.";
 
-        public async Task<AdminAppointmentDto> CreateAsync(CreateAppointmentDto dto)
+        public async Task<AdminAppointmentDto?> CreateAsync(CreateAppointmentDto dto)
         {
             var clinicId = _currentClinicService.GetCurrentClinicId()
                 ?? throw new InvalidOperationException("No clinic in context.");
@@ -170,10 +170,13 @@ namespace PhysioLink.Infrastructure.Services
                 .Select(p => new { Name = p.FirstName + " " + p.LastName, p.IsActive })
                 .FirstOrDefaultAsync();
 
-            if (patient is { IsActive: false })
+            // Clinic-scoped by the global filter: another clinic's patient is not found.
+            if (patient == null) return null;
+
+            if (!patient.IsActive)
                 throw new SlotConflictException(InactivePatientMessage);
 
-            var patientName = patient?.Name ?? string.Empty;
+            var patientName = patient.Name;
 
             // Slot-driven booking (the "New Appointment" modal): claim a specific open
             // slot so this path and the slot grid can never double-book. The slot is
