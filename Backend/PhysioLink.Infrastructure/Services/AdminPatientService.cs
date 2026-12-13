@@ -173,6 +173,8 @@ namespace PhysioLink.Infrastructure.Services
             if (email != null && await _dbContext.Users.AnyAsync(u => u.Email == email))
                 throw new EmailInUseException(email);
 
+            await EnsureTherapistInClinicAsync(createPatientDto.TherapistId);
+
             var temporaryPassword = GeneratePassword();
 
             var user = new ApplicationUser(
@@ -239,6 +241,11 @@ namespace PhysioLink.Infrastructure.Services
                     .AnyAsync(u => u.Email == email && u.ApplicationUserId != patient.ApplicationUserId))
                 throw new EmailInUseException(email);
 
+            // Only when it changes: a patient whose therapist was since removed can
+            // still be edited.
+            if (updatePatientDto.TherapistId != patient.TherapistId)
+                await EnsureTherapistInClinicAsync(updatePatientDto.TherapistId);
+
             var user = await _dbContext.Users
                 .SingleOrDefaultAsync(u => u.ApplicationUserId == patient.ApplicationUserId);
             if (user != null)
@@ -299,6 +306,14 @@ namespace PhysioLink.Infrastructure.Services
             patient.IsActive = isActive;
             await _dbContext.SaveChangesAsync();
             return true;
+        }
+
+        // Therapists is clinic-scoped by the global filter, so another clinic's
+        // therapist is not found.
+        private async Task EnsureTherapistInClinicAsync(Guid? therapistId)
+        {
+            if (therapistId is { } id && !await _dbContext.Therapists.AnyAsync(t => t.TherapistId == id))
+                throw new TherapistNotFoundException();
         }
 
         private static string GeneratePassword(int length = 10)
