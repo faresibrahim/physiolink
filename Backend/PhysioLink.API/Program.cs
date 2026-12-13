@@ -137,6 +137,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<ISecretHasher, SecretHasher>();
 builder.Services.AddScoped<IExerciseRepository,ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IAppointmentRepository,AppointmentRepository>();

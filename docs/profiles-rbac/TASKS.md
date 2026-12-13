@@ -70,7 +70,7 @@ Edit them there, not here.
 
 ## Foundation
 
-- [ ] **1. Profile entity, hashing and backfill.** Every clinic has profile records: one per existing therapist (no PIN yet) and room for owner profiles. _New: `ClinicProfile`, `ISecretHasher`. Modifies: DbContext, Therapist creation (later task)._
+- [x] **1. Profile entity, hashing and backfill.** Every clinic has profile records: one per existing therapist (no PIN yet) and room for owner profiles. _New: `ClinicProfile`, `ISecretHasher`. Modifies: DbContext, Therapist creation (later task)._
 
 > **Prompt:**
 > Implement task 1 from docs/profiles-rbac/TASKS.md.
@@ -81,6 +81,16 @@ Edit them there, not here.
 > - Tests: hasher round-trip; PIN/password validators; backfill creates exactly one profile per non-deleted therapist, including those on leave.
 
 _Done when:_ migration applies locally; every non-deleted therapist has one profile with no PIN yet; tests pass.
+
+**Done 2026-12-13. Built differently from the prompt:**
+- Therapist add, rename and remove already keep the profile in step (`AdminTherapistService`), so nobody added
+  between Release A and Release B is left without one. Adding creates it with no PIN; removing deactivates it
+  and raises `SecretVersion`.
+- Names: the key is `ClinicProfileId`, the created time is the inherited `CreatedAt`. `DisplayName` allows 201.
+- Create profiles only with `ClinicProfile.ForTherapist` / `ForOwner`, and set secrets only with `SetSecret`
+  (raises `SecretVersion`, clears the lockout).
+- `IsValidPin` accepts only 0-9. The PIN pad (task 5) must turn Arabic-Indic digits into 0-9 before sending.
+- Counting wrong attempts and locking are left for task 3.
 
 ---
 
@@ -199,10 +209,10 @@ _Done when:_ a therapist with a temporary PIN is forced to set a new one before 
 > **Prompt:**
 > Implement task 7 from docs/profiles-rbac/TASKS.md.
 > - API [Owner]:
->   - Creating a therapist now also creates their Therapist profile and requires an initial temporary PIN (MustChangeSecret = true).
+>   - Creating a therapist already creates their Therapist profile (task 1). It now also requires an initial temporary PIN (MustChangeSecret = true).
 >   - POST `api/v1/profiles/{id}/reset-pin` { temporaryPin } (Therapist profiles only) → hash, MustChangeSecret = true, clear lockout, SecretVersion++.
 >   - POST `api/v1/profiles/{id}/unlock-account` → clear lockout.
->   - Removing a therapist who left (the existing DELETE `admin/therapists/{id}`, a soft delete): blocked with a clear message while they still have assigned patients (owner must reassign first), then also sets profile IsActive = false + SecretVersion++ (kills sessions). Never hard delete. It has no such check today.
+>   - Removing a therapist who left (the existing DELETE `admin/therapists/{id}`, a soft delete): blocked with a clear message while they still have assigned patients (owner must reassign first), then the profile is deactivated (task 1 already does this part: IsActive = false + SecretVersion++, which kills sessions). Never hard delete. The assigned-patients check is what is missing today.
 >   - The Active switch (`Therapist.IsActive`) stays what it is: on leave, no new bookings. It doesn't touch the profile or need patients reassigned.
 >   - Guard: an Owner profile can never deactivate itself or the last active Owner in the clinic.
 > - AdminPanel Security tab (Owner only; returns 403 page for therapists even via direct URL):

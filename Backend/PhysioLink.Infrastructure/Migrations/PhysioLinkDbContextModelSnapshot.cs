@@ -291,6 +291,72 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("ClinicLogos", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicProfile", b =>
+                {
+                    b.Property<Guid>("ClinicProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(201)
+                        .HasColumnType("character varying(201)");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastUnlockedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LockedUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("MustChangeSecret")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("SecretHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("SecretVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ClinicProfileId");
+
+                    b.HasIndex("TherapistId")
+                        .IsUnique()
+                        .HasFilter("\"TherapistId\" IS NOT NULL");
+
+                    b.HasIndex("ClinicId", "Role");
+
+                    b.ToTable("ClinicProfiles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClinicProfiles_Role_TherapistId", "(\"Role\" = 'Therapist') = (\"TherapistId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>
                 {
                     b.Property<Guid>("ClinicalNoteId")
@@ -875,6 +941,20 @@ namespace PhysioLink.Infrastructure.Migrations
                         .HasForeignKey("ClinicId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicProfile", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.Therapist", null)
+                        .WithMany()
+                        .HasForeignKey("TherapistId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicalNote", b =>

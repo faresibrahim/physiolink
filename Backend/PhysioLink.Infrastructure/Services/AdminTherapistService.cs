@@ -89,6 +89,8 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             );
 
             _dbContext.Therapists.Add(therapist);
+            // No PIN yet: the owner sets it.
+            _dbContext.ClinicProfiles.Add(ClinicProfile.ForTherapist(therapist));
             await _dbContext.SaveChangesAsync();
 
             return new TherapistDto
@@ -118,6 +120,10 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             therapist.IsActive = updateTherapistDto.IsActive;
             therapist.PhoneNumber = updateTherapistDto.PhoneNumber;
 
+            // IsActive means on leave, so the profile keeps working either way.
+            var profile = await GetProfileAsync(id);
+            profile?.Rename(ClinicProfile.NameOf(therapist));
+
             await _dbContext.SaveChangesAsync();
 
             return new TherapistDto
@@ -140,11 +146,16 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
                 return false;
             }
             therapist.IsDeleted = true;
+
+            var profile = await GetProfileAsync(id);
+            profile?.Deactivate();
+
             await _dbContext.SaveChangesAsync();
             return true;
         }
 
-
+        private Task<ClinicProfile?> GetProfileAsync(Guid therapistId) =>
+            _dbContext.ClinicProfiles.SingleOrDefaultAsync(p => p.TherapistId == therapistId);
 
     }
 }
