@@ -15,12 +15,11 @@ namespace PhysioLink.Tests;
 // A patient switched to inactive in the admin panel is paused: no slots, no new
 // booking from the app or the panel, while the record and login stay. Switching
 // them back on reopens booking. Runs against the local dev Postgres
-// (TEST_DB_PASSWORD). The fixture brings its own clinic-1 therapist, patient and
+// (TEST_DB_PASSWORD). The fixture brings its own clinic, therapist, patient and
 // 2099 slot, and removes them afterwards.
 public class InactivePatientBookingTests : IAsyncLifetime
 {
-    private static readonly Guid Clinic1Id = new("11111111-1111-1111-1111-111111111111");
-    private const string TestPrefix = "inactive.patient.test.";
+    private readonly Guid _clinicId = Guid.NewGuid();
     private static readonly DateTime SlotTime = new(2099, 5, 1, 9, 0, 0, DateTimeKind.Utc);
 
     private Guid _therapistId;
@@ -28,49 +27,48 @@ public class InactivePatientBookingTests : IAsyncLifetime
     private Guid _patientId;
     private Guid _slotId;
 
-    private static PhysioLinkDbContext CreateContext()
+    private PhysioLinkDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<PhysioLinkDbContext>()
             .UseNpgsql(TestDb.ConnectionString)
             .EnableServiceProviderCaching(false)
             .Options;
-        return new PhysioLinkDbContext(options, new FakeClinicService(Clinic1Id));
+        return new PhysioLinkDbContext(options, new FakeClinicService(_clinicId));
     }
 
     private static PatientSlotService PatientService(PhysioLinkDbContext db) =>
         new(db, new SlotExpiryService(db));
 
-    private static AdminAppointmentService AdminService(PhysioLinkDbContext db) =>
-        new(db, new FakeClinicService(Clinic1Id), new SlotExpiryService(db),
+    private AdminAppointmentService AdminService(PhysioLinkDbContext db) =>
+        new(db, new FakeClinicService(_clinicId), new SlotExpiryService(db),
             new NoopPushSender(), NullLogger<AdminAppointmentService>.Instance);
 
     public async Task InitializeAsync()
     {
         await using var db = CreateContext();
-        await CleanupAsync(db); // leftovers from an aborted run
-
-        var therapist = new Therapist(Clinic1Id, "Inactive", "Fixture",
-            $"{TestPrefix}{Guid.NewGuid():N}@example.test", "+970599000001", "Test", isActive: true);
-        var user = new ApplicationUser("Inactive", "Patient", $"{TestPrefix}{Guid.NewGuid():N}@example.test",
-            "not-a-real-hash", "Patient", Clinic1Id)
+        var therapist = new Therapist(_clinicId, "Inactive", "Fixture",
+            $"inactive.{Guid.NewGuid():N}@example.test", "+970599000001", "Test", isActive: true);
+        var user = new ApplicationUser("Inactive", "Patient", $"inactive.{Guid.NewGuid():N}@example.test",
+            "not-a-real-hash", "Patient", _clinicId)
         {
-            Username = $"{TestPrefix}{Guid.NewGuid().ToString("N")[..12]}"
+            Username = $"inactive.{Guid.NewGuid().ToString("N")[..12]}"
         };
         var patient = new Patient("Inactive", "Patient", "+970599000002", user.ApplicationUserId,
             user.Username, user.Email, "Test fixture")
         {
-            ClinicId = Clinic1Id,
+            ClinicId = _clinicId,
             TherapistId = therapist.TherapistId,
             IsActive = false
         };
         var slot = new AppointmentSlot
         {
-            ClinicId = Clinic1Id,
+            ClinicId = _clinicId,
             TherapistId = therapist.TherapistId,
             ScheduledAt = SlotTime,
             Status = SlotStatus.Available
         };
 
+        db.Clinics.Add(TestClinic.New(_clinicId, "Inactive patient test"));
         db.Therapists.Add(therapist);
         db.Users.Add(user);
         db.Patients.Add(patient);
@@ -86,11 +84,11 @@ public class InactivePatientBookingTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await using var db = CreateContext();
-        await CleanupAsync(db);
+        await TestClinic.RemoveAsync(db, _clinicId);
     }
 
-    private static AdminPatientService PatientAdmin(PhysioLinkDbContext db) =>
-        new(db, new FakeClinicService(Clinic1Id), new PasswordHasher<ApplicationUser>());
+    private AdminPatientService PatientAdmin(PhysioLinkDbContext db) =>
+        new(db, new FakeClinicService(_clinicId), new PasswordHasher<ApplicationUser>());
 
     [Fact]
     public async Task Inactive_Patient_Sees_No_Slots()
@@ -145,37 +143,6 @@ public class InactivePatientBookingTests : IAsyncLifetime
         var result = await PatientService(booking).RequestSlotAsync(_userId, new RequestSlotDto { SlotId = _slotId });
 
         Assert.NotNull(result.Appointment);
-    }
-
-    private static async Task CleanupAsync(PhysioLinkDbContext db)
-    {
-        var therapistIds = await db.Therapists.IgnoreQueryFilters()
-            .Where(t => t.Email.StartsWith(TestPrefix))
-            .Select(t => t.TherapistId)
-            .ToListAsync();
-        var patients = await db.Patients.IgnoreQueryFilters()
-            .Where(p => p.Username.StartsWith(TestPrefix))
-            .ToListAsync();
-        var patientIds = patients.Select(p => p.PatientId).ToList();
-
-        var appointments = await db.Appointments.IgnoreQueryFilters()
-            .Where(a => therapistIds.Contains(a.TherapistId) || patientIds.Contains(a.PatientId))
-            .ToListAsync();
-        foreach (var a in appointments) a.RescheduleOfAppointmentId = null;
-        await db.SaveChangesAsync();
-        db.Appointments.RemoveRange(appointments);
-        await db.SaveChangesAsync();
-
-        db.AppointmentSlots.RemoveRange(await db.AppointmentSlots.IgnoreQueryFilters()
-            .Where(s => therapistIds.Contains(s.TherapistId)).ToListAsync());
-        db.Patients.RemoveRange(patients);
-        await db.SaveChangesAsync();
-
-        db.Users.RemoveRange(await db.Users.IgnoreQueryFilters()
-            .Where(u => u.Username != null && u.Username.StartsWith(TestPrefix)).ToListAsync());
-        db.Therapists.RemoveRange(await db.Therapists.IgnoreQueryFilters()
-            .Where(t => therapistIds.Contains(t.TherapistId)).ToListAsync());
-        await db.SaveChangesAsync();
     }
 
     private sealed class NoopPushSender : IPushNotificationSender

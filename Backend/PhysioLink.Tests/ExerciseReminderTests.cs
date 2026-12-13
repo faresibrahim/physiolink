@@ -325,6 +325,7 @@ public class ExerciseReminderTests
     private sealed class ReminderDb : IAsyncDisposable
     {
         private readonly IDbContextTransaction _transaction;
+        private readonly Guid _clinicId = Guid.NewGuid();
 
         public PhysioLinkDbContext Context { get; }
         public FakePushSender Push { get; } = new();
@@ -345,7 +346,12 @@ public class ExerciseReminderTests
                 .Options;
             var context = new PhysioLinkDbContext(options, new FakeClinicService(Guid.Empty));
             var transaction = await context.Database.BeginTransactionAsync();
-            return new ReminderDb(context, transaction);
+            var db = new ReminderDb(context, transaction);
+            // Its own clinic: "the first clinic in the table" can be one that another
+            // test class is about to delete.
+            context.Clinics.Add(TestClinic.New(db._clinicId, "Reminder test"));
+            await context.SaveChangesAsync();
+            return db;
         }
 
         public PatientService Service(DateTime utcNow) =>
@@ -358,17 +364,16 @@ public class ExerciseReminderTests
             AssignmentStatus[]? assignments = null,
             bool optedIn = true)
         {
-            var clinicId = await Context.Clinics.IgnoreQueryFilters().Select(c => c.ClinicId).FirstAsync();
             var exerciseId = await Context.Exercises.IgnoreQueryFilters().Select(e => e.ExerciseId).FirstAsync();
             var suffix = Guid.NewGuid().ToString("N");
 
-            var user = new ApplicationUser("Reminder", "Test", null, "not-a-real-hash", "Patient", clinicId)
+            var user = new ApplicationUser("Reminder", "Test", null, "not-a-real-hash", "Patient", _clinicId)
             {
                 Username = $"rem-{suffix}",
             };
             var patient = new Patient("Reminder", "Test", "0000000000", user.ApplicationUserId, $"rem-{suffix}", null, "test")
             {
-                ClinicId = clinicId,
+                ClinicId = _clinicId,
                 DeviceToken = $"test-reminder-token-{suffix}",
             };
             if (optedIn)

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Data;
 using PhysioLink.Infrastructure.Repositories;
 
@@ -8,10 +9,12 @@ namespace PhysioLink.Tests;
 // the same phone, the token must move to them and leave the first patient's record —
 // otherwise the first patient's appointment/exercise pushes land on the new user's
 // phone.
-public class DeviceTokenTests
+public class DeviceTokenTests : IAsyncLifetime
 {
-    private static readonly Guid Clinic1Id = new Guid("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid Clinic2Id = new Guid("22222222-2222-2222-2222-222222222222");
+    private readonly Guid _clinic1Id = Guid.NewGuid();
+    private readonly Guid _clinic2Id = Guid.NewGuid();
+    private Guid _patient1Id;
+    private Guid _patient2Id;
 
     private static string ConnectionString => TestDb.ConnectionString;
 
@@ -24,47 +27,57 @@ public class DeviceTokenTests
         return new PhysioLinkDbContext(options, new FakeClinicService(clinicId));
     }
 
+    public async Task InitializeAsync()
+    {
+        using var ctx = CreateContext(_clinic1Id);
+        ctx.Clinics.AddRange(
+            TestClinic.New(_clinic1Id, "Device token test 1"),
+            TestClinic.New(_clinic2Id, "Device token test 2"));
+        _patient1Id = AddPatient(ctx, _clinic1Id);
+        _patient2Id = AddPatient(ctx, _clinic2Id);
+        await ctx.SaveChangesAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        using var ctx = CreateContext(_clinic1Id);
+        await TestClinic.RemoveAsync(ctx, _clinic1Id, _clinic2Id);
+    }
+
+    private static Guid AddPatient(PhysioLinkDbContext ctx, Guid clinicId)
+    {
+        var user = new ApplicationUser("Device", "Test", null, "not-a-real-hash", "Patient", clinicId)
+        {
+            Username = $"device.{Guid.NewGuid():N}"
+        };
+        var patient = new Patient("Device", "Test", "+970599000003", user.ApplicationUserId,
+            user.Username, null, "Test fixture")
+        {
+            ClinicId = clinicId
+        };
+        ctx.Users.Add(user);
+        ctx.Patients.Add(patient);
+        return patient.PatientId;
+    }
+
     [Fact]
     public async Task Registering_A_Token_Removes_It_From_The_Previous_Patient_Across_Clinics()
     {
-        Guid firstId, secondId;
-        string? firstOriginal, secondOriginal;
-        using (var ctx = CreateContext(Clinic1Id))
-        {
-            var p = await ctx.Patients.IgnoreQueryFilters().FirstAsync(x => x.ClinicId == Clinic1Id);
-            (firstId, firstOriginal) = (p.PatientId, p.DeviceToken);
-        }
-        using (var ctx = CreateContext(Clinic2Id))
-        {
-            var p = await ctx.Patients.IgnoreQueryFilters().FirstAsync(x => x.ClinicId == Clinic2Id);
-            (secondId, secondOriginal) = (p.PatientId, p.DeviceToken);
-        }
+        var (firstId, secondId) = (_patient1Id, _patient2Id);
 
         var sharedToken = $"test-token-{Guid.NewGuid()}";
-        try
-        {
-            using (var ctx = CreateContext(Clinic1Id))
-                Assert.True(await new PatientRepository(ctx).UpdateDeviceTokenAsync(firstId, sharedToken));
+        using (var ctx = CreateContext(_clinic1Id))
+            Assert.True(await new PatientRepository(ctx).UpdateDeviceTokenAsync(firstId, sharedToken));
 
-            using (var ctx = CreateContext(Clinic2Id))
-                Assert.True(await new PatientRepository(ctx).UpdateDeviceTokenAsync(secondId, sharedToken));
+        using (var ctx = CreateContext(_clinic2Id))
+            Assert.True(await new PatientRepository(ctx).UpdateDeviceTokenAsync(secondId, sharedToken));
 
-            using var verify = CreateContext(Clinic1Id);
-            var holders = await verify.Patients.IgnoreQueryFilters()
-                .Where(p => p.DeviceToken == sharedToken)
-                .Select(p => p.PatientId)
-                .ToListAsync();
+        using var verify = CreateContext(_clinic1Id);
+        var holders = await verify.Patients.IgnoreQueryFilters()
+            .Where(p => p.DeviceToken == sharedToken)
+            .Select(p => p.PatientId)
+            .ToListAsync();
 
-            Assert.Equal(new[] { secondId }, holders);
-        }
-        finally
-        {
-            using var restore = CreateContext(Clinic1Id);
-            var first = await restore.Patients.IgnoreQueryFilters().FirstAsync(p => p.PatientId == firstId);
-            var second = await restore.Patients.IgnoreQueryFilters().FirstAsync(p => p.PatientId == secondId);
-            first.DeviceToken = firstOriginal;
-            second.DeviceToken = secondOriginal;
-            await restore.SaveChangesAsync();
-        }
+        Assert.Equal(new[] { secondId }, holders);
     }
 }
