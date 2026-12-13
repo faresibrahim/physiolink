@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using PhysioLink.API.Support;
 
 namespace PhysioLink.API.RateLimiting;
 
@@ -30,6 +31,9 @@ public static class RateLimitingExtensions
 {
     /// <summary>Named policy applied to authentication endpoints (login).</summary>
     public const string AuthPolicy = "auth";
+
+    /// <summary>Named policy applied to the PhysioLink support endpoints.</summary>
+    public const string SupportPolicy = "support";
 
     /// <summary>Header a trusted first-party server sends to bypass rate limiting.</summary>
     public const string InternalApiKeyHeader = "X-Internal-Api-Key";
@@ -86,6 +90,28 @@ public static class RateLimitingExtensions
 
                 return RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: GetClientIp(httpContext),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    });
+            });
+
+            // Support endpoints: 10 a minute in total, not per IP (X-Forwarded-For can be
+            // faked), and with no exemption for the internal key. Calls without the right
+            // support key are counted apart, so junk requests can't lock support out.
+            options.AddPolicy(SupportPolicy, httpContext =>
+            {
+                var supportKey = httpContext.RequestServices.GetRequiredService<SupportKey>();
+                if (!supportKey.IsConfigured)
+                {
+                    return RateLimitPartition.GetNoLimiter("support-off"); // answers 404
+                }
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: supportKey.Matches(httpContext.Request) ? "support" : "support-rejected",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 10,

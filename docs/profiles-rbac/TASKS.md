@@ -94,7 +94,7 @@ _Done when:_ migration applies locally; every non-deleted therapist has one prof
 
 ---
 
-- [ ] **2. PhysioLink internal support endpoint: create owner / reset owner password.** The PhysioLink team can create a clinic's first Owner profile and reset a forgotten owner password. This bootstraps every existing clinic before the new login goes live. _New: `PhysioLinkSupportController`. Depends on: 1._
+- [x] **2. PhysioLink internal support endpoint: create owner / reset owner password.** The PhysioLink team can create a clinic's first Owner profile and reset a forgotten owner password. This bootstraps every existing clinic before the new login goes live. _New: `PhysioLinkSupportController`. Depends on: 1._
 
 > **Prompt:**
 > Implement task 2 from docs/profiles-rbac/TASKS.md.
@@ -108,6 +108,15 @@ _Done when:_ migration applies locally; every non-deleted therapist has one prof
 > - Integration tests: missing/wrong key → 401/404; reset clears lockout and bumps SecretVersion.
 
 _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use a REST client in production), you can create an owner for a local clinic and reset its password; without the key nothing works.
+
+**Done 2026-12-13. Built differently from the prompt:**
+- `GET clinics` also lists each clinic's owners, because a reset needs the owner's profile id.
+- The 10 calls a minute are counted separately for right and wrong keys, so junk requests can't lock support out.
+- A key under 32 characters counts as not set, with a warning in the log. Creating an active owner's name twice in
+  one clinic returns 409.
+- `Backend/Scripts/support_owner.ps1` calls the endpoints and makes up the temporary password.
+- Tests start the real API through `ApiFactory` (`WebApplicationFactory`). Task 3's endpoint test can use it: it runs
+  as environment "Testing", with no seeding, Firebase or reminder timer.
 
 ---
 
@@ -133,7 +142,7 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 > - Store profile refresh tokens hashed, linked to ProfileId (there is no refresh token table today: add one with a migration, shared with clinic sessions if that stays simple — show the command). Same short overlap on rotation: a 15-minute token refreshes far more often.
 > - Use a constant-time-ish flow: always run the hasher even for unknown profiles.
 > - Update the "Auth model" paragraph of the clinical notes section in CLAUDE.md, which still describes `ClinicAdmin`.
-> - MOST IMPORTANT TEST: an integration test that enumerates every API endpoint (EndpointDataSource) and calls it with a clinic session token, asserting 401/403 for all except the two picker endpoints (allowlist kept in the test, plus the anonymous login, refresh, logout, health and support routes). This needs `WebApplicationFactory`, which the test project doesn't have: startup reads env vars, applies migrations, seeds in Development and creates a process-wide `FirebaseApp`, so share one factory. Also: patient token still works on patient endpoints; lockout after 5; owner auto-unlocks after 15 min; two devices signed in to one clinic both keep refreshing; refresh fails after SecretVersion bump or deactivation.
+> - MOST IMPORTANT TEST: an integration test that enumerates every API endpoint (EndpointDataSource) and calls it with a clinic session token, asserting 401/403 for all except the two picker endpoints (allowlist kept in the test, plus the anonymous login, refresh, logout, health and support routes). This needs `WebApplicationFactory`, which the test project has since task 2 (`ApiFactory`). Also: patient token still works on patient endpoints; lockout after 5; owner auto-unlocks after 15 min; two devices signed in to one clinic both keep refreshing; refresh fails after SecretVersion bump or deactivation.
 
 _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in → list profiles → unlock → call an existing endpoint with the profile token; the clinic token gets 403 everywhere else; the Flutter patient app still logs in and books.
 

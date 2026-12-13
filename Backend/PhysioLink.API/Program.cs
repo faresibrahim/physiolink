@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
+using PhysioLink.API.Support;
 using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Application.Services;
@@ -117,6 +118,8 @@ builder.Services.AddAuthorization();
 var internalApiKey = Environment.GetEnvironmentVariable("INTERNAL_API_KEY")
     ?? (builder.Environment.IsDevelopment() ? "dev-internal-key" : null);
 builder.Services.AddApiRateLimiting(internalApiKey);
+// Opens the PhysioLink support endpoints; they answer 404 while it isn't set.
+builder.Services.AddSingleton(new SupportKey(Environment.GetEnvironmentVariable(SupportKey.EnvironmentVariable)));
 builder.Services.AddMemoryCache();
 
 
@@ -157,6 +160,7 @@ builder.Services.AddScoped<IPatientSlotService, PatientSlotService>();
 builder.Services.AddScoped<IAdminExerciseService, AdminExerciseService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
+builder.Services.AddScoped<ISupportService, SupportService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 
 // Clinical note templates are defined in code. Built here (not lazily) so a broken
@@ -189,6 +193,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 //Phase 2 configure http request pipelines(this is what happens when a request comes in)
 var app = builder.Build();
+
+if (app.Services.GetRequiredService<SupportKey>().IsTooShort)
+{
+    app.Logger.LogWarning("{Variable} is shorter than {MinLength} characters, so the support endpoints are off.",
+        SupportKey.EnvironmentVariable, SupportKey.MinLength);
+}
 
 using (var scope = app.Services.CreateScope())
 {
@@ -231,4 +241,7 @@ app.MapGet("/health", () => Results.Ok("healthy"));
 
 app.MapControllers();
 app.Run();
+
+// Lets the tests start the API (WebApplicationFactory<Program>).
+public partial class Program { }
 
