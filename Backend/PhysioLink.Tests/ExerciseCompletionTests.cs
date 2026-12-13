@@ -105,6 +105,7 @@ public class ExerciseCompletionTests
     private sealed class CompletionDb : IAsyncDisposable
     {
         private readonly IDbContextTransaction _transaction;
+        private readonly Guid _clinicId = Guid.NewGuid();
         public PhysioLinkDbContext Context { get; }
 
         private CompletionDb(PhysioLinkDbContext context, IDbContextTransaction transaction)
@@ -121,7 +122,12 @@ public class ExerciseCompletionTests
                 .Options;
             var context = new PhysioLinkDbContext(options, new FakeClinicService(Guid.Empty));
             var transaction = await context.Database.BeginTransactionAsync();
-            return new CompletionDb(context, transaction);
+            var db = new CompletionDb(context, transaction);
+            // Its own clinic: "the first clinic in the table" can be one that another
+            // test class is about to delete.
+            context.Clinics.Add(TestClinic.New(db._clinicId, "Completion test"));
+            await context.SaveChangesAsync();
+            return db;
         }
 
         public ExerciseRepository Repo(DateTime utcNow)
@@ -132,17 +138,16 @@ public class ExerciseCompletionTests
 
         public async Task<(Guid PatientId, Guid AssignmentId)> AddAssignmentAsync()
         {
-            var clinicId = await Context.Clinics.IgnoreQueryFilters().Select(c => c.ClinicId).FirstAsync();
             var exerciseId = await Context.Exercises.IgnoreQueryFilters().Select(e => e.ExerciseId).FirstAsync();
             var suffix = Guid.NewGuid().ToString("N");
 
-            var user = new ApplicationUser("Completion", "Test", null, "not-a-real-hash", "Patient", clinicId)
+            var user = new ApplicationUser("Completion", "Test", null, "not-a-real-hash", "Patient", _clinicId)
             {
                 Username = $"cmp-{suffix}",
             };
             var patient = new Patient("Completion", "Test", "0000000000", user.ApplicationUserId, $"cmp-{suffix}", null, "test")
             {
-                ClinicId = clinicId,
+                ClinicId = _clinicId,
             };
             var assignment = new ExerciseAssignment("Test", patient.PatientId, exerciseId, 3, 10, 5, 7, null, DateTime.UtcNow);
 

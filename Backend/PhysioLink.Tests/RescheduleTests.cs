@@ -13,77 +13,61 @@ namespace PhysioLink.Tests;
 // Patient rescheduling (POST /patients/me/appointments/{id}/reschedule), how the
 // clinic's accept / reject settle it, and patient cancellation (.../{id}/cancel). Runs against the local dev Postgres like the
 // other DB tests (needs TEST_DB_PASSWORD and the AddAppointmentRescheduleLink
-// migration applied). Test rows live in 2099 on an active clinic-1 therapist
-// (C1T1 when present), for a throwaway patient the fixture creates, and are all
-// removed afterwards.
+// migration applied). Each test brings its own clinic, therapist and patient, books
+// in 2099, and removes all of it afterwards.
 public class RescheduleTests : IAsyncLifetime
 {
-    private static readonly Guid Clinic1Id = new("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid SeededTherapistId = new("11111111-1111-1111-1111-100000000001"); // C1T1, preferred
-    private Guid TherapistId; // an active clinic-1 therapist, picked per test
-    private const string TestUsernamePrefix = "reschedule.test."; // fixture patient, created and removed per test
+    private readonly Guid _clinicId = Guid.NewGuid();
 
     private static readonly DateTime SlotA = new(2099, 3, 1, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime SlotB = new(2099, 3, 2, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime SlotC = new(2099, 3, 3, 9, 0, 0, DateTimeKind.Utc);
 
+    private Guid _therapistId;
     private Guid _userId;
     private Guid _patientId;
-    private DateTime? _soonTime; // the "inside the cutoff" appointment, if a test made one
 
-    private static PhysioLinkDbContext CreateContext()
+    private PhysioLinkDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<PhysioLinkDbContext>()
             .UseNpgsql(TestDb.ConnectionString)
             .EnableServiceProviderCaching(false)
             .Options;
-        return new PhysioLinkDbContext(options, new FakeClinicService(Clinic1Id));
+        return new PhysioLinkDbContext(options, new FakeClinicService(_clinicId));
     }
 
     private static PatientSlotService PatientService(PhysioLinkDbContext db) =>
         new(db, new SlotExpiryService(db));
 
-    private static AdminAppointmentService AdminService(PhysioLinkDbContext db) =>
-        new(db, new FakeClinicService(Clinic1Id), new SlotExpiryService(db),
+    private AdminAppointmentService AdminService(PhysioLinkDbContext db) =>
+        new(db, new FakeClinicService(_clinicId), new SlotExpiryService(db),
             new NoopPushSender(), NullLogger<AdminAppointmentService>.Instance);
 
     public async Task InitializeAsync()
     {
         await using var db = CreateContext();
 
-        // Any active clinic-1 therapist will do; prefer the seeded C1T1. The
-        // service copies the therapist's name onto new appointments, so a
-        // deleted or deactivated one would fail for reasons unrelated to
-        // rescheduling.
-        TherapistId = await db.Therapists.AsNoTracking()
-            .Where(t => t.IsActive) // inactive therapists can't be booked at all
-            .OrderBy(t => t.TherapistId == SeededTherapistId ? 0 : 1)
-            .ThenBy(t => t.TherapistId)
-            .Select(t => (Guid?)t.TherapistId)
-            .FirstOrDefaultAsync()
-            ?? throw new InvalidOperationException("RescheduleTests needs at least one active clinic-1 therapist in the local DB.");
-
-        await CleanupAsync(db);
-        await RemoveTestPatientsAsync(db); // leftovers from an aborted run
-
-        // The test brings its own patient (assigned to that therapist, where the
-        // slots are seeded) instead of borrowing a seeded one: local databases drift, and a
-        // missing or reassigned demo patient shouldn't read as a reschedule bug.
-        var user = new ApplicationUser("Reschedule", "Test", $"{TestUsernamePrefix}{Guid.NewGuid():N}@example.test",
-            "not-a-real-hash", "Patient", Clinic1Id)
+        var therapist = new Therapist(_clinicId, "Reschedule", "Therapist",
+            $"{Guid.NewGuid():N}@example.test", "+970599000001", "Test", isActive: true);
+        var user = new ApplicationUser("Reschedule", "Test", $"reschedule.{Guid.NewGuid():N}@example.test",
+            "not-a-real-hash", "Patient", _clinicId)
         {
-            Username = $"{TestUsernamePrefix}{Guid.NewGuid():N}"
+            Username = $"reschedule.{Guid.NewGuid():N}"
         };
         var patient = new Patient("Reschedule", "Test", "+970599000000", user.ApplicationUserId,
             user.Username, user.Email, "Test fixture")
         {
-            ClinicId = Clinic1Id,
-            TherapistId = TherapistId
+            ClinicId = _clinicId,
+            TherapistId = therapist.TherapistId
         };
+
+        db.Clinics.Add(TestClinic.New(_clinicId, "Reschedule test"));
+        db.Therapists.Add(therapist);
         db.Users.Add(user);
         db.Patients.Add(patient);
         await db.SaveChangesAsync();
 
+        _therapistId = therapist.TherapistId;
         _userId = user.ApplicationUserId;
         _patientId = patient.PatientId;
     }
@@ -91,8 +75,7 @@ public class RescheduleTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await using var db = CreateContext();
-        await CleanupAsync(db);
-        await RemoveTestPatientsAsync(db);
+        await TestClinic.RemoveAsync(db, _clinicId);
     }
 
     [Fact]
@@ -150,10 +133,8 @@ public class RescheduleTests : IAsyncLifetime
     [Fact]
     public async Task Inside_The_Cutoff_Is_Refused()
     {
-        // Minute precision keeps cleanup able to find it again.
         var soon = DateTime.UtcNow.AddHours(6);
-        _soonTime = new DateTime(soon.Year, soon.Month, soon.Day, soon.Hour, soon.Minute, 0, DateTimeKind.Utc);
-        var (original, _) = await SeedAppointmentAsync(_soonTime.Value, AppointmentStatus.Confirmed, slotStatus: null);
+        var (original, _) = await SeedAppointmentAsync(soon, AppointmentStatus.Confirmed, slotStatus: null);
         var slotB = await SeedSlotAsync(SlotB);
 
         await using var db = CreateContext();
@@ -274,8 +255,7 @@ public class RescheduleTests : IAsyncLifetime
     public async Task Cancelling_Inside_The_Cutoff_Is_Refused()
     {
         var soon = DateTime.UtcNow.AddHours(6);
-        _soonTime = new DateTime(soon.Year, soon.Month, soon.Day, soon.Hour, soon.Minute, 0, DateTimeKind.Utc);
-        var (id, _) = await SeedAppointmentAsync(_soonTime.Value, AppointmentStatus.Confirmed, slotStatus: null);
+        var (id, _) = await SeedAppointmentAsync(soon, AppointmentStatus.Confirmed, slotStatus: null);
 
         await using var db = CreateContext();
         var result = await PatientService(db).CancelAsync(_userId, id);
@@ -314,7 +294,7 @@ public class RescheduleTests : IAsyncLifetime
     private async Task<Guid> SeedSlotAsync(DateTime at, SlotStatus status = SlotStatus.Available)
     {
         await using var db = CreateContext();
-        var slot = new AppointmentSlot { ClinicId = Clinic1Id, TherapistId = TherapistId, ScheduledAt = at, Status = status };
+        var slot = new AppointmentSlot { ClinicId = _clinicId, TherapistId = _therapistId, ScheduledAt = at, Status = status };
         db.AppointmentSlots.Add(slot);
         await db.SaveChangesAsync();
         return slot.Id;
@@ -329,8 +309,8 @@ public class RescheduleTests : IAsyncLifetime
         var appointment = new Appointment
         {
             PatientId = _patientId,
-            ClinicId = Clinic1Id,
-            TherapistId = TherapistId,
+            ClinicId = _clinicId,
+            TherapistId = _therapistId,
             TherapistName = "Test Therapist",
             AppointmentSlotId = slotId,
             AppointmentTime = at,
@@ -340,51 +320,6 @@ public class RescheduleTests : IAsyncLifetime
         db.Appointments.Add(appointment);
         await db.SaveChangesAsync();
         return (appointment.AppointmentId, slotId);
-    }
-
-    private async Task CleanupAsync(PhysioLinkDbContext db)
-    {
-        var times = new List<DateTime> { SlotA, SlotB, SlotC };
-        if (_soonTime is { } soon) times.Add(soon);
-
-        var appointments = await db.Appointments.IgnoreQueryFilters()
-            .Where(a => a.TherapistId == TherapistId && times.Contains(a.AppointmentTime))
-            .ToListAsync();
-        // Break the self-reference before deleting so row order doesn't matter.
-        foreach (var a in appointments) a.RescheduleOfAppointmentId = null;
-        await db.SaveChangesAsync();
-        db.Appointments.RemoveRange(appointments);
-        await db.SaveChangesAsync();
-
-        var slots = await db.AppointmentSlots.IgnoreQueryFilters()
-            .Where(s => s.TherapistId == TherapistId && times.Contains(s.ScheduledAt))
-            .ToListAsync();
-        db.AppointmentSlots.RemoveRange(slots);
-        await db.SaveChangesAsync();
-    }
-
-    private static async Task RemoveTestPatientsAsync(PhysioLinkDbContext db)
-    {
-        var patients = await db.Patients.IgnoreQueryFilters()
-            .Where(p => p.Username.StartsWith(TestUsernamePrefix))
-            .ToListAsync();
-        var patientIds = patients.Select(p => p.PatientId).ToList();
-
-        // Anything else the services wrote for these patients (any time, any status).
-        var appointments = await db.Appointments.IgnoreQueryFilters()
-            .Where(a => patientIds.Contains(a.PatientId))
-            .ToListAsync();
-        foreach (var a in appointments) a.RescheduleOfAppointmentId = null;
-        await db.SaveChangesAsync();
-        db.Appointments.RemoveRange(appointments);
-        db.Patients.RemoveRange(patients);
-        await db.SaveChangesAsync();
-
-        var users = await db.Users.IgnoreQueryFilters()
-            .Where(u => u.Username != null && u.Username.StartsWith(TestUsernamePrefix))
-            .ToListAsync();
-        db.Users.RemoveRange(users);
-        await db.SaveChangesAsync();
     }
 
     private sealed class NoopPushSender : IPushNotificationSender
