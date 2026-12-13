@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using PhysioLink.Application.Profiles;
 
 namespace PhysioLink.API.Extensions
 {
@@ -17,6 +18,10 @@ namespace PhysioLink.API.Extensions
                       ?? user.FindFirst("sub")?.Value;
             return Guid.TryParse(raw, out var id) ? id : null;
         }
+
+        // The unlocked profile. Null for a patient or the shared clinic login.
+        public static Guid? GetProfileId(this ClaimsPrincipal user)
+            => Guid.TryParse(user.FindFirst(AuthClaims.ProfileId)?.Value, out var id) ? id : null;
 
         // Email is issued as the JWT 'email' claim; default inbound mapping may surface
         // it as ClaimTypes.Email, so check that first with a raw-claim fallback.

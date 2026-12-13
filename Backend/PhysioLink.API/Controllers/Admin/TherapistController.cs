@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Therapists;
 using PhysioLink.Application.Interfaces;
 
 namespace PhysioLink.API.Controllers
 {
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1")]
     public class TherapistController : ControllerBase

@@ -58,4 +58,7 @@ have for them. A reset also clears a lockout and signs the owner out everywhere.
 
 ## Release B: tasks 3 to 7
 
-To be written with those tasks. See the rollout checklist at the end of `TASKS.md`.
+To be completed with those tasks. See the rollout checklist at the end of `TASKS.md`. So far:
+
+- **Every clinic has to sign in again**, once. Tell them beforehand. Patients stay signed in.
+- Task 3 adds the `AddAuthSessions` migration, applied by the deploy.

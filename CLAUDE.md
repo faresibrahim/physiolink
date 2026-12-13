@@ -24,11 +24,13 @@ version: add a new version instead.
 Lifecycle: Draft -> Signed. Drafts autosave and can be edited or deleted. Signed notes are
 immutable (no update, no delete); corrections are append-only addenda.
 
-Auth model: one ClinicAdmin login per clinic. Therapists are profile records WITHOUT their
-own logins. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, so
-every clinical-notes endpoint must be [Authorize(Roles = "ClinicAdmin")], never a bare
-[Authorize]. The note's author/signer is a therapist chosen from the clinic's therapists.
-Signing is an attestation ("I confirm this note is accurate"), not a legal e-signature.
+Auth model: staff sign in with the clinic's shared login, then unlock a profile (Owner or
+Therapist; see the profiles section below). Only the unlocked profile's token opens admin
+endpoints. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, as does
+the shared login's, so every clinical-notes endpoint must be
+[Authorize(Policy = AuthPolicies.Profile)]. Until task 4 of the profiles feature, the note's
+author/signer is a therapist chosen from the clinic's therapists; from then on it is the signed-in
+therapist. Signing is an attestation ("I confirm this note is accurate"), not a legal e-signature.
 
 Multi-tenancy is a hard gate: ClinicId always comes from the JWT via ICurrentClinicService,
 never from URL or body. ClinicalNote and ClinicalNoteAddendum inherit ClinicScopedEntity
@@ -92,8 +94,14 @@ Conventions that must be preserved:
 
 Read docs/profiles-rbac/DECISIONS.md before any task in docs/profiles-rbac/TASKS.md. Work one task
 per session, on branch feature/profiles-rbac. The solution, conventions and migration rules above
-apply here too. Until task 3 is done the code still uses the single ClinicAdmin role, as the
-clinical notes section says; from task 3 on, the rules below replace its "Auth model" paragraph.
+apply here too.
+
+How it is enforced (PhysioLink.API/Authorization/AuthPolicies.cs): the Profile policy is also the
+default and the fallback, so an endpoint with no attribute is closed to patients and clinic
+sessions. Public endpoints need [AllowAnonymous] and an entry in EndpointAccessTests, which calls
+every endpoint with every kind of token. Panel refresh tokens are AuthSession rows (hashed, one per
+sign-in); patients keep theirs on Users.RefreshToken. Until task 5 the panel can log in but gets
+403 everywhere.
 
 The Flutter patient app calls the same API with PATIENT tokens, and shares auth/login, auth/refresh
 and auth/logout with the panel. Never break patient endpoints or sign patients out.

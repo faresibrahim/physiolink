@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using PhysioLink.API.Authorization;
 using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
@@ -111,7 +112,7 @@ builder.Services.AddControllers()
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddAuthorization();
+builder.Services.AddApiAuthorization();
 // Shared secret that lets the trusted first-party admin panel bypass IP rate limiting.
 // Dev falls back to a well-known value so both apps match out of the box; production
 // MUST set INTERNAL_API_KEY (same value on the API and the admin panel).
@@ -140,6 +141,8 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAuthSessionService, AuthSessionService>();
+builder.Services.AddScoped<IProfileAccessService, ProfileAccessService>();
 builder.Services.AddSingleton<ISecretHasher, SecretHasher>();
 builder.Services.AddScoped<IExerciseRepository,ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
@@ -237,7 +240,7 @@ app.UseAuthorization();
 // authenticated user, and before endpoints so throttled requests never reach them.
 app.UseRateLimiter();
 
-app.MapGet("/health", () => Results.Ok("healthy"));
+app.MapGet("/health", () => Results.Ok("healthy")).AllowAnonymous();
 
 app.MapControllers();
 app.Run();

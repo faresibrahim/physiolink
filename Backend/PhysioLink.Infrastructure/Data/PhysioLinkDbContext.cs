@@ -42,6 +42,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<TemplateFeedback> TemplateFeedback => Set<TemplateFeedback>();
         public DbSet<ClinicLogo> ClinicLogos => Set<ClinicLogo>();
         public DbSet<ClinicProfile> ClinicProfiles => Set<ClinicProfile>();
+        public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

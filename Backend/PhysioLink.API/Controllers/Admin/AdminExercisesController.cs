@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Exercises;
 using PhysioLink.Application.Interfaces;
 
 namespace PhysioLink.API.Controllers.Admin
 {
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/exercises")]
     public class AdminExercisesController : ControllerBase

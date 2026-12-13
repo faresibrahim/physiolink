@@ -1,16 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.ClinicalNotes;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Domain.Enums;
 
 namespace PhysioLink.API.Controllers.Admin
 {
-    // Clinical notes (initial assessments and SOAP notes). ClinicAdmin only: patients
+    // Clinical notes (initial assessments and SOAP notes). Unlocked profiles only: patients
     // also hold a JWT with a ClinicId, and these notes are not visible in the app.
     // Errors are ProblemDetails; 409s carry a "code" extension so the panel can tell
     // a locked note from a stale save from a duplicate.
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin")]
     public class ClinicalNotesController : ControllerBase

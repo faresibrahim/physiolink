@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.Interfaces;
 
 namespace PhysioLink.API.Controllers.Admin
 {
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/dashboard")]
     public class AdminDashboardController : ControllerBase

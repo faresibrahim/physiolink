@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.API.Extensions;
 using PhysioLink.Application.DTOs.Clinics;
 using PhysioLink.Application.Exceptions;
@@ -9,10 +10,10 @@ using PhysioLink.Infrastructure.Services;
 namespace PhysioLink.API.Controllers.Admin
 {
     // The admin panel's Settings page: the current clinic's details and logo, and the
-    // clinic admin's own password. ClinicAdmin only (patients' JWTs carry a ClinicId
-    // too). The clinic always comes from the JWT. Errors are { message } bodies;
+    // password of the shared clinic login. Unlocked profiles only (patients' JWTs carry a
+    // ClinicId too). The clinic always comes from the JWT. Errors are { message } bodies;
     // validation failures are the usual ValidationProblemDetails.
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/settings")]
     public class AdminSettingsController : ControllerBase
@@ -80,7 +81,7 @@ namespace PhysioLink.API.Controllers.Admin
             return NoContent();
         }
 
-        // Returns fresh tokens (the refresh token rotates, ending other sessions).
+        // Signs the clinic out on every device and returns a new clinic session for this one.
         // A wrong current password is a 400, not a 401: the panel treats 401 as an
         // expired access token and would refresh and retry.
         [HttpPost("password")]

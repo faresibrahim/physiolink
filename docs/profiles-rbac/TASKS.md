@@ -122,7 +122,7 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 
 ## Core: API enforcement (riskiest part first)
 
-- [ ] **3. Two-token auth: clinic session → unlock → profile token.** The API issues a restricted clinic session token on login and a profile token on unlock, and **every existing endpoint rejects the clinic session token**. _Modifies: clinic login, JWT creation, refresh, authorization setup. New: `ProfilesController` (picker + unlock). Depends on: 1, 2._
+- [x] **3. Two-token auth: clinic session → unlock → profile token.** The API issues a restricted clinic session token on login and a profile token on unlock, and **every existing endpoint rejects the clinic session token**. _Modifies: clinic login, JWT creation, refresh, authorization setup. New: `ProfilesController` (picker + unlock). Depends on: 1, 2._
 
 > **Prompt:**
 > Implement task 3 from docs/profiles-rbac/TASKS.md.
@@ -145,6 +145,31 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 > - MOST IMPORTANT TEST: an integration test that enumerates every API endpoint (EndpointDataSource) and calls it with a clinic session token, asserting 401/403 for all except the two picker endpoints (allowlist kept in the test, plus the anonymous login, refresh, logout, health and support routes). This needs `WebApplicationFactory`, which the test project has since task 2 (`ApiFactory`). Also: patient token still works on patient endpoints; lockout after 5; owner auto-unlocks after 15 min; two devices signed in to one clinic both keep refreshing; refresh fails after SecretVersion bump or deactivation.
 
 _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in → list profiles → unlock → call an existing endpoint with the profile token; the clinic token gets 403 everywhere else; the Flutter patient app still logs in and books.
+
+**Done 2026-12-14. Migration: `AddAuthSessions`. Built differently from the prompt, or worth knowing:**
+- **The panel on this branch is unusable until task 5:** it logs in, then gets 403 on every page.
+- **At Release B every clinic signs in once more.** The migration clears the old clinic refresh tokens. Patients are
+  not affected.
+- One table, `AuthSessions`, for both kinds of session; `ClinicProfileId` is null for a clinic session. All lifetimes
+  slide: each refresh starts the 7 days, 30 days or 12 hours again. `KeepSignedIn` is stored, and `RotatedAtUtc` is
+  the last refresh (within a minute), for task 8.
+- The overlap is 60 seconds. Tabs refreshing together get the same new token, and a token less than 60 seconds old
+  comes back unchanged.
+- The admin controllers use `[Authorize(Policy = AuthPolicies.Profile)]`. It is also the default and fallback policy,
+  so a new public endpoint needs `[AllowAnonymous]` and an entry in `EndpointAccessTests`.
+- The picker returns `profileId`, not `id`. Unlock and refresh return the same body: tokens, `keepSignedIn`,
+  `profileId`, `displayName`, `role`, `therapistId`, `mustChangeSecret`.
+- The profile token also carries the clinic's `email`: attachments record it as the uploader.
+- The attempt is counted before the PIN is checked, so parallel guesses get five tries in total. The fifth wrong one
+  already answers 423.
+- A PIN that isn't 6 digits 0-9 answers 400 and costs no attempt.
+- `auth/verify-password` is Owner only, and wrong answers count towards the owner's lockout.
+- A locked profile can't refresh, so locking someone's profile also signs them out of it within 15 minutes.
+
+**For task 5:**
+- "Log out" must call `profiles/switch` **and** `auth/logout`: the two sessions are separate.
+- `profiles/switch` needs a live profile token, so refresh first if it has expired.
+- `admin/settings/password` is called with the profile token but returns **clinic session** tokens.
 
 ---
 

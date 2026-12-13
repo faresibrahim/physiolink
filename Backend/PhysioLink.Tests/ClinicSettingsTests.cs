@@ -227,34 +227,35 @@ public class ClinicSettingsRulesTests
     }
 }
 
-// The admin's own password change, with hand-written fakes.
+// The shared clinic login's password change, with hand-written fakes.
 public class ChangeAdminPasswordTests
 {
     private readonly PasswordHasher<ApplicationUser> _hasher = new();
     private readonly InMemoryUsers _users = new();
+    private readonly FakeSessions _sessions = new();
     private readonly ApplicationUser _admin;
 
     public ChangeAdminPasswordTests()
     {
         _admin = new ApplicationUser("Clinic", "Admin", "admin@clinic.example.test", "", "ClinicAdmin", Guid.NewGuid());
         _admin.PasswordHash = _hasher.HashPassword(_admin, "current-pass");
-        _admin.RefreshToken = "old-refresh";
         _users.Add(_admin);
     }
 
     // The patient repository is never touched by this flow.
-    private AuthService Service() => new(_hasher, new FakeTokens(), _users, null!);
+    private AuthService Service() => new(_hasher, new FakeTokens(), _users, null!, _sessions);
 
     [Fact]
-    public async Task RightCurrentPassword_SetsTheNewOneAndRotatesTokens()
+    public async Task RightCurrentPassword_SetsTheNewOne_AndSignsOutTheOtherDevices()
     {
         var result = await Service().ChangePasswordWithCurrentAsync(_admin.ApplicationUserId, "current-pass", "brand-new-pass");
 
         Assert.NotNull(result);
         Assert.Equal("ClinicAdmin", result!.Role);
-        Assert.Equal("access-1", result.AccessToken);
-        Assert.NotEqual("old-refresh", result.RefreshToken);
-        Assert.Equal(result.RefreshToken, _admin.RefreshToken);
+        Assert.Equal("clinic-access", result.AccessToken);
+        Assert.Equal("clinic-refresh", result.RefreshToken);
+        // The new session starts after the others end, or it would end with them.
+        Assert.Equal([$"end all {_admin.ApplicationUserId}", $"start {_admin.ApplicationUserId}"], _sessions.Calls);
         Assert.NotEqual(PasswordVerificationResult.Failed, _hasher.VerifyHashedPassword(_admin, _admin.PasswordHash, "brand-new-pass"));
         Assert.Equal(PasswordVerificationResult.Failed, _hasher.VerifyHashedPassword(_admin, _admin.PasswordHash, "current-pass"));
     }
@@ -268,7 +269,7 @@ public class ChangeAdminPasswordTests
 
         Assert.Null(result);
         Assert.Equal(hashBefore, _admin.PasswordHash);
-        Assert.Equal("old-refresh", _admin.RefreshToken);
+        Assert.Empty(_sessions.Calls);
         Assert.Equal(0, _users.Updates);
     }
 
@@ -303,8 +304,38 @@ public class ChangeAdminPasswordTests
 
     private sealed class FakeTokens : ITokenService
     {
-        private int _n;
-        public string GenerateAccessToken(ApplicationUser user) => $"access-{++_n}";
+        public string GenerateAccessToken(ApplicationUser user) => "patient-access";
+        public string GenerateClinicSessionToken(ApplicationUser clinicUser) => "clinic-access";
+        public string GenerateProfileToken(ClinicProfile profile, ApplicationUser clinicUser) => "profile-access";
         public string GenerateRefreshToken() => Guid.NewGuid().ToString("N");
+        public string DeriveNextRefreshToken(string refreshToken) => refreshToken + "+1";
+    }
+
+    private sealed class FakeSessions : IAuthSessionService
+    {
+        public List<string> Calls { get; } = [];
+
+        public Task<string> StartClinicSessionAsync(Guid userId, CancellationToken ct = default)
+        {
+            Calls.Add($"start {userId}");
+            return Task.FromResult("clinic-refresh");
+        }
+
+        public Task EndAllClinicSessionsAsync(Guid userId, CancellationToken ct = default)
+        {
+            Calls.Add($"end all {userId}");
+            return Task.CompletedTask;
+        }
+
+        public Task<string> StartProfileSessionAsync(Guid userId, ClinicProfile profile, bool keepSignedIn, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<AuthSession?> FindClinicSessionAsync(string token, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<AuthSession?> FindProfileSessionAsync(string token, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task<string?> RotateAsync(AuthSession session, string token, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+        public Task EndAsync(AuthSession session, CancellationToken ct = default) =>
+            throw new NotSupportedException();
     }
 }

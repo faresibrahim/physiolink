@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.ClinicalNotes;
 using PhysioLink.Application.Interfaces;
 
 namespace PhysioLink.API.Controllers.Admin
 {
-    // Clinical note form definitions. ClinicAdmin only: patients also hold a JWT with
+    // Clinical note form definitions. Unlocked profiles only: patients also hold a JWT with
     // a ClinicId, and clinical documentation is not visible in the patient app.
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/clinical-note-templates")]
     public class ClinicalNoteTemplatesController : ControllerBase

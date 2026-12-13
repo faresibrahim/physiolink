@@ -13,6 +13,13 @@ namespace PhysioLink.Domain.Entities
         public const int MaxRoleLength = 20;
         public const int MaxSecretHashLength = 256;
 
+        // Wrong attempts in a row that lock the profile.
+        public const int MaxFailedAttempts = 5;
+
+        // How long an owner stays locked. Timed, so a therapist can't lock the owner out
+        // on purpose.
+        public static readonly TimeSpan OwnerLockout = TimeSpan.FromMinutes(15);
+
         // LockedUntilUtc for a therapist: locked until the owner unlocks or resets.
         // Postgres stores it as "infinity".
         public static readonly DateTime LockedUntilOwnerUnlocks =
@@ -45,6 +52,8 @@ namespace PhysioLink.Domain.Entities
         public bool IsActive { get; private set; } = true;
 
         public DateTime? LastUnlockedAtUtc { get; private set; }
+
+        public bool IsLockedAt(DateTime utcNow) => LockedUntilUtc > utcNow;
 
         // For EF.
         private ClinicProfile() { }

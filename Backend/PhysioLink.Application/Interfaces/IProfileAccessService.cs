@@ -1,0 +1,24 @@
+using PhysioLink.Application.DTOs.Profiles;
+
+namespace PhysioLink.Application.Interfaces
+{
+    // Picking, unlocking and leaving a profile. The clinic comes from the token.
+    public interface IProfileAccessService
+    {
+        // The clinic's active profiles.
+        Task<List<ProfileSummaryDto>> GetProfilesAsync(CancellationToken ct = default);
+
+        Task<UnlockResult> UnlockAsync(Guid clinicUserId, Guid profileId, UnlockProfileDto request, CancellationToken ct = default);
+
+        // Null when the session is over: expired, or the profile is locked, inactive, or
+        // has a new PIN or password.
+        Task<ProfileSessionDto?> RefreshAsync(string refreshToken, CancellationToken ct = default);
+
+        // Leaves the profile on this device only.
+        Task SwitchAsync(Guid profileId, string refreshToken, CancellationToken ct = default);
+
+        // Asks for the signed-in profile's own secret again, before a destructive action.
+        // Wrong answers count towards the lockout.
+        Task<bool> VerifySecretAsync(Guid profileId, string secret, CancellationToken ct = default);
+    }
+}
