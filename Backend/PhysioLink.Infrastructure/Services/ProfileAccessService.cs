@@ -52,7 +52,11 @@ namespace PhysioLink.Infrastructure.Services
                     DisplayName = p.DisplayName,
                     Role = p.Role,
                     HasSecret = p.SecretHash != null,
-                    IsLocked = p.LockedUntilUtc > now
+                    IsLocked = p.LockedUntilUtc > now,
+                    Speciality = _db.Therapists
+                        .Where(t => t.TherapistId == p.TherapistId)
+                        .Select(t => t.Speciality)
+                        .FirstOrDefault()
                 })
                 .ToListAsync(ct);
         }

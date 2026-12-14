@@ -27,6 +27,17 @@ public class PageAccessTests
     }
 
     [Fact]
+    public async Task A_therapists_tile_says_their_speciality()
+    {
+        using var panel = new Panel();
+        await panel.LoginAsync();
+
+        var html = await panel.Browser.GetStringAsync("/profiles");
+
+        Assert.Contains("<bdi>Sports rehab</bdi>", html);
+    }
+
+    [Fact]
     public async Task Logged_in_without_a_profile_goes_to_the_picker()
     {
         using var panel = new Panel();

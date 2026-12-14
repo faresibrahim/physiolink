@@ -37,6 +37,18 @@ public class ProfileManagementTests
         Assert.DoesNotContain(TemporaryPin, clinic.Api.Logs.Text);
     }
 
+    [Fact]
+    public async Task ThePicker_NamesEachTherapistsSpeciality()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var picker = clinic.Client((await clinic.LoginClinicAsync()).AccessToken);
+
+        var tiles = await SignInFixture.ReadAsync<List<ProfileSummaryDto>>(await picker.GetAsync("api/v1/profiles"));
+
+        Assert.Equal("Test", tiles.Single(t => t.Role == ProfileRoles.Therapist).Speciality);
+        Assert.Null(tiles.Single(t => t.Role == ProfileRoles.Owner).Speciality);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

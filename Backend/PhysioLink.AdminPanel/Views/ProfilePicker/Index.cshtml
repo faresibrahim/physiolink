@@ -22,24 +22,30 @@ else if (Model.Profiles.Count == 0)
 }
 else
 {
-    <ul class="pp-tiles">
+    <ul class="pp-tiles" data-count="@Model.Profiles.Count">
         @foreach (var profile in Model.Profiles)
         {
             <li>
                 <button type="button" class="pp-tile" data-pin-profile="@profile.ProfileId" data-name="@profile.DisplayName"
-                        data-locked="@(profile.IsLocked ? "true" : "false")"
-                        disabled="@(!profile.HasSecret)">
-                    <span class="pp-tile-name" dir="auto">@profile.DisplayName</span>
-                    @if (!profile.HasSecret)
-                    {
-                        <span class="pp-tile-note">@L["PIN not set — ask your manager"]</span>
-                    }
-                    else
+                        data-locked="@(profile.IsLocked ? "true" : "false")" disabled="@(!profile.HasSecret)">
+                    <span class="pp-tile-text">
+                        <span class="pp-tile-name"><bdi>@profile.DisplayName</bdi></span>
+                        @if (!string.IsNullOrWhiteSpace(profile.Speciality))
+                        {
+                            <span class="pp-tile-meta"><bdi>@profile.Speciality</bdi></span>
+                        }
+                        @if (!profile.HasSecret)
+                        {
+                            <span class="pp-tile-note">@L["PIN not set — ask your manager"]</span>
+                        }
+                    </span>
+                    @if (profile.HasSecret)
                     {
                         <span class="pp-lock" hidden="@(!profile.IsLocked)">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
                             @L["Locked"]
                         </span>
+                        <svg class="pp-tile-go pp-flip" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
                     }
                 </button>
             </li>
