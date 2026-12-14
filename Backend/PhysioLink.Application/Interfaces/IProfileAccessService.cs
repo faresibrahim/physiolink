@@ -17,6 +17,10 @@ namespace PhysioLink.Application.Interfaces
         // Leaves the profile on this device only.
         Task SwitchAsync(Guid profileId, string refreshToken, CancellationToken ct = default);
 
+        // Replaces the signed-in profile's own PIN or password. This device gets a new
+        // session; the profile's other devices can't refresh any more.
+        Task<ChangeSecretResult> ChangeSecretAsync(Guid profileId, ChangeSecretDto request, CancellationToken ct = default);
+
         // Asks for the signed-in profile's own secret again, before a destructive action.
         // Wrong answers count towards the lockout.
         Task<bool> VerifySecretAsync(Guid profileId, string secret, CancellationToken ct = default);

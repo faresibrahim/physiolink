@@ -235,6 +235,7 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTemporarySecretGate();
 
 // Rate limiting sits after auth so limiter partitions could later key off the
 // authenticated user, and before endpoints so throttled requests never reach them.

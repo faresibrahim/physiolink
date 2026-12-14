@@ -39,6 +39,16 @@ namespace PhysioLink.Application.DTOs.Profiles
         public bool MustChangeSecret { get; set; }
     }
 
+    public class ChangeSecretDto
+    {
+        // The PIN or password in use now, a temporary one included.
+        public required string CurrentSecret { get; set; }
+        public required string NewSecret { get; set; }
+
+        // This device's profile session. The new one lasts as long as this one would have.
+        public required string RefreshToken { get; set; }
+    }
+
     public enum UnlockOutcome
     {
         Ok,
@@ -52,4 +62,22 @@ namespace PhysioLink.Application.DTOs.Profiles
 
     // Session is set only when Outcome is Ok.
     public record UnlockResult(UnlockOutcome Outcome, ProfileSessionDto? Session = null);
+
+    public enum ChangeSecretOutcome
+    {
+        Ok,
+        // The current one is wrong. Counts towards the lockout; the ones below don't.
+        WrongSecret,
+        Locked,
+        // Not 6 digits, or not a password of the right length.
+        InvalidSecret,
+        // A PIN that is too easy to guess.
+        WeakSecret,
+        SameSecret,
+        // Signed out, or the PIN or password was changed somewhere else meanwhile.
+        SessionOver
+    }
+
+    // Session is set only when Outcome is Ok.
+    public record ChangeSecretResult(ChangeSecretOutcome Outcome, ProfileSessionDto? Session = null);
 }

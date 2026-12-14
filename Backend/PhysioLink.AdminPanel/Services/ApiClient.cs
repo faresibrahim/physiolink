@@ -142,8 +142,27 @@ public class ApiClient
         response.StatusCode == System.Net.HttpStatusCode.Unauthorized;
 
     // Every normal call: the unlocked profile's token.
-    private Task<HttpResponseMessage> ExecuteRawWithRefreshAsync(Func<HttpClient, Task<HttpResponseMessage>> call) =>
-        SendAsync(_profile, call, IsUnauthorized);
+    private async Task<HttpResponseMessage> ExecuteRawWithRefreshAsync(Func<HttpClient, Task<HttpResponseMessage>> call)
+    {
+        var response = await SendAsync(_profile, call, IsUnauthorized);
+
+        // The PIN or password became a temporary one without this browser knowing.
+        // Unlocking again leads to the page that replaces it.
+        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden
+            && await ReadErrorCodeAsync(response) == "must_change_secret")
+        {
+            response.Dispose();
+            throw new SessionExpiredException(SessionKind.Profile);
+        }
+        return response;
+    }
+
+    // The API's { code }, or null when the body has none.
+    private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response)
+    {
+        try { return (await response.Content.ReadFromJsonAsync<ErrorMessageResponse>())?.Code; }
+        catch { return null; /* empty or non-JSON body */ }
+    }
 
     // Returns a deserialized T, or null on a non-auth failure. Throws on expired session.
     private async Task<T?> ExecuteWithRefreshAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
@@ -227,6 +246,24 @@ public class ApiClient
             System.Net.HttpStatusCode.BadRequest   => UnlockStatus.Malformed,
             _                                      => UnlockStatus.Failed
         });
+    }
+
+    // Replaces the unlocked profile's own PIN or password. Returns its new session, or
+    // the API's code for why not: wrong_secret, locked, invalid_secret, weak_secret or
+    // same_secret (null for anything else).
+    public async Task<(ProfileSessionResponse? Session, string? Code)> ChangeSecretAsync(string currentSecret, string newSecret)
+    {
+        // The refresh token is read inside the call: a refresh on the way replaces it.
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PostAsJsonAsync("api/v1/profiles/me/secret",
+            new { CurrentSecret = currentSecret, NewSecret = newSecret, RefreshToken = _profile.Refresh }));
+        if (!response.IsSuccessStatusCode)
+            return (null, await ReadErrorCodeAsync(response));
+
+        var session = await response.Content.ReadFromJsonAsync<ProfileSessionResponse>();
+        if (string.IsNullOrEmpty(session?.AccessToken)) return (null, null);
+
+        _profile.Set(session.AccessToken, session.RefreshToken);
+        return (session, null);
     }
 
     // Ends the profile's session on the API, refreshing first if its token has run out.

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
+using PhysioLink.Application.DTOs.Profiles;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Domain.Entities;
 
@@ -54,6 +55,13 @@ public class EndpointAccessTests
         "POST api/v1/admin/therapists",
         "PUT api/v1/admin/therapists/{id}",
         "DELETE api/v1/admin/therapists/{id}",
+    ];
+
+    // All that a temporary PIN or password is good for.
+    private static readonly string[] WithTemporarySecret =
+    [
+        "POST api/v1/profiles/me/secret",
+        "POST api/v1/profiles/switch",
     ];
 
     // The owner reads clinical notes and never writes them.
@@ -135,6 +143,34 @@ public class EndpointAccessTests
         var therapist = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
 
         Assert.Equal(OwnerOnly.Order(), await RefusedStaffEndpointsAsync(clinic, therapist.AccessToken));
+    }
+
+    [Theory]
+    [InlineData(ProfileRoles.Owner)]
+    [InlineData(ProfileRoles.Therapist)]
+    public async Task ATemporarySecret_OpensNothingButReplacingIt(string role)
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var profile = role == ProfileRoles.Owner ? clinic.Owner : clinic.TherapistProfile;
+        var secret = role == ProfileRoles.Owner ? "Temporary-1" : "905172";
+        await clinic.MakeTemporaryAsync(profile, secret);
+        var session = await clinic.UnlockAsync(profile, secret);
+        Assert.True(session.MustChangeSecret);
+        // A refresh doesn't get around it.
+        await clinic.AgeSessionsAsync(TimeSpan.FromMinutes(2));
+        session = await SignInFixture.ReadAsync<ProfileSessionDto>(await clinic.RefreshProfileAsync(session.RefreshToken));
+        Assert.True(session.MustChangeSecret);
+        var client = clinic.Client(session.AccessToken);
+
+        var reached = new List<string>();
+        foreach (var endpoint in EndpointsOf(clinic).Where(e => !e.IsAnonymous))
+        {
+            if (!Refused(await endpoint.CallAsync(client)))
+                reached.Add(endpoint.Name);
+        }
+
+        Assert.Equal(WithTemporarySecret.Order(), reached.Order());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("api/v1/nothing-here")).StatusCode);
     }
 
     // Tokens from before this change are still around for an hour after the release.

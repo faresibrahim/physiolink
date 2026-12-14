@@ -9,10 +9,11 @@ using PhysioLink.AdminPanel.ViewModels;
 
 namespace PhysioLink.AdminPanel.Controllers;
 
-// Settings, in three tabs: Clinic (details and letterhead logo, both printed on
-// clinical notes), Security (the clinic's shared login) and Language (posts to
-// LanguageController.Set). Plain form posts, each redirecting back to its tab.
-// The first two are the owner's; a therapist sees Language only.
+// Settings. The owner's tabs: Clinic (details and letterhead logo, both printed on
+// clinical notes), Security (the management password and the clinic's shared login) and
+// Language (posts to LanguageController.Set). A therapist's: My PIN and Language.
+// Plain form posts, each redirecting back to its tab, except one's own PIN or password,
+// which posts to ProfilePickerController.ChangeSecret.
 [Authorize]
 public class SettingsController : BaseController
 {
@@ -44,6 +45,11 @@ public class SettingsController : BaseController
     [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public IActionResult Security() => View(BuildAccount());
+
+    // GET /Settings/Pin
+    [Authorize(Roles = PanelUser.Therapist)]
+    [HttpGet]
+    public IActionResult Pin() => View();
 
     // GET /Settings/Language
     [HttpGet]

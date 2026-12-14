@@ -1,0 +1,26 @@
+@* Three steps on one PIN pad: the PIN in use now, the new one, the new one again. Used by
+   /profiles/change-secret and Settings → My PIN. Needs pin-pad.js and change-secret.js. *@
+<div class="cs-pin" data-change-pin tabindex="-1">
+    <p class="cs-step" data-change-step></p>
+    <p class="cs-prompt" data-change-prompt role="status"></p>
+    <partial name="_PinKeys" />
+</div>
+<script>
+    window.csConfig = {
+        url: @Json.Serialize(Url.Action("ChangeSecret", "ProfilePicker")),
+        i18n: {
+            step: @Json.Serialize(L["Step {0} of 3"].Value),
+            askCurrent: @Json.Serialize(L[User.MustChangeSecret() ? "Enter the temporary PIN you were given" : "Enter your current PIN"].Value),
+            askNew: @Json.Serialize(L["Choose a new PIN"].Value),
+            askAgain: @Json.Serialize(L["Enter the new PIN again"].Value),
+            mismatch: @Json.Serialize(L["The PINs don't match. Choose your new PIN again."].Value),
+            wrong_secret: @Json.Serialize(L["Wrong PIN. Try again."].Value),
+            locked: @Json.Serialize(L["Locked — ask your manager"].Value),
+            invalid_secret: @Json.Serialize(L["The PIN must be 6 digits."].Value),
+            weak_secret: @Json.Serialize(L["That PIN is too easy to guess. Choose another one."].Value),
+            same_secret: @Json.Serialize(L["Choose a PIN that is different from the current one."].Value),
+            failed: @Json.Serialize(L["Something went wrong. Please try again."].Value),
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value)
+        }
+    };
+</script>

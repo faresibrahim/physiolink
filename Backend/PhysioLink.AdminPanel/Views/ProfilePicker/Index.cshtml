@@ -48,7 +48,7 @@ else
     </ul>
 }
 
-@* ── PIN pad ── the digits stay left to right in Arabic, like a phone's keypad. *@
+@* ── PIN pad ── *@
 <div class="modal-overlay" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinName">
     <div class="modal pin-modal" tabindex="-1">
         <div class="pin-head">
@@ -60,23 +60,7 @@ else
             <p class="modal-subtitle">@L["Enter your 6-digit PIN"]</p>
         </div>
         <div class="pin-body">
-            <div class="pin-dots" id="pinDots" dir="ltr" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <span class="visually-hidden" id="pinCount" role="status"></span>
-            <p class="pin-message" id="pinMessage" role="alert"></p>
-
-            <div class="pin-keys" dir="ltr">
-                @for (var digit = 1; digit <= 9; digit++)
-                {
-                    <button type="button" class="pin-key" data-pin-key="@digit">@digit</button>
-                }
-                <button type="button" class="pin-key pin-key-text" data-pin-key="clear">@L["Clear"]</button>
-                <button type="button" class="pin-key" data-pin-key="0">0</button>
-                <button type="button" class="pin-key pin-key-text" data-pin-key="back" aria-label="@L["Delete the last digit"]">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" /><path d="m17 9-6 6" /><path d="m11 9 6 6" /></svg>
-                </button>
-            </div>
+            <partial name="_PinKeys" />
 
             <label class="pp-keep">
                 <input type="checkbox" id="pinKeep" autocomplete="off" />
@@ -95,8 +79,7 @@ else
             not_set: @Json.Serialize(L["PIN not set — ask your manager"].Value),
             malformed: @Json.Serialize(L["The PIN must be 6 digits."].Value),
             failed: @Json.Serialize(L["Something went wrong. Please try again."].Value),
-            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value),
-            count: @Json.Serialize(L["{0} of 6 digits entered"].Value)
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value)
         }
     };
 </script>

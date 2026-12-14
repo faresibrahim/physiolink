@@ -8174,6 +8174,64 @@ button.dt-page {
         color: var(--text-secondary);
     }
 
+/* ---- Replacing a PIN or the management password (also in Settings) ---- */
+.cs-card {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    padding: var(--space-4);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+.cs-card-form {
+    max-width: 440px;
+}
+
+    .cs-card-form .cs-fields {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .cs-card-form .st-input,
+    .cs-card-form .st-btn {
+        min-height: 48px;
+    }
+
+    .cs-card-form .st-btn {
+        width: 100%;
+    }
+
+.cs-pin {
+    text-align: center;
+}
+
+    .cs-pin:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+
+.cs-step {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.cs-prompt {
+    margin: 0 0 var(--space-3);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cs-text {
+    margin: 0 0 var(--space-1);
+}
+
+    .cs-text + form {
+        margin-top: 1.5rem;
+    }
+
 @media (max-width: 575.98px) {
     .pp-tile {
         width: calc(50vw - 32px);

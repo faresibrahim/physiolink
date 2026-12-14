@@ -276,7 +276,7 @@ probably signs everyone out, even with "Keep me signed in". The keys need a plac
 
 ## Interactions & States
 
-- [ ] **6. Forced and voluntary secret change.** First unlock (and after any reset) forces a new PIN/password; therapists can change their PIN anytime in Settings; the owner can change their password. _New: change-secret endpoint + page. Modifies: Settings page. Depends on: 5._
+- [x] **6. Forced and voluntary secret change.** First unlock (and after any reset) forces a new PIN/password; therapists can change their PIN anytime in Settings; the owner can change their password. _New: change-secret endpoint + page. Modifies: Settings page. Depends on: 5._
 
 > **Prompt:**
 > Implement task 6 from docs/profiles-rbac/TASKS.md.
@@ -287,6 +287,31 @@ probably signs everyone out, even with "Keep me signed in". The keys need a plac
 > - ar + en strings. Tests: forced-change gate; SecretVersion bump invalidates the other device's refresh.
 
 _Done when:_ a therapist with a temporary PIN is forced to set a new one before seeing any data; changing PIN on one device signs that profile out on others.
+
+**Done 2026-12-14. API and panel, no migration. Built differently from the prompt, or worth knowing:**
+- `me/secret` also takes the device's `refreshToken`. It carries "Keep me signed in" over to the new session, and a
+  device that was already signed out can't use a leftover token to make a new one.
+- Its refusals are `{ message, code }`: `wrong_secret`, `invalid_secret`, `weak_secret`, `same_secret` (400) and `locked`
+  (423). Only a wrong current secret costs an attempt, towards the same five as unlocking.
+- Refused as too easy: one digit repeated, and runs up or down (123456, 654321). `ProfileSecretRules.IsWeakPin` is only for
+  PINs people choose themselves.
+- The gate is middleware in the API and in the panel (`TemporarySecretGate` in both), not part of a policy: an endpoint with
+  only `[Authorize(Roles = ...)]` never runs the Profile policy. `[AllowTemporarySecret]` opens an endpoint to it.
+- The forced page asks for the temporary PIN once more. The API needs it, and the browser must not keep a PIN between
+  pages. A wrong one is only noticed after the third step.
+- **Other devices are signed out at their next refresh, so within 20 minutes**, like every other way a session ends: the
+  token lasts 15, and the API accepts it 5 minutes longer because `ClockSkew` isn't set (`Program.cs`). Setting it to
+  zero makes it 15, but also shortens the patient app's tokens, so it was left alone.
+- `POST /profiles/change-secret` in the panel serves the forced page and Settings, for both roles. The pad is
+  `pin-pad.js` with the `_PinKeys` partial, shared by the picker, the forced page and Settings → My PIN.
+
+**For task 7:**
+- A temporary PIN is `SetSecret(..., mustChange: true)`, checked with `IsValidPin` only. A therapist who is unlocked
+  when it is reset goes back to the picker within 20 minutes, then to the forced page.
+- The Security tab already has "Change my management password" and "Change the clinic login password". Add the therapists
+  table there. `_PinKeys` and `pin-pad.js` can't show what is typed; the temporary PIN field should.
+
+**For task 8:** the forced page is in the picker's layout, so it needs the idle timer too.
 
 ---
 

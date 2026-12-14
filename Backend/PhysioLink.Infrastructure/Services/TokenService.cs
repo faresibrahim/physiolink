@@ -52,6 +52,8 @@ namespace PhysioLink.Infrastructure.Services {
         };
         if (profile.TherapistId is { } therapistId)
             claims.Add(new Claim(AuthClaims.TherapistId, therapistId.ToString()));
+        if (profile.MustChangeSecret)
+            claims.Add(new Claim(AuthClaims.MustChangeSecret, "true"));
 
         return Sign(claims, TimeSpan.FromMinutes(15));
     }

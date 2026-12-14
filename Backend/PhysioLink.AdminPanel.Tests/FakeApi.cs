@@ -27,6 +27,13 @@ public class FakeApi : HttpMessageHandler
     private readonly HashSet<string> _live = [];
     private int _issued;
 
+    // Profile tokens handed out from now on are for a PIN somebody else chose: they open
+    // nothing but replacing it.
+    public bool TemporarySecret { get; set; }
+
+    // Why the next new PIN or password is refused ("weak_secret"…); null accepts it.
+    public string? ChangeRefusal { get; set; }
+
     // Answers for single paths ("GET /api/v1/admin/patients/…"), over the defaults.
     public Dictionary<string, HttpStatusCode> Status { get; } = [];
 
@@ -70,6 +77,19 @@ public class FakeApi : HttpMessageHandler
             if (token == null || !_live.Contains(token) || token.Contains("clinic") != needsClinic)
                 return Unauthorized(rejectedToken: true);
 
+            if (path == "/api/v1/profiles/me/secret")
+            {
+                if (ChangeRefusal != null)
+                    return Json(ChangeRefusal == "locked" ? HttpStatusCode.Locked : HttpStatusCode.BadRequest, new { message = "", code = ChangeRefusal });
+                var old = Field(body, "refreshToken");
+                if (!_live.Remove(old)) return Unauthorized(rejectedToken: false);
+                TemporarySecret = false;
+                return Ok(ProfileTokens(old.Split('|')[1], old.EndsWith("keep")));
+            }
+
+            if (token.Contains("|temp") && path != "/api/v1/profiles/switch")
+                return Json(HttpStatusCode.Forbidden, new { message = "", code = "must_change_secret" });
+
             if (Status.TryGetValue($"{request.Method} {path}", out var status))
                 return new HttpResponseMessage(status);
 
@@ -108,7 +128,7 @@ public class FakeApi : HttpMessageHandler
 
     private object ProfileTokens(string role, bool keep)
     {
-        var (access, refresh) = Issue("profile|" + role, keep ? "|keep" : "");
+        var (access, refresh) = Issue("profile|" + role + (TemporarySecret ? "|temp" : ""), keep ? "|keep" : "");
         return new
         {
             accessToken = access,
@@ -118,7 +138,7 @@ public class FakeApi : HttpMessageHandler
             displayName = role == "Owner" ? "Olfat Owner" : "Tala Therapist",
             role,
             therapistId = role == "Owner" ? (Guid?)null : TherapistId,
-            mustChangeSecret = false
+            mustChangeSecret = TemporarySecret
         };
     }
 
@@ -137,8 +157,10 @@ public class FakeApi : HttpMessageHandler
         return json.RootElement.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
     }
 
-    private static HttpResponseMessage Ok(object body) =>
-        new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+    private static HttpResponseMessage Ok(object body) => Json(HttpStatusCode.OK, body);
+
+    private static HttpResponseMessage Json(HttpStatusCode status, object body) =>
+        new(status) { Content = JsonContent.Create(body) };
 
     private static HttpResponseMessage Unauthorized(bool rejectedToken)
     {

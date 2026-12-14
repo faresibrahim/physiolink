@@ -14,6 +14,15 @@ namespace PhysioLink.Application.Profiles
         public static bool IsValidPin(string? pin) =>
             pin is { Length: PinLength } && pin.All(char.IsAsciiDigit);
 
+        // The ones everybody tries first: one digit repeated, or a run up or down (123456).
+        // For a PIN someone chooses for themselves. Expects a valid PIN.
+        public static bool IsWeakPin(string pin)
+        {
+            var step = pin[1] - pin[0];
+            return step is >= -1 and <= 1
+                && Enumerable.Range(1, pin.Length - 1).All(i => pin[i] - pin[i - 1] == step);
+        }
+
         public static bool IsValidOwnerPassword(string? password) =>
             !string.IsNullOrWhiteSpace(password)
             && password.Length is >= OwnerPasswordMinLength and <= OwnerPasswordMaxLength;

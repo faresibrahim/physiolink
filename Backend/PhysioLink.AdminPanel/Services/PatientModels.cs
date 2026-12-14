@@ -61,6 +61,10 @@ public class CreatePatientRequest
     {
         [JsonPropertyName("message")]
         public string? Message { get; set; }
+
+        // Which refusal it was, where the panel has to tell them apart.
+        [JsonPropertyName("code")]
+        public string? Code { get; set; }
     }
 
     public class PatientAttachmentResponse

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Filters;
 using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
@@ -65,6 +66,7 @@ public class ProfilePickerController : BaseController
     // POST /profiles/switch — leaves the profile and goes back to the picker. The
     // clinic stays signed in, and so do the profile's other devices.
     [HttpPost("switch")]
+    [AllowTemporarySecret]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Switch()
     {
@@ -81,11 +83,40 @@ public class ProfilePickerController : BaseController
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /profiles/change-secret — where an unlock lands while the PIN or password is
-    // still one that somebody else chose. A placeholder: task 6 builds the form.
+    // GET /profiles/change-secret — the only page that opens while the PIN or password is
+    // still one that somebody else chose. After that, changing it is in Settings.
     [HttpGet("change-secret")]
     [Authorize]
-    public IActionResult ChangeSecret() => View();
+    [AllowTemporarySecret]
+    public IActionResult ChangeSecret() => User.MustChangeSecret() ? View() : RedirectHome();
+
+    // POST /profiles/change-secret — JSON, from that page and from Settings. Answers
+    // { redirectUrl }, or { code }: the API's, or "failed".
+    [HttpPost("change-secret")]
+    [Authorize]
+    [AllowTemporarySecret]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeSecret([FromBody] ChangeSecretForm form)
+    {
+        if (string.IsNullOrEmpty(form.CurrentSecret) || string.IsNullOrEmpty(form.NewSecret))
+            return BadRequest(new { code = "invalid_secret" });
+
+        var (session, code) = await _apiClient.ChangeSecretAsync(form.CurrentSecret, form.NewSecret);
+        if (session == null)
+            return BadRequest(new { code = code ?? "failed" });
+
+        await _session.OpenProfileAsync(session);
+        TempData["SuccessMessage"] = User.IsOwner()
+            ? "Management password changed. Your other devices will ask for the new one."
+            : "PIN changed. Your other devices will ask for the new one.";
+        return Json(new
+        {
+            // User still holds the claims from before the change.
+            redirectUrl = User.MustChangeSecret() ? Url.Action("Index", User.HomeController())
+                : User.IsOwner() ? Url.Action("Security", "Settings")
+                : Url.Action("Pin", "Settings")
+        });
+    }
 
     private async Task<IActionResult> PickerAsync(string role)
     {

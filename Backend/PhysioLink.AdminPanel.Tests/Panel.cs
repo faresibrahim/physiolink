@@ -66,9 +66,24 @@ public sealed class Panel : WebApplicationFactory<Program>
         return await Browser.SendAsync(request);
     }
 
-    public static async Task<Panel> UnlockedAsync(string role, bool remember = false, bool keep = false)
+    // As change-secret.js does it, from the page that shows the pad or the form.
+    public async Task<HttpResponseMessage> ChangeSecretAsync(string page, string current = FakeApi.Secret, string next = "135791", Action? afterPage = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/profiles/change-secret")
+        {
+            Content = JsonContent.Create(new { currentSecret = current, newSecret = next })
+        };
+        request.Headers.Add("RequestVerificationToken", await AntiForgeryTokenAsync(page));
+        request.Headers.Add("Accept", "application/json");
+        afterPage?.Invoke();
+        return await Browser.SendAsync(request);
+    }
+
+    // temporary: the PIN or password is one somebody else chose.
+    public static async Task<Panel> UnlockedAsync(string role, bool remember = false, bool keep = false, bool temporary = false)
     {
         var panel = new Panel();
+        panel.Api.TemporarySecret = temporary;
         await panel.LoginAsync(remember);
         var unlock = await panel.UnlockAsync(role == "Owner" ? FakeApi.OwnerId : FakeApi.TherapistProfileId, keep: keep);
         Assert.Equal(HttpStatusCode.OK, unlock.StatusCode);

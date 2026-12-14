@@ -20,19 +20,23 @@ public static class PanelUser
     public const string ProfileNameClaim = "ProfileName";
     public const string TherapistIdClaim = "TherapistId";
     public const string ClinicNameClaim = "ClinicName";
+    // Present while the PIN or password is one somebody else chose (TemporarySecretGate).
+    public const string MustChangeSecretClaim = "MustChangeSecret";
 
     // How long each sign-in was meant to last, so a token refresh can keep it.
     public const string RememberClaim = "RememberMe";
     public const string KeepSignedInClaim = "KeepSignedIn";
 
     public static readonly string[] ProfileClaims =
-        [ProfileIdClaim, ProfileNameClaim, ClaimTypes.Role, TherapistIdClaim, KeepSignedInClaim];
+        [ProfileIdClaim, ProfileNameClaim, ClaimTypes.Role, TherapistIdClaim, KeepSignedInClaim, MustChangeSecretClaim];
 
     public static bool HasProfile(this ClaimsPrincipal user) => user.HasClaim(c => c.Type == ProfileIdClaim);
 
     public static bool IsOwner(this ClaimsPrincipal user) => user.IsInRole(Owner);
 
     public static bool IsTherapist(this ClaimsPrincipal user) => user.IsInRole(Therapist);
+
+    public static bool MustChangeSecret(this ClaimsPrincipal user) => user.HasClaim(MustChangeSecretClaim, "true");
 
     // Only therapists write clinical notes; the owner reads them.
     public static bool CanWriteNotes(this ClaimsPrincipal user) => user.IsTherapist();

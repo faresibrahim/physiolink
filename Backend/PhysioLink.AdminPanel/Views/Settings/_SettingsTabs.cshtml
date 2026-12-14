@@ -1,19 +1,19 @@
 @model string
 @* Pill tabs across the top of every Settings page (settings-export design).
-   The model is the active action: Index, Security or Language. Clinic details and
-   the clinic login are the owner's, so a therapist has Language only. *@
+   The model is the active action. Clinic and Security are the owner's, My PIN is a
+   therapist's. *@
 @{
+    var lockIcon = "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>";
     var tabs = new[]
     {
+        (Action: "Pin",      Label: "My PIN", Icon: lockIcon),
         (Action: "Index",    Label: "Clinic",
          Icon: "<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M10 9h4\"/><path d=\"M12 7v4\"/><path d=\"M9 21v-4h6v4\"/>"),
-        (Action: "Security", Label: "Security",
-         Icon: "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>"),
+        (Action: "Security", Label: "Security", Icon: lockIcon),
         (Action: "Language", Label: "Language",
          Icon: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/>")
     };
-    if (!User.IsOwner())
-        tabs = tabs[2..];
+    tabs = User.IsOwner() ? tabs[1..] : [tabs[0], tabs[^1]];
 }
 <nav class="st-tabs-wrap" aria-label="@L["Settings"]">
     <ul class="st-tabs">

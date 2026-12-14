@@ -25,7 +25,7 @@ PhysioLink.AdminPanel/
 ├── ViewModels/         # Per-feature view models + shared PaginationViewModel
 ├── Views/               # Razor views, one folder per controller
 ├── ViewComponents/  # RequestsNavViewComponent
-├── Filters/               # SessionExpiredExceptionFilter
+├── Filters/               # SessionExpiredExceptionFilter, TemporarySecretGate
 └── Program.cs
 ```
 
@@ -34,6 +34,7 @@ PhysioLink.AdminPanel/
 - No direct database access — every read/write goes through `ApiClient` to the API over HTTP
 - `ApiClient` is registered scoped and holds tokens refreshed mid-request, since a 401-triggered refresh rotates the refresh token and `Response.Cookies` writes aren't visible back on `Request.Cookies` within the same request — without caching the refreshed pair, a page making several API calls would re-send an already-dead refresh token on every call after the first
 - Two sign-ins: the clinic's shared login (`auth_token`/`refresh_token`), which only opens the profile picker at `/profiles`, and an unlocked profile (`profile_token`/`profile_refresh_token`), whose token every other call uses. The policies in `Program.cs` send anyone without a profile to the picker and therapists away from the owner's pages; the API enforces the same rules
+- While a profile's PIN or password is one somebody else chose, `TemporarySecretGate` sends every page to `/profiles/change-secret` (401 for fetch calls). Afterwards it is changed in Settings: My PIN for therapists, Security for the owner
 - The global `SessionExpiredExceptionFilter` — when `ApiClient` can no longer refresh a dead session, the filter catches the resulting `SessionExpiredException` and redirects with a message (to the picker when only the profile ended, to login when the clinic's login did), instead of rendering a view full of empty/zeroed data
 - `ExecuteWithRefreshAsync` overloads in `ApiClient` centralize the "call → on 401 refresh once → retry" logic so individual endpoint methods stay one-liners
 - Every outgoing API call carries an `X-Internal-Api-Key` header, identifying the admin panel as a trusted first-party server so its traffic bypasses the API's per-IP rate limiting (otherwise every admin's requests would share this one server's IP and get throttled together)

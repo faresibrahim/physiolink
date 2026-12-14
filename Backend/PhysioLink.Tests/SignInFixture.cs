@@ -49,7 +49,7 @@ internal sealed class SignInFixture : IAsyncDisposable
 
         Therapist = new Therapist(ClinicId, "Lina", "Saleh", $"lina.{Guid.NewGuid():N}@example.test", "+970599400001", "Test", isActive: true);
         TherapistProfile = ClinicProfile.ForTherapist(Therapist);
-        TherapistProfile.SetSecret(Hasher.Hash(TherapistProfile, Pin), mustChange: true);
+        TherapistProfile.SetSecret(Hasher.Hash(TherapistProfile, Pin), mustChange: false);
 
         Owner = ClinicProfile.ForOwner(ClinicId, "Owner");
         Owner.SetSecret(Hasher.Hash(Owner, OwnerPassword), mustChange: false);
@@ -161,6 +161,10 @@ internal sealed class SignInFixture : IAsyncDisposable
         change(await db.ClinicProfiles.SingleAsync(p => p.ClinicProfileId == profile.ClinicProfileId));
         await db.SaveChangesAsync();
     }
+
+    // As if a manager (or support) had just handed out this PIN or password.
+    public Task MakeTemporaryAsync(ClinicProfile profile, string secret) =>
+        ChangeAsync(profile, p => p.SetSecret(Hasher.Hash(p, secret), mustChange: true));
 
     public async Task<List<AuthSession>> SessionsAsync()
     {

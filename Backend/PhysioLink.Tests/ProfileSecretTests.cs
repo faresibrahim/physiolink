@@ -12,6 +12,21 @@ public class ProfileSecretTests
     private static Therapist NewTherapist(string firstName = "Dana", string lastName = "Saleh") =>
         new(Guid.NewGuid(), firstName, lastName, "dana@example.test", "+970599300001", "Test", isActive: true);
 
+    // ── choosing a PIN ───────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("000000", true)]
+    [InlineData("777777", true)]
+    [InlineData("123456", true)]
+    [InlineData("012345", true)]
+    [InlineData("987654", true)]
+    [InlineData("123457", false)]
+    [InlineData("112233", false)]
+    [InlineData("246802", false)]
+    [InlineData("890123", false)]
+    public void APinEverybodyTriesFirst_IsWeak(string pin, bool weak) =>
+        Assert.Equal(weak, ProfileSecretRules.IsWeakPin(pin));
+
     // ── hashing ──────────────────────────────────────────────────────────────
 
     [Theory]

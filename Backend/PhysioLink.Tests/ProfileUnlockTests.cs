@@ -45,7 +45,7 @@ public class ProfileUnlockTests
 
         var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
 
-        Assert.True(session.MustChangeSecret);
+        Assert.False(session.MustChangeSecret);
         Assert.Equal(clinic.Therapist.TherapistId, session.TherapistId);
         var claims = ClaimsOf(session.AccessToken);
         Assert.Equal(clinic.ClinicUser.ApplicationUserId.ToString(), claims["sub"]);

@@ -136,6 +136,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 app.UseAuthentication();
+// Before the role check, which would send a therapist home from an owner page first.
+app.UseTemporarySecretGate();
 app.UseAuthorization();
 
 

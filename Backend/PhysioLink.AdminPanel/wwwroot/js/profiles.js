@@ -1,6 +1,5 @@
 // The profile picker: the therapists' PIN pad (Index) and the owners' password form
-// (Management). Both post to /profiles/{id}/unlock. A PIN stays in memory only until it
-// is sent; it is never put in a field, a URL or the console.
+// (Management). Both post to /profiles/{id}/unlock. The pad itself is pin-pad.js.
 (function () {
     'use strict';
 
@@ -40,125 +39,58 @@
         if (badge) badge.hidden = false;
     }
 
-    // ٠-٩ (Arabic) and ۰-۹ (Persian) keyboards: the API accepts 0-9 only.
-    function toDigit(key) {
-        if (key.length !== 1) return null;
-        if (key >= '0' && key <= '9') return key;
-        var code = key.charCodeAt(0);
-        if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
-        if (code >= 0x06F0 && code <= 0x06F9) return String(code - 0x06F0);
-        return null;
-    }
-
     // ── Therapists: PIN pad ──────────────────────────────────────────────────
     function initPinPad() {
         var modal = document.getElementById('pinModal');
         if (!modal) return;
 
-        var LENGTH = 6;
         var panel = modal.querySelector('.pin-modal');
-        var dots = document.getElementById('pinDots');
-        var count = document.getElementById('pinCount');
-        var message = document.getElementById('pinMessage');
         var keep = document.getElementById('pinKeep');
-        var keys = Array.prototype.slice.call(modal.querySelectorAll('[data-pin-key]'));
-        var pin = '';
-        var busy = false;
         var tile = null;
-
-        function isOpen() { return modal.classList.contains('modal-visible'); }
-
-        function render() {
-            Array.prototype.forEach.call(dots.children, function (dot, i) {
-                dot.classList.toggle('is-filled', i < pin.length);
-            });
-            count.textContent = pin.length ? cfg.i18n.count.replace('{0}', pin.length) : '';
-        }
-
-        function setBusy(on) {
-            busy = on;
-            // A disabled key can't hold the focus, and the keyboard must keep working.
-            if (on) panel.focus();
-            keys.forEach(function (k) { k.disabled = on; });
-            panel.setAttribute('aria-busy', String(on));
-        }
+        var pad = window.plPinPad.create(panel, {
+            isActive: function () { return modal.classList.contains('modal-visible'); },
+            onComplete: submit,
+            onEscape: close
+        });
 
         function open(target) {
             tile = target;
-            pin = '';
             document.getElementById('pinName').textContent = tile.getAttribute('data-name');
             document.getElementById('pinInitials').textContent = tile.getAttribute('data-initials');
             // Locked when this page loaded. The PIN can be tried anyway: a manager may
             // have unlocked it since.
-            message.textContent = tile.getAttribute('data-locked') === 'true' ? cfg.i18n.locked : '';
-            dots.classList.remove('is-wrong');
+            pad.reset(tile.getAttribute('data-locked') === 'true' ? cfg.i18n.locked : '');
             keep.checked = false;
-            render();
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
             window.requestAnimationFrame(function () { panel.focus(); });
         }
 
         function close() {
-            if (busy) return;
-            pin = '';
-            render();
+            if (pad.isBusy()) return;
+            pad.reset();
             modal.classList.remove('modal-visible');
             window.plModal.closed(modal);
         }
 
-        function fail(code) {
-            pin = '';
-            render();
-            message.textContent = cfg.i18n[code] || cfg.i18n.failed;
-            if (code === 'locked') markLocked(tile);
-            if (code === 'wrong' || code === 'locked') {
-                dots.classList.remove('is-wrong');
-                void dots.offsetWidth; // restart the shake
-                dots.classList.add('is-wrong');
-            }
-            setBusy(false);
-        }
-
-        function submit() {
-            setBusy(true);
+        function submit(pin) {
+            pad.setBusy(true);
             unlock(tile.getAttribute('data-pin-profile'), pin, keep.checked).then(function (result) {
                 if (result.reloading) return;
                 if (result.redirectUrl) { window.location.replace(result.redirectUrl); return; }
-                fail(result.code);
+                if (result.code === 'locked') markLocked(tile);
+                pad.reset(cfg.i18n[result.code] || cfg.i18n.failed, result.code === 'wrong' || result.code === 'locked');
+                pad.setBusy(false);
             });
-        }
-
-        function press(key) {
-            if (busy) return;
-            dots.classList.remove('is-wrong');
-            if (key === 'clear') pin = '';
-            else if (key === 'back') pin = pin.slice(0, -1);
-            else if (pin.length < LENGTH) { pin += key; message.textContent = ''; }
-            render();
-            if (pin.length === LENGTH) submit();
         }
 
         Array.prototype.forEach.call(document.querySelectorAll('[data-pin-profile]'), function (t) {
             t.addEventListener('click', function () { open(t); });
         });
-        keys.forEach(function (k) {
-            k.addEventListener('click', function () { press(k.getAttribute('data-pin-key')); });
-        });
         Array.prototype.forEach.call(modal.querySelectorAll('[data-pin-close]'), function (b) {
             b.addEventListener('click', close);
         });
         modal.addEventListener('mousedown', function (e) { if (e.target === modal) close(); });
-
-        document.addEventListener('keydown', function (e) {
-            if (!isOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
-            if (e.key === 'Escape') { close(); return; }
-            if (e.key === 'Backspace') { e.preventDefault(); press('back'); return; }
-            if (e.key === 'Delete') { e.preventDefault(); press('clear'); return; }
-            var digit = toDigit(e.key);
-            // A key held down is one press.
-            if (digit !== null) { e.preventDefault(); if (!e.repeat) press(digit); }
-        });
     }
 
     // ── Owners: password ─────────────────────────────────────────────────────

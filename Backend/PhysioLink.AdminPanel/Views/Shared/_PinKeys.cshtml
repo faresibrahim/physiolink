@@ -1,0 +1,19 @@
+@* The six dots, the message under them and the keys; pin-pad.js runs them. The digits
+   stay left to right in Arabic, like a phone's keypad. *@
+<div class="pin-dots" dir="ltr" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
+<span class="visually-hidden" data-pin-count="@L["{0} of 6 digits entered"]" role="status"></span>
+<p class="pin-message" role="alert"></p>
+
+<div class="pin-keys" dir="ltr">
+    @for (var digit = 1; digit <= 9; digit++)
+    {
+        <button type="button" class="pin-key" data-pin-key="@digit">@digit</button>
+    }
+    <button type="button" class="pin-key pin-key-text" data-pin-key="clear">@L["Clear"]</button>
+    <button type="button" class="pin-key" data-pin-key="0">0</button>
+    <button type="button" class="pin-key pin-key-text" data-pin-key="back" aria-label="@L["Delete the last digit"]">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" /><path d="m17 9-6 6" /><path d="m11 9 6 6" /></svg>
+    </button>
+</div>

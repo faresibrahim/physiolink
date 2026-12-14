@@ -2059,9 +2059,6 @@
   <data name="Choose a new password" xml:space="preserve">
     <value>اختر كلمة مرور جديدة</value>
   </data>
-  <data name="Changing it here isn't available yet. You can continue for now." xml:space="preserve">
-    <value>التغيير من هنا غير متاح بعد. يمكنك المتابعة الآن.</value>
-  </data>
   <data name="Switch profile" xml:space="preserve">
     <value>تبديل الملف</value>
   </data>
@@ -2085,5 +2082,68 @@
   </data>
   <data name="Another profile is open now. Switch back to {0} in the new tab, then press Save draft. Don't close this page: your changes are still here." xml:space="preserve">
     <value>هناك ملف آخر مفتوح الآن. عُد إلى ملف {0} في التبويب الجديد، ثم اضغط حفظ المسودة. لا تغلق هذه الصفحة: تغييراتك ما زالت هنا.</value>
+  </data>
+  <data name="My PIN" xml:space="preserve">
+    <value>رقمي السري</value>
+  </data>
+  <data name="Change my PIN" xml:space="preserve">
+    <value>تغيير رقمي السري</value>
+  </data>
+  <data name="The 6 digits that open your profile. Don't share them, not even with your manager." xml:space="preserve">
+    <value>الأرقام الستة التي تفتح ملفك الشخصي. لا تشاركها مع أحد، ولا حتى مع مديرك.</value>
+  </data>
+  <data name="After a change, your other devices will ask for the new PIN." xml:space="preserve">
+    <value>بعد التغيير، ستطلب أجهزتك الأخرى الرقم السري الجديد.</value>
+  </data>
+  <data name="Choose your own PIN so only you can open your profile." xml:space="preserve">
+    <value>اختر رقمًا سريًا خاصًا بك حتى لا يفتح ملفك الشخصي أحد غيرك.</value>
+  </data>
+  <data name="Choose your own password so only you can open Management." xml:space="preserve">
+    <value>اختر كلمة مرور خاصة بك حتى لا يفتح الإدارة أحد غيرك.</value>
+  </data>
+  <data name="Step {0} of 3" xml:space="preserve">
+    <value>الخطوة {0} من 3</value>
+  </data>
+  <data name="Enter the temporary PIN you were given" xml:space="preserve">
+    <value>أدخل الرقم السري المؤقت الذي أُعطي لك</value>
+  </data>
+  <data name="Enter your current PIN" xml:space="preserve">
+    <value>أدخل رقمك السري الحالي</value>
+  </data>
+  <data name="Enter the new PIN again" xml:space="preserve">
+    <value>أدخل الرقم السري الجديد مرة أخرى</value>
+  </data>
+  <data name="The PINs don't match. Choose your new PIN again." xml:space="preserve">
+    <value>الرقمان غير متطابقين. اختر رقمك السري الجديد من جديد.</value>
+  </data>
+  <data name="That PIN is too easy to guess. Choose another one." xml:space="preserve">
+    <value>هذا الرقم سهل التخمين. اختر رقمًا آخر.</value>
+  </data>
+  <data name="Choose a PIN that is different from the current one." xml:space="preserve">
+    <value>اختر رقمًا سريًا مختلفًا عن الرقم الحالي.</value>
+  </data>
+  <data name="PIN changed. Your other devices will ask for the new one." xml:space="preserve">
+    <value>تم تغيير الرقم السري. ستطلب أجهزتك الأخرى الرقم الجديد.</value>
+  </data>
+  <data name="Management password changed. Your other devices will ask for the new one." xml:space="preserve">
+    <value>تم تغيير كلمة مرور الإدارة. ستطلب أجهزتك الأخرى كلمة المرور الجديدة.</value>
+  </data>
+  <data name="Temporary password you were given" xml:space="preserve">
+    <value>كلمة المرور المؤقتة التي أُعطيت لك</value>
+  </data>
+  <data name="Current management password" xml:space="preserve">
+    <value>كلمة مرور الإدارة الحالية</value>
+  </data>
+  <data name="Not the clinic login password: all your staff know that one." xml:space="preserve">
+    <value>ليست كلمة مرور دخول العيادة: فهي معروفة لجميع الموظفين.</value>
+  </data>
+  <data name="Change my management password" xml:space="preserve">
+    <value>تغيير كلمة مرور الإدارة الخاصة بي</value>
+  </data>
+  <data name="Opens your Management profile. Only you should know it." xml:space="preserve">
+    <value>تفتح ملف الإدارة الخاص بك. يجب ألا يعرفها أحد غيرك.</value>
+  </data>
+  <data name="Change the clinic login password" xml:space="preserve">
+    <value>تغيير كلمة مرور دخول العيادة</value>
   </data>
 </root>

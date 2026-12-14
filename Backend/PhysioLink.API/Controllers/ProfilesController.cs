@@ -58,8 +58,33 @@ namespace PhysioLink.API.Controllers
             return session == null ? Unauthorized() : Ok(session);
         }
 
+        // A therapist's PIN or an owner's password, their own. Refusals carry a code for the
+        // panel. A wrong current one is a 400, not a 401: the panel treats 401 as an expired
+        // access token and would refresh and retry.
+        [Authorize(Policy = AuthPolicies.Profile)]
+        [AllowTemporarySecret]
+        [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
+        [HttpPost("me/secret")]
+        public async Task<IActionResult> ChangeSecret([FromBody] ChangeSecretDto request, CancellationToken ct)
+        {
+            if (User.GetProfileId() is not { } profileId) return Unauthorized();
+
+            var result = await _profiles.ChangeSecretAsync(profileId, request, ct);
+            return result.Outcome switch
+            {
+                ChangeSecretOutcome.Ok => Ok(result.Session),
+                ChangeSecretOutcome.WrongSecret => BadRequest(new { message = "The current PIN or password is wrong.", code = "wrong_secret" }),
+                ChangeSecretOutcome.Locked => StatusCode(StatusCodes.Status423Locked, new { message = "This profile is locked.", code = "locked" }),
+                ChangeSecretOutcome.InvalidSecret => BadRequest(new { message = "The new PIN must be 6 digits, and a password 8 to 128 characters.", code = "invalid_secret" }),
+                ChangeSecretOutcome.WeakSecret => BadRequest(new { message = "The new PIN is too easy to guess.", code = "weak_secret" }),
+                ChangeSecretOutcome.SameSecret => BadRequest(new { message = "The new PIN or password must be different.", code = "same_secret" }),
+                _ => Unauthorized()
+            };
+        }
+
         // Back to the picker. Other devices stay signed in, and so does the clinic.
         [Authorize(Policy = AuthPolicies.Profile)]
+        [AllowTemporarySecret]
         [HttpPost("switch")]
         public async Task<IActionResult> Switch([FromBody] RefreshRequestDto request, CancellationToken ct)
         {

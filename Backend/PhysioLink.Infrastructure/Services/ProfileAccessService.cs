@@ -114,6 +114,71 @@ namespace PhysioLink.Infrastructure.Services
                 await _sessions.EndAsync(session, ct);
         }
 
+        public async Task<ChangeSecretResult> ChangeSecretAsync(Guid profileId, ChangeSecretDto request, CancellationToken ct = default)
+        {
+            var result = await TryChangeSecretAsync(profileId, request, ct);
+            _logger.LogInformation("Secret change for profile {ProfileId}: {Outcome}", profileId, result.Outcome);
+            return result;
+        }
+
+        private async Task<ChangeSecretResult> TryChangeSecretAsync(Guid profileId, ChangeSecretDto request, CancellationToken ct)
+        {
+            // An access token outlives a sign-out by some minutes: it must not be
+            // able to start a new session.
+            var session = await _sessions.FindProfileSessionAsync(request.RefreshToken, ct);
+            var profile = await ActiveProfileAsync(profileId, ct);
+            if (profile == null || session?.ClinicProfileId != profileId || session.SecretVersion != profile.SecretVersion)
+                return new ChangeSecretResult(ChangeSecretOutcome.SessionOver);
+
+            var clinicUser = await _db.Users.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.ApplicationUserId == session.ApplicationUserId, ct);
+            if (clinicUser == null)
+                return new ChangeSecretResult(ChangeSecretOutcome.SessionOver);
+
+            // The new one first, so choosing a bad one never costs an attempt.
+            if (Refuse(profile, request) is { } refused)
+                return new ChangeSecretResult(refused);
+
+            switch (await TrySecretAsync(profile, request.CurrentSecret, ct))
+            {
+                case UnlockOutcome.Ok: break;
+                case UnlockOutcome.Locked: return new ChangeSecretResult(ChangeSecretOutcome.Locked);
+                default: return new ChangeSecretResult(ChangeSecretOutcome.WrongSecret);
+            }
+
+            // Saved only over the secret that was just checked: a manager's reset, or the
+            // same change sent twice, may have come first.
+            var checkedVersion = profile.SecretVersion;
+            profile.SetSecret(_hasher.Hash(profile, request.NewSecret), mustChange: false);
+            var now = DateTime.UtcNow;
+            var saved = await _db.ClinicProfiles
+                .Where(p => p.ClinicProfileId == profileId && p.IsActive && p.SecretVersion == checkedVersion)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(p => p.SecretHash, profile.SecretHash)
+                    .SetProperty(p => p.MustChangeSecret, profile.MustChangeSecret)
+                    .SetProperty(p => p.FailedAttempts, profile.FailedAttempts)
+                    .SetProperty(p => p.LockedUntilUtc, profile.LockedUntilUtc)
+                    .SetProperty(p => p.SecretVersion, profile.SecretVersion)
+                    .SetProperty(p => p.UpdatedAt, now), ct);
+            if (saved == 0)
+                return new ChangeSecretResult(ChangeSecretOutcome.SessionOver);
+
+            await _sessions.EndAsync(session, ct);
+            var refreshToken = await _sessions.StartProfileSessionAsync(session.ApplicationUserId, profile, session.KeepSignedIn, ct);
+            return new ChangeSecretResult(ChangeSecretOutcome.Ok, ToDto(profile, clinicUser, refreshToken, session.KeepSignedIn));
+        }
+
+        // Why the new PIN or password can't be used, or null when it can.
+        private static ChangeSecretOutcome? Refuse(ClinicProfile profile, ChangeSecretDto request)
+        {
+            var isPin = profile.Role == ProfileRoles.Therapist;
+            if (!(isPin ? ProfileSecretRules.IsValidPin(request.NewSecret) : ProfileSecretRules.IsValidOwnerPassword(request.NewSecret)))
+                return ChangeSecretOutcome.InvalidSecret;
+            if (isPin && ProfileSecretRules.IsWeakPin(request.NewSecret))
+                return ChangeSecretOutcome.WeakSecret;
+            return request.NewSecret == request.CurrentSecret ? ChangeSecretOutcome.SameSecret : null;
+        }
+
         public async Task<bool> VerifySecretAsync(Guid profileId, string secret, CancellationToken ct = default)
         {
             // An empty box isn't a guess.

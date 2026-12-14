@@ -11,6 +11,13 @@ public class ProfilePickerViewModel
     public bool LoadFailed { get; set; }
 }
 
+// Body of POST /profiles/change-secret (JSON, from the PIN pad or the password form).
+public class ChangeSecretForm
+{
+    public string? CurrentSecret { get; set; }
+    public string? NewSecret { get; set; }
+}
+
 // Body of POST /profiles/{id}/unlock (JSON, from the PIN pad or the password form).
 public class UnlockProfileForm
 {

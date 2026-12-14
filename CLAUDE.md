@@ -105,6 +105,10 @@ every endpoint with every kind of token. Owner-only and Therapist-only endpoints
 [Authorize(Roles = ...)] and go in that test's lists. Panel refresh tokens are AuthSession rows (hashed, one per
 sign-in); patients keep theirs on Users.RefreshToken.
 
+While a PIN or password is one somebody else chose (MustChangeSecret), the profile opens nothing but replacing it:
+TemporarySecretGate, in the API and in the AdminPanel, refuses every endpoint without [AllowTemporarySecret]. Add that only to
+what replaces the secret or leaves the profile.
+
 In the AdminPanel the same rules are in Program.cs: every page needs an unlocked profile unless it says otherwise, and
 owner pages add [Authorize(Roles = PanelUser.Owner)]. Read who is unlocked through Helpers/PanelUser.cs
 (User.IsOwner(), User.TherapistId()...), never from a token. PanelSession is the only code that writes the sign-in

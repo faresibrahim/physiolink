@@ -54,6 +54,7 @@ public class PanelSession
     public void StoreClinicTokens(string accessToken, string refreshToken) =>
         WriteTokens(ClinicTokenCookie, accessToken, ClinicRefreshCookie, refreshToken, ClinicCookieLifetime(HasFlag(PanelUser.RememberClaim)));
 
+    // After an unlock, and after a new PIN or password, which starts a new session.
     public async Task OpenProfileAsync(ProfileSessionResponse session)
     {
         StoreProfileTokens(session);
@@ -66,6 +67,8 @@ public class PanelSession
             claims.Add(new Claim(PanelUser.TherapistIdClaim, therapistId.ToString()));
         if (session.KeepSignedIn)
             claims.Add(new Claim(PanelUser.KeepSignedInClaim, "true"));
+        if (session.MustChangeSecret)
+            claims.Add(new Claim(PanelUser.MustChangeSecretClaim, "true"));
 
         // The sign-in cookie must outlive the profile, or "keep me signed in" would
         // still end with the clinic login.

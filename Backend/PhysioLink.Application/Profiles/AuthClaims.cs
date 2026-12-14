@@ -14,5 +14,9 @@ namespace PhysioLink.Application.Profiles
         public const string ProfileId = "profileId";
         public const string TherapistId = "therapistId";
         public const string SecretVersion = "secretVersion";
+
+        // Present ("true") while the PIN or password is one somebody else chose. Such a
+        // token can only replace it or leave the profile (TemporarySecretGate).
+        public const string MustChangeSecret = "mustChangeSecret";
     }
 }
