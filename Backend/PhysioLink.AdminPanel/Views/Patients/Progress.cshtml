@@ -28,8 +28,6 @@
         };
     }
 
-    var initials = $"{patient.FirstName.FirstOrDefault()}{patient.LastName.FirstOrDefault()}".ToUpperInvariant();
-
     var ratingDelta = p.WeekAverageRating.HasValue && p.PreviousWeekAverageRating.HasValue
         ? Math.Round(p.WeekAverageRating.Value - p.PreviousWeekAverageRating.Value, 1)
         : (double?)null;
@@ -50,7 +48,6 @@
    ========================================================================= *@
 <section class="card pp-hero">
     <div class="pp-hero-id">
-        <span class="pp-avatar" aria-hidden="true">@initials</span>
         <div class="pp-hero-text">
             <p class="pp-eyebrow">@L["Exercise progress"]</p>
             <h1 class="pp-hero-name">@patient.FirstName @patient.LastName</h1>

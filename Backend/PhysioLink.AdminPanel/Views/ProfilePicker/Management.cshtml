@@ -29,7 +29,6 @@ else
             <li>
                 <button type="button" class="pp-tile" data-mgmt-profile="@profile.ProfileId"
                         data-locked="@(profile.IsLocked ? "true" : "false")" aria-pressed="false" disabled="@(!profile.HasSecret)">
-                    <span class="pl-avatar" aria-hidden="true">@PanelUser.Initials(profile.DisplayName)</span>
                     <span class="pp-tile-name" dir="auto">@profile.DisplayName</span>
                     @if (!profile.HasSecret)
                     {

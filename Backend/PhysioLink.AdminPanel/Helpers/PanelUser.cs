@@ -56,13 +56,4 @@ public static class PanelUser
         HomeController(user.IsOwner() ? Owner : Therapist);
 
     public static string HomeController(string role) => role == Owner ? "Dashboard" : "Appointments";
-
-    // "Sara Ahmad" → "SA", for the round badge next to a name. The invisible non-joiner
-    // keeps two Arabic letters apart, which would otherwise run together like a word.
-    public static string Initials(string? name)
-    {
-        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var letters = words.Length > 1 ? [words[0], words[^1]] : words;
-        return string.Join('\u200c', letters.Select(w => System.Globalization.StringInfo.GetNextTextElement(w))).ToUpperInvariant();
-    }
 }

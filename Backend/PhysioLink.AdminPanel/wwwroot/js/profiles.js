@@ -56,7 +56,6 @@
         function open(target) {
             tile = target;
             document.getElementById('pinName').textContent = tile.getAttribute('data-name');
-            document.getElementById('pinInitials').textContent = tile.getAttribute('data-initials');
             // Locked when this page loaded. The PIN can be tried anyway: a manager may
             // have unlocked it since.
             pad.reset(tile.getAttribute('data-locked') === 'true' ? cfg.i18n.locked : '');
