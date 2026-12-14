@@ -462,7 +462,7 @@ select,
     line-height: 1;
 }
 
-/* ---- Sidebar footer: signed-in clinic + log out ---- */
+/* ---- Sidebar footer: clinic, profile, switch and log out ---- */
 .menu-footer {
     flex-shrink: 0;
     display: flex;
@@ -478,43 +478,67 @@ select,
         flex-direction: column;
     }
 
-.menu-clinic {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0 var(--space-3);
-    padding: var(--space-2) var(--space-3);
+.menu-account {
+    margin: 0 var(--space-3) var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: var(--surface-sunken);
 }
 
-/* Centred in the same 20px column as the menu icons */
-.menu-clinic-dot {
-    width: 8px;
-    height: 8px;
-    margin: 0 6px;
-    border-radius: 50%;
-    background: var(--success);
-    flex-shrink: 0;
-}
-
-.menu-clinic-body {
-    min-width: 0;
-}
-
-.menu-clinic-name {
-    font-weight: 600;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-tight);
-    color: var(--text-primary);
+.menu-account-clinic,
+.menu-account-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.menu-clinic-meta {
+.menu-account-clinic,
+.menu-account-role {
     font-size: var(--font-size-xs);
     color: var(--text-secondary);
+}
+
+.menu-account-name {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+    color: var(--text-primary);
+}
+
+.menu-account-role {
     margin-top: 2px;
 }
+
+.menu-switch {
+    min-height: 44px;
+    margin-top: var(--space-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+}
+
+    .menu-switch:hover {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+    }
+
+    .menu-switch:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
 
 .menu-logout:hover {
     background: var(--danger-soft);
@@ -528,8 +552,7 @@ select,
     display: none;
 }
 
-/* Top bar: who is using the panel, and the way back to the picker. Always there,
-   because the clinic's devices are shared. */
+/* Top bar, below 1200px: opens the sidebar. */
 .topbar {
     position: sticky;
     top: 0;
@@ -544,49 +567,13 @@ select,
     box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08);
 }
 
-.topbar-profile {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    margin-inline-start: auto;
-}
+/* From 1200px the sidebar holds everything, so there is no bar to make room for. */
+@media (min-width: 1200px) {
+    :root {
+        --topbar-h: 0px;
+    }
 
-.topbar-who {
-    min-width: 0;
-    line-height: var(--line-height-tight);
-}
-
-.topbar-name {
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.topbar-role {
-    margin-top: 2px;
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
-}
-
-.topbar form {
-    margin: 0;
-    flex-shrink: 0;
-}
-
-.topbar-switch {
-    min-height: 44px;
-    margin-inline-start: var(--space-2);
-    gap: var(--space-2);
-}
-
-@media (max-width: 575.98px) {
-    .topbar-role,
-    .topbar-switch .topbar-switch-text,
-    .mobile-bar-brand span {
+    .topbar {
         display: none;
     }
 }

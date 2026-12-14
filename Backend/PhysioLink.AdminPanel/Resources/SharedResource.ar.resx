@@ -2008,8 +2008,8 @@
   <data name="Delete the last digit" xml:space="preserve">
     <value>حذف آخر رقم</value>
   </data>
-  <data name="Keep me signed in — personal device only" xml:space="preserve">
-    <value>إبقائي مسجّل الدخول — على جهاز شخصي فقط</value>
+  <data name="Keep me signed in" xml:space="preserve">
+    <value>إبقائي مسجّل الدخول</value>
   </data>
   <data name="Could not load the profiles. Please try again." xml:space="preserve">
     <value>تعذّر تحميل الملفات الشخصية. يرجى المحاولة مرة أخرى.</value>

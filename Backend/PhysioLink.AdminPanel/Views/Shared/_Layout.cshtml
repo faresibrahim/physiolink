@@ -92,12 +92,18 @@
             </nav>
 
             <div class="menu-footer">
-                <div class="menu-clinic">
-                    <span class="menu-clinic-dot" aria-hidden="true"></span>
-                    <div class="menu-clinic-body">
-                        <div class="menu-clinic-name">@User.ClinicName()</div>
-                        <div class="menu-clinic-meta">@L["Online"]</div>
-                    </div>
+                @* Who is using this device, and for which clinic. The devices are shared, so
+                   leaving a profile is one press from here. *@
+                <div class="menu-account">
+                    <div class="menu-account-clinic"><bdi>@User.ClinicName()</bdi></div>
+                    <div class="menu-account-name"><bdi>@User.ProfileName()</bdi></div>
+                    <div class="menu-account-role">@L[isOwner ? "Manager" : "Therapist"]</div>
+                    <form asp-action="Switch" asp-controller="ProfilePicker" method="post">
+                        <button type="submit" class="menu-switch">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /><path d="M20 7H4" /><path d="m8 21-4-4 4-4" /><path d="M4 17h16" /></svg>
+                            <span>@L["Switch profile"]</span>
+                        </button>
+                    </form>
                 </div>
                 <form asp-action="Logout" asp-controller="Auth" method="post">
                     @Html.AntiForgeryToken()
@@ -113,9 +119,8 @@
         <div class="layout-overlay" data-menu-toggle aria-hidden="true"></div>
 
         <main class="main" id="main-content">
-            @* Always there, because the clinic's devices are shared: who is using the
-               panel, and the way back to the profile picker. Below 1200px it also
-               holds the logo and the button that opens the off-canvas sidebar. *@
+            @* Below 1200px only: the logo and the button that opens the off-canvas
+               sidebar. *@
             <header class="topbar">
                 <button type="button" class="mobile-bar-toggle" data-menu-toggle data-menu-open
                         aria-controls="layout-menu" aria-expanded="false" aria-label="@L["Open menu"]">
@@ -125,18 +130,6 @@
                     <img src="~/images/physiolink_logo.svg" alt="PhysioLink" width="32" height="32" />
                     <span aria-hidden="true">PhysioLink</span>
                 </a>
-                <div class="topbar-profile">
-                    <div class="topbar-who">
-                        <div class="topbar-name" dir="auto">@User.ProfileName()</div>
-                        <div class="topbar-role">@L[isOwner ? "Manager" : "Therapist"]</div>
-                    </div>
-                </div>
-                <form asp-action="Switch" asp-controller="ProfilePicker" method="post">
-                    <button type="submit" class="btn btn-secondary btn-sm topbar-switch" aria-label="@L["Switch profile"]">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /><path d="M20 7H4" /><path d="m8 21-4-4 4-4" /><path d="M4 17h16" /></svg>
-                        <span class="topbar-switch-text">@L["Switch profile"]</span>
-                    </button>
-                </form>
             </header>
             @* Every page renders its own in-content header (title + subtitle +
                CTA), so the layout adds no chrome above the content. *@
