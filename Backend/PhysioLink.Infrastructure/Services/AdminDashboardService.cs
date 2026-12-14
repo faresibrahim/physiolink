@@ -31,10 +31,9 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<DashboardDto> GetAsync()
         {
-            // Key MUST include the clinic id: the counts below are clinic-scoped, so a
-            // shared key would serve one clinic's totals to another (a tenant leak).
-            var clinicId = _currentClinic.GetCurrentClinicId();
-            var cacheKey = $"dashboard:{clinicId}";
+            // Key MUST include the clinic and the profile: the counts below are limited to
+            // both, so a shared key would serve one's totals to another (a leak).
+            var cacheKey = $"dashboard:{_currentClinic.GetCurrentClinicId()}:{_currentClinic.GetCurrentProfileId()}";
 
             return await _cache.GetOrCreateAsync(cacheKey, async entry =>
             {
@@ -81,8 +80,8 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<DashboardInsightsDto> GetInsightsAsync()
         {
-            // Clinic id in the key for the same reason as GetAsync.
-            var cacheKey = $"dashboard-insights:{_currentClinic.GetCurrentClinicId()}";
+            // Clinic and profile in the key for the same reason as GetAsync.
+            var cacheKey = $"dashboard-insights:{_currentClinic.GetCurrentClinicId()}:{_currentClinic.GetCurrentProfileId()}";
 
             return await _cache.GetOrCreateAsync(cacheKey, async entry =>
             {

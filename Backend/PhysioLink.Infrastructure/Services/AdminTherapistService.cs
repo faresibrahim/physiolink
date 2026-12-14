@@ -20,12 +20,17 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
 
         public async Task<PagedResult<TherapistDto>> GetAllAsync(int page, int pageSize)
         {
-            var totalCount = await _dbContext.Therapists.CountAsync();
+            // The owner lists everyone. A therapist gets only their own row.
+            var therapists = _dbContext.Therapists.AsNoTracking();
+            if (_currentClinicService.GetTherapistScope() is { } scope)
+                therapists = therapists.Where(t => t.TherapistId == scope);
+
+            var totalCount = await therapists.CountAsync();
 
             // Stable ordering is required for correct pagination (same as patients):
             // without it Postgres may return rows in any order, so a therapist can
             // show up on two pages or none.
-            var result = await _dbContext.Therapists.AsNoTracking()
+            var result = await therapists
                 .OrderBy(t => t.FirstName)
                 .ThenBy(t => t.LastName)
                 .ThenBy(t => t.TherapistId)
@@ -55,6 +60,8 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
 
         public async Task<TherapistDto?> GetByIdAsync(Guid id)
         {
+            if (!_currentClinicService.CanAccessTherapist(id)) return null;
+
             var therapist = await _dbContext.Therapists.AsNoTracking()
                 .FirstOrDefaultAsync(t=>t.TherapistId == id);
             if (therapist == null)

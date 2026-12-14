@@ -175,6 +175,9 @@ public class ClinicSettingsServiceTests : IAsyncLifetime
     private sealed class NoClinic : ICurrentClinicService
     {
         public Guid? GetCurrentClinicId() => null;
+        public Guid? GetCurrentProfileId() => null;
+        public string? GetCurrentRole() => null;
+        public Guid? GetCurrentTherapistId() => null;
     }
 
     private static ClinicalNoteService NoteService(PhysioLinkDbContext db, Guid clinicId) =>

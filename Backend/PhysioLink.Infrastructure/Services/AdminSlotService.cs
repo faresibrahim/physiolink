@@ -11,6 +11,9 @@ namespace PhysioLink.Infrastructure.Services
     // Admin-side slot management (spec Phase 2). Tenant isolation leans on the global
     // clinic query filter for AppointmentSlot/Therapist; the clinic row itself is
     // fetched explicitly because Clinic is not a ClinicScopedEntity.
+    // A therapist manages only their own schedule: every method asks
+    // CanAccessTherapist, because Therapists has no therapist filter and a slot of
+    // someone else's can be visible (see PhysioLinkDbContext).
     public class AdminSlotService : IAdminSlotService
     {
         private readonly PhysioLinkDbContext _dbContext;
@@ -26,6 +29,8 @@ namespace PhysioLink.Infrastructure.Services
         {
             var clinicId = _currentClinicService.GetCurrentClinicId()
                 ?? throw new InvalidOperationException("No clinic in context.");
+
+            if (!_currentClinicService.CanAccessTherapist(therapistId)) return null;
 
             // Therapists is clinic-scoped by the global filter, so this also enforces
             // that the therapist belongs to the caller's clinic (D4).
@@ -83,6 +88,8 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<List<TherapistSlotOptionDto>?> GetAvailableSlotsAsync(Guid therapistId, DateTime? from, DateTime? to)
         {
+            if (!_currentClinicService.CanAccessTherapist(therapistId)) return null;
+
             // Therapists is clinic-scoped, so this also enforces clinic ownership (D4).
             var therapist = await _dbContext.Therapists.AsNoTracking()
                 .Where(t => t.TherapistId == therapistId)
@@ -123,9 +130,10 @@ namespace PhysioLink.Infrastructure.Services
             if (scheduledAtUtc.Minute != 0 || scheduledAtUtc.Second != 0 || scheduledAtUtc.Millisecond != 0)
                 return SlotWriteOutcome.NotOnTheHour;
 
-            // 2. Therapist must belong to the caller's clinic (clinic-scoped query).
-            var therapistExists = await _dbContext.Therapists
-                .AnyAsync(t => t.TherapistId == therapistId);
+            // 2. Therapist must belong to the caller's clinic (clinic-scoped query), and be
+            // the signed-in therapist unless the owner asks.
+            var therapistExists = _currentClinicService.CanAccessTherapist(therapistId)
+                && await _dbContext.Therapists.AnyAsync(t => t.TherapistId == therapistId);
             if (!therapistExists) return SlotWriteOutcome.TherapistNotFound;
 
             // 3. Within the clinic's operating window [OpenHour, CloseHour), which is
@@ -170,6 +178,8 @@ namespace PhysioLink.Infrastructure.Services
 
         public async Task<SlotWriteOutcome> DeleteSlotAsync(Guid therapistId, DateTime scheduledAt)
         {
+            if (!_currentClinicService.CanAccessTherapist(therapistId)) return SlotWriteOutcome.SlotNotFound;
+
             var scheduledAtUtc = DateTime.SpecifyKind(scheduledAt, DateTimeKind.Utc);
 
             // Clinic-scoped + non-deleted by the global filter.

@@ -7,7 +7,6 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
     public class CreateClinicalNoteDto
     {
         public ClinicalNoteType? NoteType { get; set; }
-        public Guid TherapistId { get; set; }
         public DateOnly? VisitDate { get; set; }
         public Guid? AppointmentId { get; set; }
 
@@ -19,8 +18,6 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
     // POST /api/v1/admin/clinical-notes/{id}/sign
     public class SignClinicalNoteDto
     {
-        public Guid TherapistId { get; set; }
-
         // The version the client last saw; signing a stale view is refused.
         public uint? Version { get; set; }
     }
@@ -28,14 +25,12 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
     // POST /api/v1/admin/clinical-notes/{id}/addenda
     public class AddClinicalNoteAddendumDto
     {
-        public Guid TherapistId { get; set; }
         public string? Text { get; set; }
     }
 
     // PUT /api/v1/admin/clinical-notes/{id}: save a draft (manual save or autosave).
     public class SaveClinicalNoteDraftDto
     {
-        public Guid TherapistId { get; set; }
         public DateOnly? VisitDate { get; set; }
 
         // { "fieldKey": value, ... } — validated against the note's own template version.
@@ -102,9 +97,8 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public uint Version { get; set; }
         public List<ClinicalNoteAddendumDto> Addenda { get; set; } = [];
 
-        // Who writes on this note now (saves, signs, addenda): its own therapist while
-        // active; once they're deactivated or removed, the patient's current assigned
-        // therapist. Null when neither is available (assign an active therapist).
+        // Who writes on this note now (saves, signs, addenda): the patient's current
+        // therapist, who may not be the author. Null when the patient has none.
         public Guid? ActingTherapistId { get; set; }
         public string? ActingTherapistName { get; set; }
     }

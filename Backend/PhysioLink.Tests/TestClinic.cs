@@ -17,6 +17,9 @@ internal static class TestClinic
     // put in them. Raw SQL so soft-deleted rows (hidden by the query filter) go too.
     public static async Task RemoveAsync(PhysioLinkDbContext db, params Guid[] clinicIds)
     {
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicalNoteAddenda" WHERE "ClinicId" = ANY({clinicIds})""");
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicalNotes" WHERE "ClinicId" = ANY({clinicIds})""");
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "PatientAttachments" WHERE "ClinicId" = ANY({clinicIds})""");
         // Break the self-reference first so the order appointments go in doesn't matter.
         await db.Database.ExecuteSqlAsync(
             $"""UPDATE "Appointments" SET "RescheduleOfAppointmentId" = NULL WHERE "ClinicId" = ANY({clinicIds})""");

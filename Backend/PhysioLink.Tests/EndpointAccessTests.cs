@@ -37,6 +37,35 @@ public class EndpointAccessTests
         "POST api/internal/support/owners/{profileId:guid}/reset-password",
     ];
 
+    // Management. Everything else a profile can reach is open to therapists too, limited to
+    // their own patients (TherapistScopingTests).
+    private static readonly string[] OwnerOnly =
+    [
+        "POST api/v1/auth/verify-password",
+        "GET api/v1/admin/dashboard",
+        "GET api/v1/admin/dashboard/insights",
+        "GET api/v1/admin/dashboard/activity",
+        "POST api/v1/admin/exercises",
+        "DELETE api/v1/admin/patients/{id:guid}",
+        "PUT api/v1/admin/settings/clinic",
+        "PUT api/v1/admin/settings/clinic/logo",
+        "DELETE api/v1/admin/settings/clinic/logo",
+        "POST api/v1/admin/settings/password",
+        "POST api/v1/admin/therapists",
+        "PUT api/v1/admin/therapists/{id}",
+        "DELETE api/v1/admin/therapists/{id}",
+    ];
+
+    // The owner reads clinical notes and never writes them.
+    private static readonly string[] TherapistOnly =
+    [
+        "POST api/v1/admin/patients/{patientId:guid}/clinical-notes",
+        "PUT api/v1/admin/clinical-notes/{id:guid}",
+        "DELETE api/v1/admin/clinical-notes/{id:guid}",
+        "POST api/v1/admin/clinical-notes/{id:guid}/sign",
+        "POST api/v1/admin/clinical-notes/{id:guid}/addenda",
+    ];
+
     [Fact]
     public async Task AClinicSession_ReachesOnlyThePicker()
     {
@@ -91,17 +120,21 @@ public class EndpointAccessTests
     // The same calls with a profile token get through, so the refusals above come from
     // the token and not from calling the endpoints wrongly.
     [Fact]
-    public async Task AnUnlockedOwner_ReachesEveryStaffEndpoint_ButNoPatientOne()
+    public async Task AnUnlockedOwner_ReachesEveryStaffEndpoint_ExceptWritingNotes()
     {
         await using var clinic = await SignInFixture.CreateAsync();
-        var client = clinic.Client((await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword)).AccessToken);
+        var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
 
-        foreach (var endpoint in EndpointsOf(clinic).Where(e => !e.IsAnonymous))
-        {
-            var status = await endpoint.CallAsync(client);
-            var shouldReach = !endpoint.IsForPatients && !Picker.Contains(endpoint.Name);
-            Assert.True(Refused(status) != shouldReach, $"{endpoint.Name}: {status}");
-        }
+        Assert.Equal(TherapistOnly.Order(), await RefusedStaffEndpointsAsync(clinic, owner.AccessToken));
+    }
+
+    [Fact]
+    public async Task AnUnlockedTherapist_ReachesEveryStaffEndpoint_ExceptManagement()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var therapist = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+
+        Assert.Equal(OwnerOnly.Order(), await RefusedStaffEndpointsAsync(clinic, therapist.AccessToken));
     }
 
     // Tokens from before this change are still around for an hour after the release.
@@ -129,6 +162,23 @@ public class EndpointAccessTests
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    // What this profile is refused, leaving out the picker and the patient endpoints, which
+    // must refuse every profile.
+    private static async Task<IEnumerable<string>> RefusedStaffEndpointsAsync(SignInFixture clinic, string token)
+    {
+        var client = clinic.Client(token);
+        var refused = new List<string>();
+        foreach (var endpoint in EndpointsOf(clinic).Where(e => !e.IsAnonymous))
+        {
+            var isRefused = Refused(await endpoint.CallAsync(client));
+            if (endpoint.IsForPatients || Picker.Contains(endpoint.Name))
+                Assert.True(isRefused, endpoint.Name);
+            else if (isRefused)
+                refused.Add(endpoint.Name);
+        }
+        return refused.Order();
+    }
 
     private static bool Refused(HttpStatusCode status) =>
         status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;

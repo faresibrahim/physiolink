@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.ClinicalNotes;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Domain.Enums;
 
 namespace PhysioLink.API.Controllers.Admin
 {
     // Clinical notes (initial assessments and SOAP notes). Unlocked profiles only: patients
-    // also hold a JWT with a ClinicId, and these notes are not visible in the app.
+    // also hold a JWT with a ClinicId, and these notes are not visible in the app. The
+    // owner reads; only the patient's therapist writes.
     // Errors are ProblemDetails; 409s carry a "code" extension so the panel can tell
     // a locked note from a stale save from a duplicate.
     [Authorize(Policy = AuthPolicies.Profile)]
@@ -41,6 +43,7 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Therapist)]
         [HttpPost("patients/{patientId:guid}/clinical-notes")]
         public async Task<IActionResult> Create(Guid patientId, [FromBody] CreateClinicalNoteDto request, CancellationToken ct)
         {
@@ -78,6 +81,7 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(note);
         }
 
+        [Authorize(Roles = ProfileRoles.Therapist)]
         [HttpPut("clinical-notes/{id:guid}")]
         [RequestSizeLimit(MaxSaveRequestBytes)]
         public async Task<IActionResult> SaveDraft(Guid id, [FromBody] SaveClinicalNoteDraftDto request, CancellationToken ct)
@@ -89,6 +93,7 @@ namespace PhysioLink.API.Controllers.Admin
 
         // ?version= is the draft version the client last saw (required): deleting a
         // draft that changed since then answers 409, like a stale save.
+        [Authorize(Roles = ProfileRoles.Therapist)]
         [HttpDelete("clinical-notes/{id:guid}")]
         public async Task<IActionResult> DeleteDraft(Guid id, [FromQuery] uint? version, CancellationToken ct)
         {
@@ -102,6 +107,7 @@ namespace PhysioLink.API.Controllers.Admin
             return NoContent();
         }
 
+        [Authorize(Roles = ProfileRoles.Therapist)]
         [HttpPost("clinical-notes/{id:guid}/sign")]
         public async Task<IActionResult> Sign(Guid id, [FromBody] SignClinicalNoteDto request, CancellationToken ct)
         {
@@ -110,6 +116,7 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result.Value);
         }
 
+        [Authorize(Roles = ProfileRoles.Therapist)]
         [HttpPost("clinical-notes/{id:guid}/addenda")]
         public async Task<IActionResult> AddAddendum(Guid id, [FromBody] AddClinicalNoteAddendumDto request, CancellationToken ct)
         {

@@ -28,9 +28,11 @@ Auth model: staff sign in with the clinic's shared login, then unlock a profile 
 Therapist; see the profiles section below). Only the unlocked profile's token opens admin
 endpoints. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, as does
 the shared login's, so every clinical-notes endpoint must be
-[Authorize(Policy = AuthPolicies.Profile)]. Until task 4 of the profiles feature, the note's
-author/signer is a therapist chosen from the clinic's therapists; from then on it is the signed-in
-therapist. Signing is an attestation ("I confirm this note is accurate"), not a legal e-signature.
+[Authorize(Policy = AuthPolicies.Profile)]. Writing (create, save, sign, delete draft, addendum) is
+Therapist only; the Owner reads. The author/signer is the signed-in therapist, from the token and
+never from the request. The patient's current therapist takes over an earlier therapist's draft;
+signed notes keep their author. Signing is an attestation ("I confirm this note is accurate"), not
+a legal e-signature.
 
 Multi-tenancy is a hard gate: ClinicId always comes from the JWT via ICurrentClinicService,
 never from URL or body. ClinicalNote and ClinicalNoteAddendum inherit ClinicScopedEntity
@@ -99,7 +101,8 @@ apply here too.
 How it is enforced (PhysioLink.API/Authorization/AuthPolicies.cs): the Profile policy is also the
 default and the fallback, so an endpoint with no attribute is closed to patients and clinic
 sessions. Public endpoints need [AllowAnonymous] and an entry in EndpointAccessTests, which calls
-every endpoint with every kind of token. Panel refresh tokens are AuthSession rows (hashed, one per
+every endpoint with every kind of token. Owner-only and Therapist-only endpoints add
+[Authorize(Roles = ...)] and go in that test's lists. Panel refresh tokens are AuthSession rows (hashed, one per
 sign-in); patients keep theirs on Users.RefreshToken. Until task 5 the panel can log in but gets
 403 everywhere.
 
@@ -125,6 +128,12 @@ Access model (decided, do not redesign):
   PATIENT's therapist, not the therapist on the record, so history follows the patient. Only
   AppointmentSlot is scoped by its own TherapistId. Patient.TherapistId is nullable: unassigned
   patients are Owner only.
+- The query filters in PhysioLinkDbContext do this (BuildTherapistFilters, scope from
+  ICurrentClinicService.GetTherapistScope()). They are off for the Owner, patients and background
+  code. A new entity with a PatientId must join that list (TherapistScopingTests checks).
+- Not covered by a filter, so the service must check: Therapists (names are looked up there) and
+  whose slot it is. A therapist can also see the slot under a moved patient's live booking, so use
+  CanAccessTherapist before changing a schedule.
 - ExerciseAssignment and ExerciseCompletion are not ClinicScopedEntity, so no clinic filter protects
   them: check the patient on every read and write.
 - Out-of-scope records return 404, not 403. Owner-only endpoints return 403 to therapists.

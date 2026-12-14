@@ -173,7 +173,9 @@ namespace PhysioLink.Infrastructure.Services
             if (email != null && await _dbContext.Users.AnyAsync(u => u.Email == email))
                 throw new EmailInUseException(email);
 
-            await EnsureTherapistInClinicAsync(createPatientDto.TherapistId);
+            // A therapist's new patient is always their own, whatever the request says.
+            var therapistId = _currentClinicService.GetTherapistScope() ?? createPatientDto.TherapistId;
+            await EnsureTherapistInClinicAsync(therapistId);
 
             var temporaryPassword = GeneratePassword();
 
@@ -200,7 +202,7 @@ namespace PhysioLink.Infrastructure.Services
                 createPatientDto.Diagnosis
             );
             patient.ClinicId = clinicId;
-            patient.TherapistId = createPatientDto.TherapistId;
+            patient.TherapistId = therapistId;
 
             _dbContext.Users.Add(user);
             _dbContext.Patients.Add(patient);
@@ -241,10 +243,16 @@ namespace PhysioLink.Infrastructure.Services
                     .AnyAsync(u => u.Email == email && u.ApplicationUserId != patient.ApplicationUserId))
                 throw new EmailInUseException(email);
 
+            // Only the owner moves a patient to another therapist. From a therapist the
+            // field is ignored, so saving the rest of the form still works.
+            var therapistId = _currentClinicService.GetTherapistScope() is null
+                ? updatePatientDto.TherapistId
+                : patient.TherapistId;
+
             // Only when it changes: a patient whose therapist was since removed can
             // still be edited.
-            if (updatePatientDto.TherapistId != patient.TherapistId)
-                await EnsureTherapistInClinicAsync(updatePatientDto.TherapistId);
+            if (therapistId != patient.TherapistId)
+                await EnsureTherapistInClinicAsync(therapistId);
 
             var user = await _dbContext.Users
                 .SingleOrDefaultAsync(u => u.ApplicationUserId == patient.ApplicationUserId);
@@ -261,7 +269,7 @@ namespace PhysioLink.Infrastructure.Services
             patient.PhoneNumber = updatePatientDto.PhoneNumber;
             patient.Diagnosis = updatePatientDto.Diagnosis;
             patient.IsActive = updatePatientDto.IsActive;
-            patient.TherapistId = updatePatientDto.TherapistId;
+            patient.TherapistId = therapistId;
 
             await _dbContext.SaveChangesAsync();
 

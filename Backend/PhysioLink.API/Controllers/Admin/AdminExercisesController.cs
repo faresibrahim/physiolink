@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Exercises;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.API.Controllers.Admin
 {
@@ -32,6 +33,8 @@ namespace PhysioLink.API.Controllers.Admin
             return result is null ? NotFound() : Ok(result);
         }
 
+        // The catalogue is shared by all clinics.
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateAdminExerciseDto createAdminExerciseDto)
         {

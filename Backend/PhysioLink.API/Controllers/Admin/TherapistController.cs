@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Therapists;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.API.Controllers
 {
@@ -33,6 +34,7 @@ namespace PhysioLink.API.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPost("admin/therapists")]
         public async Task<IActionResult> CreateTherapist([FromBody] CreateTherapistDto createTherapistDto)
         {
@@ -40,6 +42,7 @@ namespace PhysioLink.API.Controllers
             return CreatedAtAction(nameof(GetTherapistById), new { id = result.TherapistId }, result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPut("admin/therapists/{id}")]
         public async Task<IActionResult> UpdateTherapist(Guid id, [FromBody] UpdateTherapistDto updateTherapistDto)
         {
@@ -48,6 +51,7 @@ namespace PhysioLink.API.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("admin/therapists/{id}")]
         public async Task<IActionResult> DeleteAsync(Guid id)
         {

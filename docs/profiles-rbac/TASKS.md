@@ -173,7 +173,7 @@ _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in â†
 
 ---
 
-- [ ] **4. Therapist data scoping + Owner-only endpoints.** A therapist profile token only ever returns that therapist's patients, appointments, requests and assignments; owner-only actions reject therapists. _Modifies: current-user service, query filters, management controllers. Depends on: 3._
+- [x] **4. Therapist data scoping + Owner-only endpoints.** A therapist profile token only ever returns that therapist's patients, appointments, requests and assignments; owner-only actions reject therapists. _Modifies: current-user service, query filters, management controllers. Depends on: 3._
 
 > **Prompt:**
 > Implement task 4 from docs/profiles-rbac/TASKS.md.
@@ -195,6 +195,29 @@ _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in â†
 > - Integration tests with two therapists + one owner in one clinic and a second clinic: therapist A can't read/update/delete therapist B's patient, appointment, request, assignment (404, not 403, to avoid leaking existence); after reassignment Bâ†’A, A sees the full history (B's past and upcoming appointments included), can finish B's draft note, and B sees nothing; owner sees all; therapist gets 403 on owner-only endpoints; no cross-clinic leakage.
 
 _Done when:_ all scoping tests pass, and in Swagger a therapist token's patient list matches only that therapist's assigned patients.
+
+**Done 2026-12-14. No migration. Choices made, or worth knowing:**
+- The scoping is in the query filters (`BuildTherapistFilters` in `PhysioLinkDbContext`). A new entity with a
+  `PatientId` must be added there; `TherapistScopingTests` fails until it is.
+- A role nobody has decided on yet ("Staff", say) sees no patients at all until `GetTherapistScope()` says otherwise.
+- The slot filter also shows a therapist the slot under a live booking of their patient, so a moved patient's booking
+  can still be accepted or cancelled. Such a slot isn't theirs: booking and the schedule check the owner separately.
+- Another therapist's slot answers a booking with the same 409 as a slot that doesn't exist.
+- After a patient moves, the old therapist's schedule still shows the hour as booked, without saying who it is.
+- A therapist on leave can still write and sign notes (refused before). One who was removed gets 404 as soon as they
+  try to write, even if their token still runs.
+- Therapists may switch their own patient active or inactive.
+- Expired requests are tidied up when a list is opened. A therapist's visit now tidies only their own patients'.
+- The therapist *names* typed on an exercise assignment or an appointment edit are stored as sent. Task 9 records who
+  really did it.
+- `EndpointAccessTests` holds the exact Owner-only and Therapist-only endpoint lists.
+
+**For task 5:**
+- The note requests no longer need `therapistId`. The panel still sends it and the API ignores it: remove it.
+- `actingTherapistId/Name` is now simply the patient's current therapist (null when there is none). The panel's
+  "{0} is no longer active..." texts (note `Edit` and `Details`) are wrong when the author still works here, and the
+  new-note dialog still blocks a therapist on leave. Change both, with their Arabic texts.
+- A therapist gets 403 on the dashboard, and only their own row from `admin/therapists`.
 
 ---
 
