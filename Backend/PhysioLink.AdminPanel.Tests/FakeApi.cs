@@ -99,9 +99,9 @@ public class FakeApi : HttpMessageHandler
             if (path == "/api/v1/profiles")
                 return Ok(new[]
                 {
-                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false },
-                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false },
-                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true }
+                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false, speciality = (string?)null },
+                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false, speciality = (string?)"Sports rehab" },
+                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true, speciality = (string?)null }
                 });
 
             if (path.EndsWith("/unlock"))

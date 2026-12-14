@@ -10,6 +10,7 @@ public class ProfileSummaryResponse
     [JsonPropertyName("role")]        public string Role { get; set; } = string.Empty;
     [JsonPropertyName("hasSecret")]   public bool HasSecret { get; set; }
     [JsonPropertyName("isLocked")]    public bool IsLocked { get; set; }
+    [JsonPropertyName("speciality")]  public string? Speciality { get; set; }
 }
 
 // A therapist's profile as the owner sees it, under Settings > Security.

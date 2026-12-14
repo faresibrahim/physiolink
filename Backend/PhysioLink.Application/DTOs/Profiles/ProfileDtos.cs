@@ -12,6 +12,9 @@ namespace PhysioLink.Application.DTOs.Profiles
         // False until someone sets a PIN or password; it can't be unlocked before that.
         public bool HasSecret { get; set; }
         public bool IsLocked { get; set; }
+
+        // A therapist's, to tell the tiles apart. Null for an owner.
+        public string? Speciality { get; set; }
     }
 
     // A therapist's profile as the owner manages it, under Settings > Security.
