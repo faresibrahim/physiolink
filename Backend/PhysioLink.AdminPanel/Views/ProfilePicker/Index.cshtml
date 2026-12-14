@@ -27,9 +27,8 @@ else
         {
             <li>
                 <button type="button" class="pp-tile" data-pin-profile="@profile.ProfileId" data-name="@profile.DisplayName"
-                        data-initials="@PanelUser.Initials(profile.DisplayName)" data-locked="@(profile.IsLocked ? "true" : "false")"
+                        data-locked="@(profile.IsLocked ? "true" : "false")"
                         disabled="@(!profile.HasSecret)">
-                    <span class="pl-avatar" aria-hidden="true">@PanelUser.Initials(profile.DisplayName)</span>
                     <span class="pp-tile-name" dir="auto">@profile.DisplayName</span>
                     @if (!profile.HasSecret)
                     {
@@ -55,7 +54,6 @@ else
             <button type="button" class="modal-close" data-pin-close aria-label="@L["Close"]">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
             </button>
-            <span class="pl-avatar" id="pinInitials" aria-hidden="true"></span>
             <h2 class="modal-title" id="pinName" dir="auto"></h2>
             <p class="modal-subtitle">@L["Enter your 6-digit PIN"]</p>
         </div>
