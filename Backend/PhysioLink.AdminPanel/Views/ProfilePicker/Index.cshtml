@@ -1,0 +1,111 @@
+@model ProfilePickerViewModel
+@using PhysioLink.AdminPanel.Helpers
+@* The profile picker: one tile per therapist, opened with a six-digit PIN. The PIN is
+   never an input field, so no browser offers to save it on a shared device. *@
+@{
+    Layout = "_PickerLayout";
+    ViewData["Title"] = "Choose your profile";
+}
+
+<h1 class="pp-title">@L["Who's using PhysioLink?"]</h1>
+<p class="pp-subtitle">@L["Choose your profile to continue."]</p>
+
+@if (Model.LoadFailed)
+{
+    <partial name="_LoadFailed" />
+}
+else if (Model.Profiles.Count == 0)
+{
+    <div class="pp-empty">
+        <p>@L["No therapists yet. A manager can add them from Management."]</p>
+    </div>
+}
+else
+{
+    <ul class="pp-tiles">
+        @foreach (var profile in Model.Profiles)
+        {
+            <li>
+                <button type="button" class="pp-tile" data-pin-profile="@profile.ProfileId" data-name="@profile.DisplayName"
+                        data-initials="@PanelUser.Initials(profile.DisplayName)" data-locked="@(profile.IsLocked ? "true" : "false")"
+                        disabled="@(!profile.HasSecret)">
+                    <span class="pl-avatar" aria-hidden="true">@PanelUser.Initials(profile.DisplayName)</span>
+                    <span class="pp-tile-name" dir="auto">@profile.DisplayName</span>
+                    @if (!profile.HasSecret)
+                    {
+                        <span class="pp-tile-note">@L["PIN not set — ask your manager"]</span>
+                    }
+                    else
+                    {
+                        <span class="pp-lock" hidden="@(!profile.IsLocked)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                            @L["Locked"]
+                        </span>
+                    }
+                </button>
+            </li>
+        }
+    </ul>
+}
+
+@* ── PIN pad ── the digits stay left to right in Arabic, like a phone's keypad. *@
+<div class="modal-overlay" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinName">
+    <div class="modal pin-modal" tabindex="-1">
+        <div class="pin-head">
+            <button type="button" class="modal-close" data-pin-close aria-label="@L["Close"]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+            <span class="pl-avatar" id="pinInitials" aria-hidden="true"></span>
+            <h2 class="modal-title" id="pinName" dir="auto"></h2>
+            <p class="modal-subtitle">@L["Enter your 6-digit PIN"]</p>
+        </div>
+        <div class="pin-body">
+            <div class="pin-dots" id="pinDots" dir="ltr" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="visually-hidden" id="pinCount" role="status"></span>
+            <p class="pin-message" id="pinMessage" role="alert"></p>
+
+            <div class="pin-keys" dir="ltr">
+                @for (var digit = 1; digit <= 9; digit++)
+                {
+                    <button type="button" class="pin-key" data-pin-key="@digit">@digit</button>
+                }
+                <button type="button" class="pin-key pin-key-text" data-pin-key="clear">@L["Clear"]</button>
+                <button type="button" class="pin-key" data-pin-key="0">0</button>
+                <button type="button" class="pin-key pin-key-text" data-pin-key="back" aria-label="@L["Delete the last digit"]">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" /><path d="m17 9-6 6" /><path d="m11 9 6 6" /></svg>
+                </button>
+            </div>
+
+            <label class="pp-keep">
+                <input type="checkbox" id="pinKeep" autocomplete="off" />
+                <span>@L["Keep me signed in — personal device only"]</span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.ppConfig = {
+        unlockUrl: @Json.Serialize(Url.Action("Unlock", new { id = Guid.Empty })),
+        i18n: {
+            wrong: @Json.Serialize(L["Wrong PIN. Try again."].Value),
+            locked: @Json.Serialize(L["Locked — ask your manager"].Value),
+            not_set: @Json.Serialize(L["PIN not set — ask your manager"].Value),
+            malformed: @Json.Serialize(L["The PIN must be 6 digits."].Value),
+            failed: @Json.Serialize(L["Something went wrong. Please try again."].Value),
+            network: @Json.Serialize(L["Could not reach the server. Check your connection and try again."].Value),
+            count: @Json.Serialize(L["{0} of 6 digits entered"].Value)
+        }
+    };
+</script>
+
+@section Footer {
+    <footer class="pp-foot">
+        <a class="pp-link" asp-action="Management">
+            @L["Management"]
+            <svg class="pp-flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+        </a>
+    </footer>
+}

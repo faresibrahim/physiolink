@@ -17,7 +17,16 @@ public class RequestsNavViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var requests = await _apiClient.GetAppointmentRequestsAsync(null);
-        return View(requests?.Count ?? 0);
+        // The layout draws this after the page itself, too late to redirect for an
+        // expired session: the next click does that.
+        try
+        {
+            var requests = await _apiClient.GetAppointmentRequestsAsync(null);
+            return View(requests?.Count ?? 0);
+        }
+        catch (SessionExpiredException)
+        {
+            return View(0);
+        }
     }
 }

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Helpers;
+using PhysioLink.AdminPanel.Localization;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
 using PhysioLink.AdminPanel.ViewModels.Shared;
@@ -33,7 +35,7 @@ public class PatientsController : BaseController
         if (patients == null)
         {
             TempData["ErrorMessage"] = "Failed to load patients. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectHome();
         }
 
 
@@ -102,12 +104,6 @@ public class PatientsController : BaseController
             return RedirectToAction(nameof(Index));
         }
 
-        // The assigned therapist, for the Edit Patient dialog and the new-note dialog
-        // (which is locked to them). By id; by name for an API without the id.
-        var assignedTherapist = patient.TherapistId is { } assignedId
-            ? therapists?.Items.FirstOrDefault(t => t.Id == assignedId)
-            : therapists?.Items.FirstOrDefault(t => $"{t.FirstName} {t.LastName}" == patient.TherapistName);
-
         // A failed notes call shows a retry message in the card instead of "no notes".
         var clinicalNotes = notesTask.IsCompletedSuccessfully
             ? ClinicalNoteController.ToListModel(id, null, 1, notesTask.Result)
@@ -120,7 +116,7 @@ public class PatientsController : BaseController
             Therapists         = therapists?.Items ?? [],
             Exercises          = exercises,
             Attachments        = attachments,
-            PatientTherapistId = assignedTherapist?.Id,
+            UpcomingVisits     = UpcomingVisits(patient),
             ClinicalNotes      = clinicalNotes,
             LatestSignedSoap   = latestSoap
         };
@@ -246,10 +242,6 @@ public class PatientsController : BaseController
             return RedirectToAction(nameof(Index));
         }
 
-        // Resolve the currently-assigned therapist's ID from the therapist list by matching name
-        var assignedTherapist = therapists?.Items.FirstOrDefault(t =>
-            $"{t.FirstName} {t.LastName}" == patient.TherapistName);
-
         var viewModel = new PatientFormViewModel
         {
             PatientId   = patient.PatientId,
@@ -260,9 +252,10 @@ public class PatientsController : BaseController
             PhoneNumber = patient.PhoneNumber,
             Diagnosis   = patient.Diagnosis,
             IsActive    = patient.IsActive,
-            TherapistId = assignedTherapist?.Id,
+            TherapistId = patient.TherapistId,
             IsEdit      = true,
-            Therapists  = therapists?.Items ?? []
+            Therapists  = therapists?.Items ?? [],
+            UpcomingVisits = UpcomingVisits(patient)
         };
 
         return View(viewModel);
@@ -275,16 +268,8 @@ public class PatientsController : BaseController
     [HttpGet]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var patientTask    = _apiClient.GetPatientByIdAsync(id);
-        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
-        await Task.WhenAll(patientTask, therapistsTask);
-
-        var patient = await patientTask;
+        var patient = await _apiClient.GetPatientByIdAsync(id);
         if (patient == null) return Json(new { error = "Not found" });
-
-        var therapists = await therapistsTask;
-        var assignedTherapist = therapists?.Items.FirstOrDefault(t =>
-            $"{t.FirstName} {t.LastName}" == patient.TherapistName);
 
         return Json(new
         {
@@ -295,8 +280,9 @@ public class PatientsController : BaseController
             email       = patient.Email,
             phoneNumber = patient.PhoneNumber,
             diagnosis   = patient.Diagnosis,
-            therapistId = assignedTherapist?.Id,
-            isActive    = patient.IsActive
+            therapistId = patient.TherapistId,
+            isActive    = patient.IsActive,
+            upcomingVisits = UpcomingVisits(patient)
         });
     }
 
@@ -358,15 +344,16 @@ public class PatientsController : BaseController
     }
 
     // POST /Patients/Deactivate/{id}
-    // Destructive, so the therapist re-enters their own account password to confirm.
+    // Destructive, so the owner enters the management password to confirm.
     // Failures return to Detail — the patient is still there and the user stays in context.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(Guid id, string? password)
     {
         if (string.IsNullOrWhiteSpace(password))
         {
-            TempData["ErrorMessage"] = "Enter your account password to confirm deactivation.";
+            TempData["ErrorMessage"] = "Enter the management password to confirm.";
             return RedirectToAction(nameof(Detail), new { id });
         }
 
@@ -425,5 +412,16 @@ public class PatientsController : BaseController
         return RedirectToAction(nameof(Index));
     }
 
-
+    // The visits that stay booked with the therapist they were made with when the owner
+    // gives the patient another one. Shown in the edit dialogs before saving.
+    private List<string> UpcomingVisits(PatientDetailResponse patient) =>
+    [
+        .. patient.Appointments
+            .Where(a => a.AppointmentTime > DateTime.UtcNow && a.Status is "Requested" or "Confirmed")
+            .OrderBy(a => a.AppointmentTime)
+            .Select(a => string.Join(" · ",
+                ClinicTime.ToLocal(a.AppointmentTime).ToString(DatePatterns.MonthDayTime),
+                a.TherapistName.Trim(),
+                L[a.Status == "Requested" ? "Pending" : "Confirmed"].Value))
+    ];
 }

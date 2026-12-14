@@ -1,19 +1,26 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
-using System.Security.Claims;
 
 namespace PhysioLink.AdminPanel.Controllers
 {
+    // The clinic's shared login. It only leads to the profile picker: every page after
+    // that needs an unlocked profile (ProfilePickerController).
+    [AllowAnonymous]
     public class AuthController : Controller
     {
         private readonly ApiClient _apiClient;
+        private readonly PanelSession _session;
         private readonly IWebHostEnvironment _environment;
-        public AuthController(ApiClient apiClient, IWebHostEnvironment environment) {
+        private readonly ILogger<AuthController> _logger;
+
+        public AuthController(ApiClient apiClient, PanelSession session, IWebHostEnvironment environment, ILogger<AuthController> logger)
+        {
             _apiClient = apiClient;
+            _session = session;
             _environment = environment;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -41,56 +48,17 @@ namespace PhysioLink.AdminPanel.Controllers
                 Password = loginViewModel.Password,
             };
             var response = await _apiClient.LoginAsync(loginRequest);
-            if (response == null)
-            {
-                TempData["ErrorMessage"] = "Invalid email or password";
-                return RedirectToAction("Login");
-            }
 
-            // The admin panel is for clinic admins only. A valid patient (or any other
+            // The admin panel is for clinic staff only. A valid patient (or any other
             // role) authenticates against the shared API but has nothing to do here, so
             // treat it as an invalid login rather than signing them into a dead panel.
-            if (!string.Equals(response.Role, "ClinicAdmin", StringComparison.OrdinalIgnoreCase))
+            if (response == null || !string.Equals(response.Role, "ClinicAdmin", StringComparison.OrdinalIgnoreCase))
             {
                 TempData["ErrorMessage"] = "Invalid email or password";
                 return RedirectToAction("Login");
             }
 
-            // Tell ASP.NET Core auth middleware the user is authenticated.
-            // Without this, [Authorize] on Dashboard never sees a signed-in user
-            // and immediately redirects back to /Auth/Login regardless of the cookie.
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.Email, loginViewModel.Email),
-                new Claim(ClaimTypes.Role, response.Role),
-                new Claim("ClinicName", response.ClinicName ?? string.Empty)
-            };
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-            // Remember me extends the session to 30 days (capped in practice by the
-            // API's 7-day refresh-token sliding expiry — this just keeps the browser
-            // cookies alive long enough for that refresh to keep working). Without
-            // IsPersistent the auth cookie is session-only and dies when the browser closes.
-            var sessionLength = loginViewModel.RememberMe ? TimeSpan.FromDays(30) : TimeSpan.FromHours(8);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity),
-                new AuthenticationProperties
-                {
-                    IsPersistent = loginViewModel.RememberMe,
-                    ExpiresUtc = DateTimeOffset.UtcNow.Add(sessionLength)
-                });
-
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = !_environment.IsDevelopment(),
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.Add(sessionLength)
-            };
-
-            Response.Cookies.Append("auth_token", response.AccessToken!, cookieOptions);
-            Response.Cookies.Append("refresh_token", response.RefreshToken!, cookieOptions);
+            await _session.SignInClinicAsync(loginViewModel.Email, response, loginViewModel.RememberMe);
 
             if (loginViewModel.RememberMe)
             {
@@ -107,21 +75,25 @@ namespace PhysioLink.AdminPanel.Controllers
                 Response.Cookies.Delete("remember_email");
             }
 
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToAction("Index", "ProfilePicker");
         }
 
+        // Signs out of the profile and the clinic. This browser forgets both even when
+        // the API can't be reached.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            var refreshToken = Request.Cookies["refresh_token"];
-            if (!string.IsNullOrEmpty(refreshToken))
-                await _apiClient.LogoutAsync(refreshToken);
+            try
+            {
+                await _apiClient.LogoutAsync();
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogWarning(ex, "Logout: the API could not be reached");
+            }
 
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            Response.Cookies.Delete("auth_token");
-            Response.Cookies.Delete("refresh_token");
-
+            await _session.SignOutAsync();
             return RedirectToAction("Login");
         }
     }

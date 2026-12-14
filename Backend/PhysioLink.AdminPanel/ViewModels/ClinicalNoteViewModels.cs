@@ -28,12 +28,6 @@ public class CreateClinicalNoteModalViewModel
     public Guid PatientId { get; set; }
     public string PatientFirstName { get; set; } = string.Empty;
 
-    // The patient's assigned therapist writes the note; nobody else can be chosen.
-    // On the appointment pages these come from NewNoteDefaults instead.
-    public Guid? AssignedTherapistId { get; set; }
-    public string? AssignedTherapistName { get; set; }
-    public bool AssignedTherapistActive { get; set; }
-
     // Clinic-local today (Asia/Hebron), yyyy-MM-dd.
     public string Today { get; set; } = string.Empty;
 
@@ -48,7 +42,6 @@ public class CreateClinicalNoteForm
 {
     public Guid PatientId { get; set; }
     public string? NoteType { get; set; }
-    public Guid? TherapistId { get; set; }
     public string? VisitDate { get; set; }
     public Guid? CopyFromNoteId { get; set; }
 
@@ -79,8 +72,7 @@ public class ClinicalNoteDisplayViewModel
     public string PatientName { get; set; } = string.Empty;
 }
 
-// The signed note page: the note and its addenda. Addenda are written by the
-// note's own therapist (Note.TherapistId).
+// The read-only note page: the note and its addenda.
 public class ClinicalNoteDetailsViewModel : ClinicalNoteDisplayViewModel
 {
 }
@@ -110,7 +102,6 @@ public class TemplateFeedbackForm
 
 public class AddClinicalNoteAddendumForm
 {
-    public Guid? TherapistId { get; set; }
     public string? Text { get; set; }
 }
 
@@ -136,7 +127,6 @@ public class ClinicalNoteFieldViewModel
 // Body of POST /ClinicalNote/Save/{id} (JSON, from the editor).
 public class SaveClinicalNoteForm
 {
-    public Guid? TherapistId { get; set; }
     public string? VisitDate { get; set; }
     public System.Text.Json.JsonElement Content { get; set; }
     public uint? Version { get; set; }
@@ -151,6 +141,5 @@ public class DeleteClinicalNoteForm
 // Body of POST /ClinicalNote/Sign/{id}.
 public class SignClinicalNoteForm
 {
-    public Guid? TherapistId { get; set; }
     public uint? Version { get; set; }
 }

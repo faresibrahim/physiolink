@@ -24,7 +24,6 @@
 
         var t = cfg.i18n;
         var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
-        var therapistInput = document.getElementById('cnTherapist');
         var dateInput = document.getElementById('cnVisitDate');
         var statusEl = document.getElementById('cnSaveStatus');
         var statusText = statusEl.querySelector('.cn-save-text');
@@ -38,7 +37,7 @@
         var inFlight = null;     // the save request in progress, if any
         var inFlightKeepalive = false;
         var stopped = false;     // conflict / note gone: no more saving from this page
-        var sessionLost = false; // 401: wait for a manual save after signing in
+        var sessionLost = false; // 401: wait for a manual save after unlocking again
         var blocked = false;     // 400: wait until the user changes something
         var retryDelay = 0;
         var retryTimer = null;
@@ -153,7 +152,11 @@
                 body: body
             }).then(function (res) {
                 return res.json().catch(function () { return {}; }).then(function (data) {
-                    return { status: res.status, ok: res.ok, data: data };
+                    // Someone switched profile in another tab. The owner can't write (403),
+                    // and another therapist doesn't match this page's anti-forgery token (a
+                    // 400 with nothing in it). Either way this note waits for its therapist.
+                    var otherProfile = res.status === 403 || (res.status === 400 && !Object.keys(data).length);
+                    return { status: otherProfile ? 401 : res.status, otherProfile: otherProfile, ok: res.ok, data: data };
                 });
             });
         }
@@ -174,11 +177,11 @@
             showBanner(message || t.generic, { reload: true });
         }
 
-        function loseSession() {
+        function loseSession(res) {
             sessionLost = true;
             clearTimeout(retryTimer);
             setStatus('stopped', t.stopped);
-            showBanner(t.sessionExpired, { signIn: true });
+            showBanner(res.otherProfile ? t.otherProfile : t.sessionExpired, { signIn: true });
         }
 
         function scheduleRetry() {
@@ -201,7 +204,6 @@
             var snapshot = serialize();
             var sentCount = changeCount;
             var body = JSON.stringify({
-                therapistId: therapistInput.value,
                 visitDate: dateInput.value,
                 content: snapshot.content,
                 version: version
@@ -212,7 +214,7 @@
             inFlightKeepalive = keepalive;
             inFlight = post(cfg.urls.save, body, keepalive)
                 .then(function (res) {
-                    if (res.status === 401) { loseSession(); return false; }
+                    if (res.status === 401) { loseSession(res); return false; }
 
                     if (res.ok) {
                         version = res.data.version;
@@ -341,7 +343,7 @@
         });
 
         // Puts each message under its field. Keys look like "section.field",
-        // "section.field[2].column" (table cells) or "therapistId" / "visitDate".
+        // "section.field[2].column" (table cells) or "visitDate".
         // Returns the fields that got an error, in form order.
         function showErrors(errors, fallbackMessage) {
             clearFieldErrors();
@@ -353,8 +355,6 @@
                 if (!message) return;
 
                 var lower = key.toLowerCase();
-                // The therapist is fixed (shown read-only), so its message goes in the banner.
-                if (lower === 'therapistid') { unplaced.push(message); return; }
                 if (lower === 'visitdate') { window.plForm.setFieldError(dateInput, message); return; }
 
                 var match = /^(.+?)\[(\d+)\](?:\.(.+))?$/.exec(key);
@@ -616,7 +616,6 @@
 
         // ── sign ────────────────────────────────────────────────────────
         var signModal = document.getElementById('cnSignModal');
-        var signTherapist = document.getElementById('cnSignTherapist');
         var attest = document.getElementById('cnAttest');
         var missing = document.getElementById('cnMissing');
         var missingList = document.getElementById('cnMissingList');
@@ -668,7 +667,7 @@
                 }
 
                 leaving = true;
-                return post(cfg.urls.sign, JSON.stringify({ therapistId: signTherapist.value, version: version }), false)
+                return post(cfg.urls.sign, JSON.stringify({ version: version }), false)
                     .then(function (res) {
                         if (res.ok && res.data.redirectUrl) {
                             window.location.href = res.data.redirectUrl;
@@ -677,17 +676,12 @@
                         leaving = false;
                         stopLoading();
 
-                        if (res.status === 401) { closeModal(signModal); loseSession(); return; }
+                        if (res.status === 401) { closeModal(signModal); loseSession(res); return; }
                         if (res.status === 409 || res.status === 404) { closeModal(signModal); stop(res.data.message); return; }
                         if (res.status === 400) {
-                            var errors = res.data.errors || {};
-                            var signerError = Object.keys(errors).filter(function (k) { return k.toLowerCase() === 'therapistid'; })[0];
-                            var rest = {};
-                            Object.keys(errors).forEach(function (k) { if (k !== signerError) rest[k] = errors[k]; });
-                            var holders = showErrors(rest);
+                            var holders = showErrors(res.data.errors || {});
                             listMissing(holders);
-                            if (signerError) window.plForm.showFormError(signModal, errors[signerError][0]);
-                            else if (!holders.length) window.plForm.showFormError(signModal, res.data.message || t.generic);
+                            if (!holders.length) window.plForm.showFormError(signModal, res.data.message || t.generic);
                             return;
                         }
                         window.plForm.showFormError(signModal, res.data.message || t.generic);
@@ -721,7 +715,7 @@
                     leaving = false;
                     stopped = false;
                     stopLoading();
-                    if (res.status === 401) { closeModal(deleteModal); loseSession(); return; }
+                    if (res.status === 401) { closeModal(deleteModal); loseSession(res); return; }
                     // Changed (or signed, or deleted) elsewhere since this page last saved.
                     if (res.status === 409 || res.status === 404) { closeModal(deleteModal); stop(res.data.message); return; }
                     window.plForm.showFormError(deleteModal, res.data.message || t.generic);

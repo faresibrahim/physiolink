@@ -3,14 +3,16 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
 
 namespace PhysioLink.AdminPanel.Controllers;
 
 // Settings, in three tabs: Clinic (details and letterhead logo, both printed on
-// clinical notes), Security (the admin's own password) and Language (posts to
+// clinical notes), Security (the clinic's shared login) and Language (posts to
 // LanguageController.Set). Plain form posts, each redirecting back to its tab.
+// The first two are the owner's; a therapist sees Language only.
 [Authorize]
 public class SettingsController : BaseController
 {
@@ -25,6 +27,7 @@ public class SettingsController : BaseController
     }
 
     // GET /Settings
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -32,12 +35,13 @@ public class SettingsController : BaseController
         if (model == null)
         {
             TempData["ErrorMessage"] = "Could not load the clinic settings. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectHome();
         }
         return View(model);
     }
 
     // GET /Settings/Security
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public IActionResult Security() => View(BuildAccount());
 
@@ -47,13 +51,16 @@ public class SettingsController : BaseController
 
     // A form shown again after a failed post keeps the post's URL, so reloading
     // it sends a GET there: send that to the right tab instead of a 405.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet, ActionName("UpdateClinic")]
     public IActionResult UpdateClinicGet() => RedirectToAction(nameof(Index));
 
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet, ActionName("ChangePassword")]
     public IActionResult ChangePasswordGet() => RedirectToAction(nameof(Security));
 
     // POST /Settings/UpdateClinic
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateClinic([Bind(Prefix = "Clinic")] ClinicSettingsForm form)
@@ -82,6 +89,7 @@ public class SettingsController : BaseController
     }
 
     // POST /Settings/UploadLogo
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxLogoRequestBytes)]
@@ -103,6 +111,7 @@ public class SettingsController : BaseController
     }
 
     // POST /Settings/RemoveLogo
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveLogo()
@@ -117,6 +126,7 @@ public class SettingsController : BaseController
 
     // GET /Settings/Logo?v= — the logo for this page's preview. The version in the
     // URL changes with the logo, so the browser may cache each one.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public async Task<IActionResult> Logo()
     {
@@ -129,6 +139,7 @@ public class SettingsController : BaseController
     }
 
     // POST /Settings/ChangePassword
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword([Bind(Prefix = "Password")] ChangePasswordForm form)
@@ -193,7 +204,7 @@ public class SettingsController : BaseController
         if (model == null)
         {
             TempData["ErrorMessage"] = "Could not load the clinic settings. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectHome();
         }
         return View(nameof(Index), model);
     }
@@ -204,9 +215,9 @@ public class SettingsController : BaseController
         if (!auth.Succeeded || auth.Principal?.Identity is not ClaimsIdentity identity) return;
 
         var updated = new ClaimsIdentity(
-            identity.Claims.Where(c => c.Type != "ClinicName"),
+            identity.Claims.Where(c => c.Type != PanelUser.ClinicNameClaim),
             CookieAuthenticationDefaults.AuthenticationScheme);
-        updated.AddClaim(new Claim("ClinicName", clinicName));
+        updated.AddClaim(new Claim(PanelUser.ClinicNameClaim, clinicName));
 
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,

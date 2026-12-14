@@ -20,17 +20,20 @@
         </div>
 
         <div class="dt-tools">
-            <form method="get" asp-action="Requests" class="dt-filters">
-                @* Therapist filter *@
-                <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
-                    <option value="" selected="@(Model.TherapistFilter == null)">@L["All therapists"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        bool active = Model.TherapistFilter == t.Id;
-                        <option value="@t.Id" selected="@active">@t.FirstName @t.LastName</option>
-                    }
-                </select>
-            </form>
+            @if (User.IsOwner())
+            {
+                <form method="get" asp-action="Requests" class="dt-filters">
+                    @* Therapist filter *@
+                    <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
+                        <option value="" selected="@(Model.TherapistFilter == null)">@L["All therapists"]</option>
+                        @foreach (var t in Model.Therapists)
+                        {
+                            bool active = Model.TherapistFilter == t.Id;
+                            <option value="@t.Id" selected="@active">@t.FirstName @t.LastName</option>
+                        }
+                    </select>
+                </form>
+            }
 
             <a asp-action="Index" asp-controller="Appointments" class="dt-btn dt-btn-outline">
                 @L["← Back to appointments"]

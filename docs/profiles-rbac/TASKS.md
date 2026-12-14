@@ -147,7 +147,7 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in → list profiles → unlock → call an existing endpoint with the profile token; the clinic token gets 403 everywhere else; the Flutter patient app still logs in and books.
 
 **Done 2026-12-14. Migration: `AddAuthSessions`. Built differently from the prompt, or worth knowing:**
-- **The panel on this branch is unusable until task 5:** it logs in, then gets 403 on every page.
+- The panel on this branch was unusable until task 5 (done): it logged in, then got 403 on every page.
 - **At Release B every clinic signs in once more.** The migration clears the old clinic refresh tokens. Patients are
   not affected.
 - One table, `AuthSessions`, for both kinds of session; `ClinicProfileId` is null for a clinic session. All lifetimes
@@ -223,7 +223,7 @@ _Done when:_ all scoping tests pass, and in Swagger a therapist token's patient 
 
 ## Core UI: Admin panel
 
-- [ ] **5. Profile picker, Management screen, unlock and switch.** After clinic login the panel shows the picker; therapists unlock with a PIN pad, the owner via Management + password; navigation reflects the role. _New: `ProfilePickerController` + views, PIN pad UI. Modifies: login flow, ApiClient token handling, BaseController, main layout nav. Depends on: 3, 4._
+- [x] **5. Profile picker, Management screen, unlock and switch.** After clinic login the panel shows the picker; therapists unlock with a PIN pad, the owner via Management + password; navigation reflects the role. _New: `ProfilePickerController` + views, PIN pad UI. Modifies: login flow, ApiClient token handling, BaseController, main layout nav. Depends on: 3, 4._
 
 > **Prompt:**
 > Implement task 5 from docs/profiles-rbac/TASKS.md.
@@ -242,6 +242,35 @@ _Done when:_ all scoping tests pass, and in Swagger a therapist token's patient 
 > - If mustChangeSecret is true after unlock, redirect to a placeholder route `/profiles/change-secret` (built in task 6).
 
 _Done when:_ on PC and on an iPad-sized viewport you can: log in → see only therapist tiles → unlock with PIN → see only own data → Switch profile → Management → owner password → see everything; locked and not-set states render in both languages.
+
+**Done 2026-12-14. Panel only: no API change, no migration. Choices made, or worth knowing:**
+- The check is the authorization setup in the panel's `Program.cs`, not `BaseController`. The default and fallback
+  policies need an unlocked profile, so a forgotten controller is closed. Owner pages add
+  `[Authorize(Roles = PanelUser.Owner)]`, note writing `PanelUser.Therapist`. No profile → `/profiles`; a therapist on an
+  owner page → Appointments; fetch calls get 401 or 403 instead.
+- Cookies: `auth_token`/`refresh_token` are the clinic session, `profile_token`/`profile_refresh_token` the profile. Who
+  is unlocked is in the encrypted sign-in cookie as claims, read through `Helpers/PanelUser.cs`. `Services/PanelSession.cs`
+  is the only code that writes them.
+- `BaseController.SessionExpiredRedirect()` is now `RedirectHome()` (the role's first page). A dead session is only ever
+  handled by `SessionExpiredExceptionFilter`.
+- The bar that small screens had is now at every width: who is unlocked, and "Switch profile". The owner's role reads
+  "Manager" in the panel.
+- A locked tile still opens the PIN pad, because the owner may have unlocked the profile since the page loaded.
+- The owner opens a draft read-only. A therapist opening another's draft is told who started it.
+- When another profile is unlocked in a second tab, an open note stops autosaving and says which profile to go back to.
+  Nothing typed is lost, and it can't be saved under the wrong name.
+- The therapist-change warning is in both edit dialogs and the edit page, before saving. It never blocks.
+- Panel tests are in a new project, `PhysioLink.AdminPanel.Tests`, against a fake API (`FakeApi`).
+
+**For task 6:** `/profiles/change-secret` (`ProfilePickerController.ChangeSecret`) is a page with a Continue button, and
+an unlock with `mustChangeSecret` lands on it. Nothing stops a therapist from leaving it yet. Therapists have only the
+Language tab in Settings (`_SettingsTabs`).
+
+**For task 7:** check before the release: the panel doesn't store its cookie encryption keys anywhere, so a redeploy
+probably signs everyone out, even with "Keep me signed in". The keys need a place that survives a deploy.
+
+**For task 8:** `session.KeepSignedIn` is in the sign-in cookie as `PanelUser.KeepSignedInClaim`. Switching goes through
+`POST /profiles/switch`, which needs an anti-forgery token.
 
 ---
 

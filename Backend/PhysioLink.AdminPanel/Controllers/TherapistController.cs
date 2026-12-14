@@ -7,6 +7,7 @@ using PhysioLink.AdminPanel.ViewModels.Shared;
 
 namespace PhysioLink.AdminPanel.Controllers;
 
+// The therapist list is the owner's. A therapist opens only their own schedule.
 [Authorize]
 public class TherapistsController : BaseController
 {
@@ -20,6 +21,7 @@ public class TherapistsController : BaseController
     private const int TherapistsPageSize = 10;
 
     // GET /Therapists?page=1
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1)
     {
@@ -28,7 +30,7 @@ public class TherapistsController : BaseController
         if (therapists == null)
         {
             TempData["ErrorMessage"] = "Failed to load therapists. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectHome();
         }
 
         var filters = new Dictionary<string, string>();
@@ -53,6 +55,7 @@ public class TherapistsController : BaseController
     }
 
     // GET /Therapists/Detail/{id}
+    [Authorize(Roles = PanelUser.Owner)]
     public async Task<IActionResult> Detail(Guid id)
     {
         var therapistDetails = await _apiClient.GetTherapistByIdAsync(id);
@@ -79,6 +82,7 @@ public class TherapistsController : BaseController
     }
 
     // GET /Therapists/Create
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public IActionResult Create()
     {
@@ -89,6 +93,7 @@ public class TherapistsController : BaseController
     // Submitted by the Add Therapist dialog (Therapists list), so failures
     // redirect back to Index with a TempData message rather than re-rendering
     // a form view — the dialog has no full page to redisplay with inline errors.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TherapistFormViewModel model)
@@ -120,6 +125,7 @@ public class TherapistsController : BaseController
     }
 
     // GET /Therapists/Edit/{id}
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
@@ -149,6 +155,7 @@ public class TherapistsController : BaseController
     // page; returnTo says which), so failures redirect back there with a TempData
     // message rather than re-rendering a form view — the dialog has no full page
     // to redisplay with inline errors.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, TherapistFormViewModel model, string? returnTo)
@@ -197,6 +204,7 @@ public class TherapistsController : BaseController
     // The Active switch on the therapists list and detail page. Inactive means
     // temporarily unavailable (vacation, leave): the therapist stays in the
     // clinic, but no new appointments can be booked with them until switched back.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetActive(Guid id, bool isActive, string? returnUrl)
@@ -235,16 +243,17 @@ public class TherapistsController : BaseController
     }
 
     // POST /Therapists/Deactivate/{id}
-    // Destructive, so the admin re-enters their own account password to confirm
+    // Destructive, so the owner enters the management password to confirm
     // (same gate as deactivating a patient). Failures return to Detail — the
     // therapist is still there and the user stays in context.
+    [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(Guid id, string? password)
     {
         if (string.IsNullOrWhiteSpace(password))
         {
-            TempData["ErrorMessage"] = "Enter your account password to confirm deactivation.";
+            TempData["ErrorMessage"] = "Enter the management password to confirm.";
             return RedirectToAction(nameof(Detail), new { id });
         }
 
@@ -265,28 +274,31 @@ public class TherapistsController : BaseController
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Therapists/Schedule/{id}?weekStart=
+    // GET /Therapists/Schedule/{id}?weekStart=  — a therapist's own one needs no id.
     [HttpGet]
-    public async Task<IActionResult> Schedule(Guid id, DateTime? weekStart)
+    public async Task<IActionResult> Schedule(Guid? id, DateTime? weekStart)
     {
-        var therapist = await _apiClient.GetTherapistByIdAsync(id);
+        if ((User.TherapistId() ?? id) is not { } therapistId)
+            return RedirectToAction(nameof(Index));
+
+        var therapist = await _apiClient.GetTherapistByIdAsync(therapistId);
         if (therapist == null)
         {
             TempData["ErrorMessage"] = "Therapist not found.";
-            return RedirectToAction(nameof(Index));
+            return RedirectHome();
         }
 
         var start = (weekStart ?? StartOfWeek(ClinicTime.Today)).Date;
-        var grid = await _apiClient.GetTherapistScheduleAsync(id, start);
+        var grid = await _apiClient.GetTherapistScheduleAsync(therapistId, start);
         if (grid == null)
         {
             TempData["ErrorMessage"] = "Failed to load the schedule. Please try again.";
-            return RedirectToAction(nameof(Detail), new { id });
+            return User.IsOwner() ? RedirectToAction(nameof(Detail), new { id = therapistId }) : RedirectHome();
         }
 
         var viewModel = new TherapistScheduleViewModel
         {
-            TherapistId = id,
+            TherapistId = therapistId,
             TherapistName = therapist.FirstName + " " + therapist.LastName,
             WeekStart = grid.WeekStart,
             OpenHour = grid.OpenHour,

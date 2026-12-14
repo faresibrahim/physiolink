@@ -71,7 +71,7 @@ Conventions that must be preserved:
   ValidationProblemDetails (field-keyed "errors").
 - AdminPanel: ExecuteWithRefreshAsync for authenticated ApiClient calls (ExecuteRawWithRefreshAsync
   when the caller needs the status code and error body, e.g. clinical-notes 400/409);
-  BaseController with SessionExpiredRedirect() for logged-in pages; Task.WhenAll for parallel
+  BaseController with RedirectHome() for logged-in pages; Task.WhenAll for parallel
   API calls; plain string (not domain enums) in AdminPanel; stylesheet is physiolink.css;
   Tom Select (CDN, loaded in _Layout) for searchable dropdowns; page/modal scripts are inline
   <script> blocks using IIFE + DOMContentLoaded + window.*.
@@ -103,8 +103,13 @@ default and the fallback, so an endpoint with no attribute is closed to patients
 sessions. Public endpoints need [AllowAnonymous] and an entry in EndpointAccessTests, which calls
 every endpoint with every kind of token. Owner-only and Therapist-only endpoints add
 [Authorize(Roles = ...)] and go in that test's lists. Panel refresh tokens are AuthSession rows (hashed, one per
-sign-in); patients keep theirs on Users.RefreshToken. Until task 5 the panel can log in but gets
-403 everywhere.
+sign-in); patients keep theirs on Users.RefreshToken.
+
+In the AdminPanel the same rules are in Program.cs: every page needs an unlocked profile unless it says otherwise, and
+owner pages add [Authorize(Roles = PanelUser.Owner)]. Read who is unlocked through Helpers/PanelUser.cs
+(User.IsOwner(), User.TherapistId()...), never from a token. PanelSession is the only code that writes the sign-in
+cookies. A dead session is handled by SessionExpiredExceptionFilter (profile -> /profiles, clinic -> login). Panel tests
+are in PhysioLink.AdminPanel.Tests, against a fake API.
 
 The Flutter patient app calls the same API with PATIENT tokens, and shares auth/login, auth/refresh
 and auth/logout with the panel. Never break patient endpoints or sign patients out.

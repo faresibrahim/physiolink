@@ -1,7 +1,8 @@
 @model ClinicalNoteDetailsViewModel
 @using System.Globalization
-@* A signed note, read-only: its content, its addenda (append-only corrections),
-   and links to print it or add an addendum. There is no edit path from here. *@
+@* A note, read-only: its content, its addenda (append-only corrections), and links to
+   print it or, for a therapist, add an addendum. There is no edit path from here. The
+   owner also reads drafts here, marked as such. *@
 @{
     var note = Model.Note;
     var title = ClinicalNoteText.TypeTitle(note.NoteType);
@@ -13,12 +14,7 @@
         .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
     var signedAt = note.SignedAtUtc is { } s ? Local(s) : "";
     var addenda = note.Addenda.OrderBy(a => a.CreatedAt).ToList();
-    // Who writes addenda: the note's therapist, or the patient's current therapist once
-    // the note's therapist has left (the API decides; null: nobody can right now).
-    var acting = note.ActingTherapistId;
-    var handedOver = acting is { } a && a != note.TherapistId;
-    // Names in sentences: bidi-isolated and kept on one line.
-    string Iso(string? name) => "\u2068" + (name ?? "").Replace(' ', '\u00a0') + "\u2069";
+    var canAddAddendum = note.IsSigned && User.CanWriteNotes();
     var closeIcon = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line></svg>";
 }
 
@@ -31,7 +27,7 @@
     <div class="card cn-details">
         <div class="card-header-row cn-details-header">
             <div>
-                <h1 class="cn-editor-title">@L[title] <span class="status-pill status-signed">@L["Signed"]</span></h1>
+                <h1 class="cn-editor-title">@L[title] <span class="status-pill status-@note.Status.ToLowerInvariant()">@L[note.Status]</span></h1>
                 <p class="card-subtitle">
                     <span dir="auto">@Model.PatientName</span> ·
                     <span dir="ltr">@note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span> ·
@@ -43,47 +39,58 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     @L["Print"]
                 </a>
-                <button type="button" class="btn btn-primary" id="cnAddendumOpen">@L["Add addendum"]</button>
+                @if (canAddAddendum)
+                {
+                    <button type="button" class="btn btn-primary" id="cnAddendumOpen">@L["Add addendum"]</button>
+                }
             </div>
         </div>
-        <p class="cn-signed-line">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            @L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", signedAt]
-        </p>
+        @if (note.IsSigned)
+        {
+            <p class="cn-signed-line">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                @L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", signedAt]
+            </p>
+        }
 
         <partial name="~/Views/ClinicalNote/_NoteDisplay.cshtml" model="Model" />
     </div>
 
-    <section class="card cn-addenda-card" id="addenda" aria-labelledby="cnAddendaTitle">
-        <div class="card-header-row">
-            <div>
-                <h2 class="card-title" id="cnAddendaTitle">@L["Addenda"]</h2>
-                <p class="card-subtitle">@L["Corrections and later information. A signed note itself never changes."]</p>
+    @if (note.IsSigned)
+    {
+        <section class="card cn-addenda-card" id="addenda" aria-labelledby="cnAddendaTitle">
+            <div class="card-header-row">
+                <div>
+                    <h2 class="card-title" id="cnAddendaTitle">@L["Addenda"]</h2>
+                    <p class="card-subtitle">@L["Corrections and later information. A signed note itself never changes."]</p>
+                </div>
             </div>
-        </div>
-        @if (addenda.Count == 0)
-        {
-            <p class="empty-state-subtitle">@L["No addenda yet."]</p>
-        }
-        else
-        {
-            <ol class="cn-addenda-list">
-                @foreach (var addendum in addenda)
-                {
-                    <li class="cn-addendum">
-                        <p class="cn-addendum-meta">
-                            <span dir="auto">@addendum.TherapistName</span> ·
-                            <span dir="ltr">@Local(addendum.CreatedAt)</span>
-                        </p>
-                        <div class="cn-display-text" dir="auto">@addendum.Text</div>
-                    </li>
-                }
-            </ol>
-        }
-    </section>
+            @if (addenda.Count == 0)
+            {
+                <p class="empty-state-subtitle">@L["No addenda yet."]</p>
+            }
+            else
+            {
+                <ol class="cn-addenda-list">
+                    @foreach (var addendum in addenda)
+                    {
+                        <li class="cn-addendum">
+                            <p class="cn-addendum-meta">
+                                <span dir="auto">@addendum.TherapistName</span> ·
+                                <span dir="ltr">@Local(addendum.CreatedAt)</span>
+                            </p>
+                            <div class="cn-display-text" dir="auto">@addendum.Text</div>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    }
 </div>
 
 @* ── Add addendum dialog ── *@
+@if (canAddAddendum)
+{
 <div class="modal-overlay" id="cnAddendumModal" aria-modal="true" role="dialog" aria-labelledby="cnAddendumTitle">
     <div class="modal">
         <div class="modal-header">
@@ -96,26 +103,10 @@
         <form class="modal-form" id="cnAddendumForm" novalidate data-no-loading>
             @Html.AntiForgeryToken()
             <div class="alert alert-danger form-error-banner" role="alert" hidden></div>
-            @if (acting == null)
-            {
-                <div class="alert alert-warning cn-handover" role="note">
-                    @L["{0} is no longer active. Assign an active therapist to this patient to add an addendum.", Iso(note.TherapistName)]
-                    <a href="@Url.Action("Detail", "Patients", new { id = Model.PatientId })">@L["Edit Patient"]</a>
-                </div>
-            }
-            else
-            {
-                <div class="form-group">
-                    @* Written by the note's own therapist (or the patient's current one once they've left). *@
-                    <label class="form-label" for="cnAddendumTherapistName">@L["Therapist"]</label>
-                    <input type="hidden" id="cnAddendumTherapist" value="@acting" />
-                    <input type="text" id="cnAddendumTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@note.ActingTherapistName" />
-                    @if (handedOver)
-                    {
-                        <span class="form-hint">@L["{0} is no longer active. Addenda are now written by {1}, the patient's therapist.", Iso(note.TherapistName), Iso(note.ActingTherapistName)]</span>
-                    }
-                </div>
-            }
+            <div class="form-group">
+                <label class="form-label" for="cnAddendumTherapistName">@L["Therapist"]</label>
+                <input type="text" id="cnAddendumTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@User.ProfileName()" />
+            </div>
             <div class="form-group">
                 <label class="form-label" for="cnAddendumText">@L["Addendum"]</label>
                 <textarea id="cnAddendumText" class="form-input" dir="auto" rows="6" maxlength="4000"></textarea>
@@ -123,7 +114,7 @@
             </div>
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" data-cn-close>@L["Cancel"]</button>
-                <button type="submit" class="btn btn-primary" id="cnAddendumSubmit" disabled="@(acting == null)">@L["Add addendum"]</button>
+                <button type="submit" class="btn btn-primary" id="cnAddendumSubmit">@L["Add addendum"]</button>
             </div>
         </form>
     </div>
@@ -143,7 +134,6 @@
         function init() {
             var modal = document.getElementById('cnAddendumModal');
             var form = document.getElementById('cnAddendumForm');
-            var therapist = document.getElementById('cnAddendumTherapist');
             var text = document.getElementById('cnAddendumText');
             var count = document.getElementById('cnAddendumCount');
             var submit = document.getElementById('cnAddendumSubmit');
@@ -188,7 +178,7 @@
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': token },
-                    body: JSON.stringify({ therapistId: therapist ? therapist.value : null, text: text.value })
+                    body: JSON.stringify({ text: text.value })
                 }).then(function (res) {
                     if (res.status === 401) { window.location.reload(); return; }
                     return res.json().catch(function () { return {}; }).then(function (data) {
@@ -216,3 +206,4 @@
         else init();
     })();
 </script>
+}

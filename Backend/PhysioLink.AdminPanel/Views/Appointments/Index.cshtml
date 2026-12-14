@@ -92,22 +92,25 @@
                 }
             </select>
 
-            @* Therapist filter *@
-            <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
-                <option value="">@L["All therapists"]</option>
-                @foreach (var t in Model.Therapists)
-                {
-                    var tName = $"{t.FirstName.Trim()} {t.LastName.Trim()}";
-                    if (Model.TherapistFilter == tName)
+            @if (User.IsOwner())
+            {
+                @* Therapist filter *@
+                <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
+                    <option value="">@L["All therapists"]</option>
+                    @foreach (var t in Model.Therapists)
                     {
-                        <option value="@tName" selected>@tName</option>
+                        var tName = $"{t.FirstName.Trim()} {t.LastName.Trim()}";
+                        if (Model.TherapistFilter == tName)
+                        {
+                            <option value="@tName" selected>@tName</option>
+                        }
+                        else
+                        {
+                            <option value="@tName">@tName</option>
+                        }
                     }
-                    else
-                    {
-                        <option value="@tName">@tName</option>
-                    }
-                }
-            </select>
+                </select>
+            }
         </div>
 
         <input type="hidden" name="weekStart"  value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
@@ -315,19 +318,31 @@
                        placeholder="@L["e.g. Follow-up, Initial Assessment, Discharge"]" />
             </div>
 
-            @* --- Therapist name --- *@
-            <div class="form-group">
-                <label class="form-label" for="ApptTherapistName">@L["Therapist"]</label>
-                <select id="ApptTherapistName" name="TherapistName" class="form-input">
-                    <option value="">@L["— Select a therapist —"]</option>
-                    @foreach (var therapist in Model.Therapists)
-                    {
-                        <option value="@therapist.FirstName.Trim() @therapist.LastName.Trim()" data-id="@therapist.Id">
-                            @therapist.FirstName.Trim() @therapist.LastName.Trim()
-                        </option>
-                    }
-                </select>
-            </div>
+            @* --- Therapist --- The owner picks one. A therapist books into their own
+               slots, so there is nothing to pick: the name shows only on an existing
+               appointment, which may have been made with another therapist. *@
+            @if (User.IsOwner())
+            {
+                <div class="form-group">
+                    <label class="form-label" for="ApptTherapistName">@L["Therapist"]</label>
+                    <select id="ApptTherapistName" name="TherapistName" class="form-input">
+                        <option value="">@L["— Select a therapist —"]</option>
+                        @foreach (var therapist in Model.Therapists)
+                        {
+                            <option value="@therapist.FirstName.Trim() @therapist.LastName.Trim()" data-id="@therapist.Id">
+                                @therapist.FirstName.Trim() @therapist.LastName.Trim()
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="form-group" id="apptTherapistShown" hidden>
+                    <span class="form-label">@L["Therapist"]</span>
+                    <p class="static-value" dir="auto"></p>
+                </div>
+            }
 
             @* --- Appointment date + time ---
                Create mode: pick from the therapist's open slots (hidden until a
@@ -354,8 +369,8 @@
 
                 <p class="form-hint" id="slotPickerLoading" role="status" style="display:none;"><span class="spinner spinner-sm spinner-primary" aria-hidden="true"></span> @L["Loading available times…"]</p>
                 <p class="form-hint" id="slotPickerEmpty" style="display:none;">
-                    @L["No open slots for this therapist. Open times in"]
-                    <a asp-action="Schedule" asp-controller="Therapists">@L["Manage schedule"]</a>.
+                    @L[User.IsOwner() ? "No open slots for this therapist. Open times in" : "You have no open slots. Open times in"]
+                    <a asp-action="Schedule" asp-controller="Therapists">@L[User.IsOwner() ? "Manage schedule" : "My schedule"]</a>.
                 </p>
             </div>
             <input type="hidden" id="SelectedSlotId" name="SlotId" value="" />
@@ -399,6 +414,11 @@
 
             var patientTomSelect = null;
 
+            // The owner's therapist field. A therapist has none (null): they book into
+            // their own slots, and ownTherapistId says whose those are.
+            var therapistSelect = document.getElementById('ApptTherapistName');
+            var ownTherapistId = @Json.Serialize(User.TherapistId());
+
             // Patient → therapist name lookup (serialized server-side for safety)
             var patientTherapistMap = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 Model.Patients.ToDictionary(
@@ -408,9 +428,8 @@
             ));
 
             function applyPatientTherapist(patientId) {
-                if (!patientId) return;
+                if (!patientId || !therapistSelect) return;
                 var therapistName = patientTherapistMap[patientId] || '';
-                var therapistSelect = document.getElementById('ApptTherapistName');
                 therapistSelect.value = therapistName;
                 // If the exact value isn't in the option list (whitespace mismatch, deleted therapist),
                 // fall back to scanning options by trimmed text match.
@@ -439,8 +458,8 @@
             var MONTHS = @Json.Serialize(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames.Take(12));
 
             function selectedTherapistId() {
-                var sel = document.getElementById('ApptTherapistName');
-                var opt = sel.options[sel.selectedIndex];
+                if (!therapistSelect) return ownTherapistId || '';
+                var opt = therapistSelect.options[therapistSelect.selectedIndex];
                 return opt ? (opt.getAttribute('data-id') || '') : '';
             }
 
@@ -658,13 +677,13 @@
                 // Once confirmed / completed / cancelled / etc., freeze the therapist and
                 // date; title and notes stay editable.
                 var fieldsLocked = !isRequested;
-                document.getElementById('ApptTherapistName').disabled = fieldsLocked;
+                if (therapistSelect) therapistSelect.disabled = fieldsLocked;
                 document.getElementById('AppointmentTime').disabled   = fieldsLocked;
                 document.getElementById('lockedFieldsNote').style.display = fieldsLocked ? 'block' : 'none';
             }
 
             // --- Clinical note (edit mode) --------------------------------
-            // note: { takesNote, url, isDraft, canWrite, missing, visitDate } from GetById.
+            // note: { takesNote, url, isDraft, canWrite, tooEarly, missing, visitDate } from GetById.
             function applyNoteActions(data, note) {
                 var bar = document.getElementById('apptNoteBar');
                 if (!note || !note.takesNote) { bar.style.display = 'none'; return; }
@@ -676,12 +695,11 @@
                 write.style.display = note.canWrite ? 'inline-flex' : 'none';
                 document.getElementById('apptNoteDraft').style.display = note.url && note.isDraft ? 'inline-block' : 'none';
                 document.getElementById('apptNoteMissing').style.display = note.missing ? 'inline-block' : 'none';
-                document.getElementById('apptNoteLater').style.display = !note.url && !note.canWrite ? 'inline' : 'none';
+                document.getElementById('apptNoteLater').style.display = !note.url && note.tooEarly ? 'inline' : 'none';
 
                 write.dataset.appointmentId = data.appointmentId;
                 write.dataset.patientId = data.patientId;
                 write.dataset.patientName = data.patientName || '';
-                write.dataset.therapistId = data.therapistId || '';
                 write.dataset.visitDate = note.visitDate;
 
                 // A note to write is an action, so "No further actions" would be wrong.
@@ -721,13 +739,14 @@
                 if (!isEdit) {
                     document.getElementById('footerCancelApptBtn').style.display = 'none';
                     // Create mode is always fully editable — clear any locks left from a prior edit.
-                    document.getElementById('ApptTherapistName').disabled = false;
+                    if (therapistSelect) therapistSelect.disabled = false;
                     document.getElementById('AppointmentTime').disabled   = false;
                     document.getElementById('lockedFieldsNote').style.display = 'none';
                 }
 
                 // Time input: edit uses the raw datetime field; create uses the
                 // slot picker (revealed only once a therapist is chosen).
+                if (!therapistSelect) document.getElementById('apptTherapistShown').hidden = !isEdit;
                 document.getElementById('dateTimeGroup').style.display = isEdit ? 'block' : 'none';
                 if (isEdit) {
                     document.getElementById('slotPickerGroup').style.display = 'none';
@@ -785,7 +804,8 @@
                     document.getElementById('AppointmentId').value        = data.appointmentId;
                     document.getElementById('EditPatientName').textContent = data.patientName;
                     document.getElementById('ApptTitle').value             = data.title          || '';
-                    document.getElementById('ApptTherapistName').value     = data.therapistName  || '';
+                    if (therapistSelect) therapistSelect.value             = data.therapistName  || '';
+                    else document.querySelector('#apptTherapistShown .static-value').textContent = data.therapistName || '—';
                     document.getElementById('ApptNotes').value             = data.notes          || '';
                     document.getElementById('ApptStatus').value            = data.status         || 'Requested';
 
@@ -814,7 +834,7 @@
                 window.plModal.closed(modalEl);
                 formEl.reset();
                 if (patientTomSelect) patientTomSelect.clear();
-                document.getElementById('ApptTherapistName').value = '';
+                if (therapistSelect) therapistSelect.value = '';
                 clearFormError();
                 setModalMode('create');
             }
@@ -828,7 +848,7 @@
             // their entered data from a stray click. Close only via the X or Cancel.
 
             // Therapist changed → reload the slot picker (create mode).
-            document.getElementById('ApptTherapistName').addEventListener('change', loadTherapistSlots);
+            if (therapistSelect) therapistSelect.addEventListener('change', loadTherapistSlots);
 
             // Submit validation — every required field is checked client-side so an
             // incomplete form never reaches the server. That matters because the
@@ -863,7 +883,7 @@
                 // Locked fields are disabled so they can't be changed, but disabled
                 // controls aren't posted — re-enable them right before submit so their
                 // (unchanged) values are sent and not wiped server-side.
-                document.getElementById('ApptTherapistName').disabled = false;
+                if (therapistSelect) therapistSelect.disabled = false;
                 document.getElementById('AppointmentTime').disabled   = false;
             });
 
@@ -881,10 +901,11 @@
 </script>
 
 @* New clinical note dialog, opened by "Write note" (filled in per appointment). *@
-@{
+@if (User.CanWriteNotes())
+{
     var noteModal = new CreateClinicalNoteModalViewModel
     {
         Today = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
     };
+    <partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />
 }
-<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />

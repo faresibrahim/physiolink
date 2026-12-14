@@ -41,23 +41,26 @@
                            autocomplete="off" />
                 </div>
 
-                <select name="therapistId"
-                        onchange="this.form.submit()"
-                        class="dt-input dt-select"
-                        aria-label="@L["Filter by therapist"]">
-                    <option value="">@L["All therapists"]</option>
-                    @foreach (var therapist in Model.Therapists)
-                    {
-                        if (therapist.Id == Model.SelectedTherapistId)
+                @if (User.IsOwner())
+                {
+                    <select name="therapistId"
+                            onchange="this.form.submit()"
+                            class="dt-input dt-select"
+                            aria-label="@L["Filter by therapist"]">
+                        <option value="">@L["All therapists"]</option>
+                        @foreach (var therapist in Model.Therapists)
                         {
-                            <option value="@therapist.Id" selected>@therapist.FirstName.Trim() @therapist.LastName.Trim()</option>
+                            if (therapist.Id == Model.SelectedTherapistId)
+                            {
+                                <option value="@therapist.Id" selected>@therapist.FirstName.Trim() @therapist.LastName.Trim()</option>
+                            }
+                            else
+                            {
+                                <option value="@therapist.Id">@therapist.FirstName.Trim() @therapist.LastName.Trim()</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@therapist.Id">@therapist.FirstName.Trim() @therapist.LastName.Trim()</option>
-                        }
-                    }
-                </select>
+                    </select>
+                }
 
                 <button type="submit" class="dt-btn dt-btn-outline">@L["Search"]</button>
             </form>
@@ -74,7 +77,10 @@
             <thead>
                 <tr>
                     <th>@L["Patient"]</th>
-                    <th>@L["Therapist"]</th>
+                    @if (User.IsOwner())
+                    {
+                        <th>@L["Therapist"]</th>
+                    }
                     <th>@L["Phone"]</th>
                     <th>@L["Status"]</th>
                     <th class="dt-col-actions">@L["Actions"]</th>
@@ -88,7 +94,7 @@
             @if (Model.Patients.Count == 0)
             {
                 <tr>
-                    <td colspan="5" class="empty-row">
+                    <td colspan="@(User.IsOwner() ? 5 : 4)" class="empty-row">
                         <div class="empty-state">
                             @if (isFiltered)
                             {
@@ -117,16 +123,19 @@
                     <td>
                         <a asp-action="Detail" asp-route-id="@patient.PatientId" class="dt-name">@patient.FirstName @patient.LastName</a>
                     </td>
-                    <td>
-                        @if (string.IsNullOrWhiteSpace(patient.TherapistName))
-                        {
-                            <span class="unassigned-text">@L["Unassigned"]</span>
-                        }
-                        else
-                        {
-                            @patient.TherapistName
-                        }
-                    </td>
+                    @if (User.IsOwner())
+                    {
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(patient.TherapistName))
+                            {
+                                <span class="unassigned-text">@L["Unassigned"]</span>
+                            }
+                            else
+                            {
+                                @patient.TherapistName
+                            }
+                        </td>
+                    }
                     <td><span dir="ltr">@patient.PhoneNumber</span></td>
                     <td>
                         @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
@@ -240,18 +249,22 @@
                 <textarea id="edit-Diagnosis" name="Diagnosis" class="form-input" rows="3"></textarea>
             </div>
 
-            <div class="form-group">
-                <label class="form-label" for="edit-TherapistId">
-                    @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
-                </label>
-                <select id="edit-TherapistId" name="TherapistId" class="form-input">
-                    <option value="">@L["— Unassigned —"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
-                    }
-                </select>
-            </div>
+            @if (User.IsOwner())
+            {
+                <div class="form-group">
+                    <label class="form-label" for="edit-TherapistId">
+                        @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
+                    </label>
+                    <select id="edit-TherapistId" name="TherapistId" class="form-input">
+                        <option value="">@L["— Unassigned —"]</option>
+                        @foreach (var t in Model.Therapists)
+                        {
+                            <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
+                        }
+                    </select>
+                    @await Html.PartialAsync("_TherapistChangeWarning", new TherapistChangeViewModel { SelectId = "edit-TherapistId" })
+                </div>
+            }
 
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" onclick="closeEditPatientModal()">@L["Cancel"]</button>
@@ -292,7 +305,11 @@
                 document.getElementById('edit-Email').value         = data.email     || '';
                 document.getElementById('edit-PhoneNumber').value   = data.phoneNumber || '';
                 document.getElementById('edit-Diagnosis').value     = data.diagnosis || '';
-                document.getElementById('edit-TherapistId').value   = data.therapistId || '';
+                var therapistSelect = document.getElementById('edit-TherapistId'); // owner only
+                if (therapistSelect) {
+                    therapistSelect.value = data.therapistId || '';
+                    window.plTherapistChange.load(data.therapistId, data.upcomingVisits);
+                }
 
                 editModal.classList.add('modal-visible');
                 window.plModal.opened(editModal);

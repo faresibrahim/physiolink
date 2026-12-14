@@ -14,8 +14,12 @@ public static class AppointmentNoteRules
     public static bool HasNote(AppointmentSummaryResponse a) => a.ClinicalNoteId != null;
 
     // A note can't be dated in the future, so writing opens on the appointment's day.
+    // Whether this user may write at all is PanelUser.CanWriteNotes.
     public static bool CanWrite(AppointmentSummaryResponse a) =>
-        TakesNote(a) && !HasNote(a) && ClinicTime.ToLocal(a.AppointmentTime).Date <= ClinicTime.Today;
+        TakesNote(a) && !HasNote(a) && !IsTooEarly(a);
+
+    public static bool IsTooEarly(AppointmentSummaryResponse a) =>
+        ClinicTime.ToLocal(a.AppointmentTime).Date > ClinicTime.Today;
 
     // A visit that has happened and still has no note.
     public static bool IsMissing(AppointmentSummaryResponse a) =>

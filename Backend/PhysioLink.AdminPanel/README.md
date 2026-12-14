@@ -20,8 +20,8 @@
 
 ```
 PhysioLink.AdminPanel/
-├── Controllers/       # Dashboard, Therapists, Patients, Exercises, Assignment, Appointments, Auth, BaseController
-├── Services/           # ApiClient (all API calls), response/request DTOs, SessionExpiredException
+├── Controllers/       # ProfilePicker, Dashboard, Therapists, Patients, Exercises, Assignment, Appointments, Auth, BaseController
+├── Services/           # ApiClient (all API calls), PanelSession (sign-in cookies), response/request DTOs, SessionExpiredException
 ├── ViewModels/         # Per-feature view models + shared PaginationViewModel
 ├── Views/               # Razor views, one folder per controller
 ├── ViewComponents/  # RequestsNavViewComponent
@@ -33,10 +33,11 @@ PhysioLink.AdminPanel/
 
 - No direct database access — every read/write goes through `ApiClient` to the API over HTTP
 - `ApiClient` is registered scoped and holds tokens refreshed mid-request, since a 401-triggered refresh rotates the refresh token and `Response.Cookies` writes aren't visible back on `Request.Cookies` within the same request — without caching the refreshed pair, a page making several API calls would re-send an already-dead refresh token on every call after the first
-- `BaseController.SessionExpiredRedirect()` + the global `SessionExpiredExceptionFilter` — when `ApiClient` can no longer refresh a dead session, the filter catches the resulting `SessionExpiredException` and redirects to login with a message, instead of rendering a view full of empty/zeroed data
+- Two sign-ins: the clinic's shared login (`auth_token`/`refresh_token`), which only opens the profile picker at `/profiles`, and an unlocked profile (`profile_token`/`profile_refresh_token`), whose token every other call uses. The policies in `Program.cs` send anyone without a profile to the picker and therapists away from the owner's pages; the API enforces the same rules
+- The global `SessionExpiredExceptionFilter` — when `ApiClient` can no longer refresh a dead session, the filter catches the resulting `SessionExpiredException` and redirects with a message (to the picker when only the profile ended, to login when the clinic's login did), instead of rendering a view full of empty/zeroed data
 - `ExecuteWithRefreshAsync` overloads in `ApiClient` centralize the "call → on 401 refresh once → retry" logic so individual endpoint methods stay one-liners
 - Every outgoing API call carries an `X-Internal-Api-Key` header, identifying the admin panel as a trusted first-party server so its traffic bypasses the API's per-IP rate limiting (otherwise every admin's requests would share this one server's IP and get throttled together)
-- Two distinct "secure cookie" mechanisms, both landing on the same production behavior: the ASP.NET Core auth cookie sets `CookieSecurePolicy.Always` outside `Development` (`SameAsRequest` in dev), while the manually-issued `auth_token`/`refresh_token` cookies (set in `AuthController` and refreshed in `ApiClient`) use the literal `Secure = !_environment.IsDevelopment()`
+- Two distinct "secure cookie" mechanisms, both landing on the same production behavior: the ASP.NET Core auth cookie sets `CookieSecurePolicy.Always` outside `Development` (`SameAsRequest` in dev), while the manually-issued token cookies (written by `PanelSession`) use the literal `Secure = !_environment.IsDevelopment()`
 
 ---
 
@@ -49,7 +50,7 @@ Headline counts, home-exercise activity, a live feed of what patients do in the 
 List (paged), detail (with assigned patients), create, edit, deactivate, weekly slot schedule with per-cell open/close toggling.
 
 ### Patients
-List (paged, search + therapist filter), detail, create (returns a system-generated temporary password shown once), edit, deactivate (requires the admin re-entering their own account password).
+List (paged, search + therapist filter), detail, create (returns a system-generated temporary password shown once), edit, deactivate (owner only, requires the management password).
 
 ### Exercises
 Library browsing — search, difficulty and category filters, detail modal (description, sets/reps/duration, video). Browse-only; there is no exercise-creation flow in the UI.

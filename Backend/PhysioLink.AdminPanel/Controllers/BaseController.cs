@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using PhysioLink.AdminPanel.Helpers;
 
 namespace PhysioLink.AdminPanel.Controllers;
 
@@ -10,9 +11,7 @@ public abstract class BaseController : Controller
     protected IStringLocalizer L =>
         HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
 
-    protected IActionResult SessionExpiredRedirect()
-    {
-        TempData["ErrorMessage"] = "Your session has expired. Please log in again.";
-        return RedirectToAction("Login", "Auth");
-    }
+    // The role's first page: where the "could not load" messages go. (An expired
+    // session needs nothing here: SessionExpiredExceptionFilter handles it.)
+    protected IActionResult RedirectHome() => RedirectToAction("Index", User.HomeController());
 }

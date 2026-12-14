@@ -46,7 +46,7 @@ public class ClinicalNoteProblem
     // 409 appointment_has_note: the note the appointment already has.
     public Guid? NoteId { get; init; }
 
-    // 400s: field-keyed messages ("subjective.pain_today", "therapistId", ...).
+    // 400s: field-keyed messages ("subjective.pain_today", "visitDate", ...).
     public Dictionary<string, string[]> Errors { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
@@ -87,10 +87,6 @@ public class ClinicalNoteResponse
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("version")] public uint Version { get; set; }
     [JsonPropertyName("addenda")] public List<ClinicalNoteAddendumResponse> Addenda { get; set; } = [];
-    // Who writes on the note now: its therapist while active, else the patient's
-    // current therapist; null when nobody can (assign an active therapist).
-    [JsonPropertyName("actingTherapistId")] public Guid? ActingTherapistId { get; set; }
-    [JsonPropertyName("actingTherapistName")] public string? ActingTherapistName { get; set; }
 
     public bool IsSigned => Status == ClinicalNoteStatuses.Signed;
 }
@@ -181,11 +177,11 @@ public class ClinicalNoteTableColumnResponse
 }
 
 // ── Requests (no attributes needed: the API binds case-insensitively) ────────
+// None names a therapist: the API takes the author from the profile's token.
 
 public class CreateClinicalNoteRequest
 {
     public required string NoteType { get; set; }
-    public Guid TherapistId { get; set; }
     public DateOnly VisitDate { get; set; }
     public Guid? AppointmentId { get; set; }
     public Guid? CopyFromNoteId { get; set; }
@@ -193,7 +189,6 @@ public class CreateClinicalNoteRequest
 
 public class SaveClinicalNoteDraftRequest
 {
-    public Guid TherapistId { get; set; }
     public DateOnly VisitDate { get; set; }
     public JsonElement Content { get; set; }
     public uint Version { get; set; }
@@ -201,7 +196,6 @@ public class SaveClinicalNoteDraftRequest
 
 public class SignClinicalNoteRequest
 {
-    public Guid TherapistId { get; set; }
     public uint Version { get; set; }
 }
 
@@ -220,6 +214,5 @@ public class TemplateFeedbackResponse
 
 public class AddClinicalNoteAddendumRequest
 {
-    public Guid TherapistId { get; set; }
     public required string Text { get; set; }
 }

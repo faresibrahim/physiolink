@@ -54,10 +54,12 @@ public class AppointmentsController : BaseController
         var therapists = await therapistsTask;
         var patients = await patientsTask;
 
+        // This is a therapist's first page, so there is nowhere else to send them: show
+        // the empty board with the message.
         if (appointments == null)
         {
             TempData["ErrorMessage"] = "Failed to load appointments. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            appointments = new PagedResult<AppointmentSummaryResponse>();
         }
 
         var filters = new Dictionary<string, string>
@@ -170,7 +172,8 @@ public class AppointmentsController : BaseController
                 ? Url.Action(AppointmentNoteRules.IsDraft(appointment) ? "Edit" : "Details", "ClinicalNote", new { id = noteId })
                 : null,
             isDraft = AppointmentNoteRules.IsDraft(appointment),
-            canWrite = AppointmentNoteRules.CanWrite(appointment),
+            canWrite = User.CanWriteNotes() && AppointmentNoteRules.CanWrite(appointment),
+            tooEarly = AppointmentNoteRules.IsTooEarly(appointment),
             missing = AppointmentNoteRules.IsMissing(appointment),
             visitDate = AppointmentNoteRules.VisitDate(appointment)
         };
@@ -278,7 +281,7 @@ public class AppointmentsController : BaseController
         if (requests == null)
         {
             TempData["ErrorMessage"] = "Failed to load the requests queue. Please try again.";
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectHome();
         }
 
         var viewModel = new AppointmentRequestListViewModel

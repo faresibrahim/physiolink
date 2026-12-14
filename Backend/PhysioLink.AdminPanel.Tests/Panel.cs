@@ -1,0 +1,101 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace PhysioLink.AdminPanel.Tests;
+
+// The panel running in memory against its own FakeApi, and one browser (cookies kept,
+// redirects not followed).
+public sealed class Panel : WebApplicationFactory<Program>
+{
+    public FakeApi Api { get; } = new();
+    public HttpClient Browser { get; }
+
+    public Panel()
+    {
+        Browser = CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost")
+        });
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ApiBaseUrl", "http://api.test/");
+        builder.ConfigureTestServices(services =>
+            services.AddHttpClient("PhysioLinkApi").ConfigurePrimaryHttpMessageHandler(() => Api));
+    }
+
+    public Task<HttpResponseMessage> GetAsync(string url) => Browser.GetAsync(url);
+
+    // As page scripts do it.
+    public Task<HttpResponseMessage> FetchAsync(string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        return Browser.SendAsync(request);
+    }
+
+    public async Task<HttpResponseMessage> PostAsync(string pageWithForm, string url, params (string Name, string Value)[] fields)
+    {
+        var form = fields.ToDictionary(f => f.Name, f => f.Value);
+        form["__RequestVerificationToken"] = await AntiForgeryTokenAsync(pageWithForm);
+        return await Browser.PostAsync(url, new FormUrlEncodedContent(form));
+    }
+
+    public Task<HttpResponseMessage> LoginAsync(bool remember = false) =>
+        PostAsync("/Auth/Login", "/Auth/Login", ("Email", "clinic@test"), ("Password", "x"), ("RememberMe", remember ? "true" : "false"));
+
+    // afterPicker runs once the picker is open, just before the PIN is sent.
+    public async Task<HttpResponseMessage> UnlockAsync(
+        Guid profileId, string secret = FakeApi.Secret, bool keep = false, Action? afterPicker = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/profiles/{profileId}/unlock")
+        {
+            Content = JsonContent.Create(new { secret, keepSignedIn = keep })
+        };
+        request.Headers.Add("RequestVerificationToken", await AntiForgeryTokenAsync("/profiles"));
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        afterPicker?.Invoke();
+        return await Browser.SendAsync(request);
+    }
+
+    public static async Task<Panel> UnlockedAsync(string role, bool remember = false, bool keep = false)
+    {
+        var panel = new Panel();
+        await panel.LoginAsync(remember);
+        var unlock = await panel.UnlockAsync(role == "Owner" ? FakeApi.OwnerId : FakeApi.TherapistProfileId, keep: keep);
+        Assert.Equal(HttpStatusCode.OK, unlock.StatusCode);
+        return panel;
+    }
+
+    private async Task<string> AntiForgeryTokenAsync(string page)
+    {
+        var html = await Browser.GetStringAsync(page);
+        return Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+    }
+}
+
+public static class ResponseExtensions
+{
+    public static string Location(this HttpResponseMessage response) =>
+        response.Headers.Location?.OriginalString.Replace("https://localhost", "").Split('?')[0] ?? "";
+
+    // How long the browser keeps a cookie this response sets; zero when it is deleted,
+    // null when the response doesn't set it or it ends with the browser.
+    public static TimeSpan? CookieLifetime(this HttpResponseMessage response, string name)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var cookies)) return null;
+        var cookie = cookies.LastOrDefault(c => c.StartsWith(name + "="));
+        var expires = cookie == null ? null : Regex.Match(cookie, "expires=([^;]+)").Groups[1].Value;
+        if (string.IsNullOrEmpty(expires)) return null;
+        var left = DateTimeOffset.Parse(expires) - DateTimeOffset.UtcNow;
+        return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+    }
+}

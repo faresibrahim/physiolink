@@ -107,6 +107,7 @@
     /* ---- Layout ---- */
     --grid-columns: 12;
     --sidebar-w: 260px;
+    --topbar-h: 56px;
 }
 
 /* =============================================================================
@@ -520,10 +521,90 @@ select,
     color: var(--danger-text);
 }
 
-/* Backdrop + hamburger bar exist only below 1200px (see RESPONSIVE) */
+/* Backdrop, hamburger and the bar's logo exist only below 1200px (see RESPONSIVE) */
 .layout-overlay,
-.mobile-bar {
+.mobile-bar-toggle,
+.mobile-bar-brand {
     display: none;
+}
+
+/* Top bar: who is using the panel, and the way back to the picker. Always there,
+   because the clinic's devices are shared. */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: var(--topbar-h);
+    flex-shrink: 0;
+    padding-inline: var(--space-6);
+    background: var(--surface);
+    box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08);
+}
+
+.topbar-profile {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-inline-start: auto;
+}
+
+.topbar-who {
+    min-width: 0;
+    line-height: var(--line-height-tight);
+}
+
+.topbar-name {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.topbar-role {
+    margin-top: 2px;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+}
+
+.topbar form {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.topbar-switch {
+    min-height: 44px;
+    margin-inline-start: var(--space-2);
+    gap: var(--space-2);
+}
+
+/* Initials in a circle: the profile tiles and the top bar */
+.pl-avatar {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    line-height: 1;
+}
+
+@media (max-width: 575.98px) {
+    .topbar-role,
+    .topbar-switch .topbar-switch-text,
+    .mobile-bar-brand span {
+        display: none;
+    }
 }
 
 @keyframes menu-overlay-in {
@@ -579,18 +660,8 @@ select,
         overflow: hidden;
     }
 
-    .mobile-bar {
-        position: sticky;
-        top: 0;
-        z-index: 30;
-        display: flex;
-        align-items: center;
-        gap: var(--space-1);
-        height: 56px;
-        padding-block: 0;
+    .topbar {
         padding-inline: var(--space-1) var(--space-3);
-        background: var(--surface);
-        box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08);
     }
 
     .mobile-bar-toggle {
@@ -6025,7 +6096,7 @@ textarea.input {
 
 .cn-editor-header {
     position: sticky;
-    top: var(--space-2);
+    top: calc(var(--topbar-h) + var(--space-2));
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
@@ -6137,8 +6208,8 @@ textarea.input {
     flex-direction: column;
     gap: var(--space-3);
     position: sticky;
-    top: 120px;
-    max-height: calc(100vh - 140px);
+    top: calc(var(--topbar-h) + 120px);
+    max-height: calc(100vh - var(--topbar-h) - 140px);
     overflow-y: auto;
 }
 
@@ -7127,30 +7198,23 @@ button.dt-page {
         border-color: var(--divider);
     }
 
-.cn-no-therapist {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-2);
+/* Edit patient: what picking another therapist leaves booked */
+.pt-change {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    line-height: 20px;
 }
 
-    .cn-no-therapist[hidden] {
-        display: none;
+    .pt-change p {
+        margin: 0;
     }
 
-.cn-no-therapist-link {
-    font-weight: 600;
-    color: inherit;
-    text-decoration: underline;
-}
-
-/* ── Clinical notes: the note's therapist has left (handover / can't sign) ── */
-.cn-handover a {
-    font-weight: 600;
-    color: inherit;
-    text-decoration: underline;
-    margin-inline-start: var(--space-1);
-}
+    .pt-change ul {
+        margin: var(--space-1) 0 0;
+        padding-inline-start: 20px;
+        max-height: 140px;
+        overflow-y: auto;
+    }
 
 /* =============================================================================
    SETTINGS — adapted from settings-export/ (Sneat "Account settings"): pill
@@ -7579,7 +7643,7 @@ button.dt-page {
 /* ── Clinical note editor: sections as a segmented control. A brand-tinted
    track; the open section is a raised white pill in brand blue. ── */
 .cn-tabs-wrap {
-    scroll-margin-top: 96px;
+    scroll-margin-top: calc(var(--topbar-h) + 96px);
 }
 
 .cn-tabs {
@@ -7686,5 +7750,462 @@ button.dt-page {
 
     .cn-tab-label {
         white-space: nowrap;
+    }
+}
+
+/* =============================================================================
+   PROFILE PICKER — "Who's using PhysioLink?": the page between the clinic login and
+   the panel. Therapist tiles with a PIN pad; management with a password.
+   ============================================================================= */
+
+.pp-body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+}
+
+.pp-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+}
+
+    .pp-top form {
+        margin: 0;
+    }
+
+.pp-clinic {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin-inline-end: auto;
+    font-weight: 600;
+}
+
+    .pp-clinic img {
+        display: block;
+        flex-shrink: 0;
+    }
+
+    .pp-clinic span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+/* Language, Log out, Management, Back: quiet text links with a full tap target */
+.pp-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+}
+
+    .pp-link:hover {
+        background: var(--primary-soft);
+        color: var(--primary);
+    }
+
+[dir="rtl"] .pp-flip {
+    transform: scaleX(-1);
+}
+
+.pp-main {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.pp-title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-3xl);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: var(--line-height-tight);
+    text-align: center;
+    text-wrap: balance;
+}
+
+[dir="rtl"] .pp-title {
+    letter-spacing: 0;
+}
+
+.pp-subtitle {
+    margin: 0 0 var(--space-5);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.pp-alert {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto var(--space-4);
+}
+
+.pp-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pp-tile {
+    width: 200px;
+    min-height: 200px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: var(--space-4) var(--space-3);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 150ms, box-shadow 150ms, transform 150ms;
+}
+
+    .pp-tile:hover:not(:disabled) {
+        border-color: var(--border-hover);
+        box-shadow: var(--shadow-pop);
+    }
+
+    .pp-tile:active:not(:disabled) {
+        transform: scale(0.98);
+    }
+
+    .pp-tile:focus-visible {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .pp-tile[aria-pressed="true"] {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .pp-tile:disabled {
+        background: transparent;
+        border-style: dashed;
+        border-color: var(--border-hover);
+        cursor: default;
+    }
+
+    .pp-tile:disabled .pl-avatar {
+        background: var(--divider);
+        color: var(--text-secondary);
+    }
+
+    .pp-tile .pl-avatar {
+        width: 72px;
+        height: 72px;
+        font-size: var(--font-size-2xl);
+    }
+
+.pp-tile-name {
+    max-width: 100%;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.pp-tile-note {
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.pp-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    background: var(--warning-soft);
+    color: var(--warning-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.pp-empty {
+    max-width: 420px;
+    margin: 0 auto;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.pp-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* ---- PIN pad ---- */
+.pin-modal {
+    max-width: 360px;
+    text-align: center;
+}
+
+    .pin-modal:focus {
+        outline: none;
+    }
+
+.pin-head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) 0;
+}
+
+    .pin-head .modal-title {
+        margin: 0;
+    }
+
+    .pin-head .modal-close {
+        position: absolute;
+        top: var(--space-2);
+        inset-inline-end: var(--space-2);
+        width: 44px;
+        height: 44px;
+        background: transparent;
+    }
+
+    .pin-head .pl-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: var(--font-size-xl);
+    }
+
+.pin-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: var(--space-1) 0 var(--space-2);
+}
+
+    .pin-dots span {
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--border-hover);
+        border-radius: 50%;
+        transition: background-color 100ms, border-color 100ms;
+    }
+
+    .pin-dots .is-filled {
+        border-color: var(--primary);
+        background: var(--primary);
+    }
+
+    .pin-dots.is-wrong {
+        animation: pin-shake 360ms ease-in-out;
+    }
+
+        .pin-dots.is-wrong span {
+            border-color: var(--danger-strong);
+        }
+
+@keyframes pin-shake {
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+}
+
+/* Two lines are always reserved, so a message doesn't move the keys under a finger. */
+.pin-message {
+    min-height: 40px;
+    margin: 0 0 var(--space-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-size-sm);
+    line-height: 20px;
+    color: var(--danger-text);
+}
+
+.pin-keys {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    justify-content: center;
+    gap: 12px 20px;
+}
+
+.pin-key {
+    width: 72px;
+    height: 64px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-2xl);
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: background-color 100ms, transform 100ms;
+}
+
+.pin-key-text {
+    background: transparent;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+    .pin-key:hover:not(:disabled) {
+        background: var(--primary-soft);
+    }
+
+    .pin-key:active:not(:disabled) {
+        background: var(--primary-soft-hover);
+        transform: scale(0.96);
+    }
+
+    .pin-key:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .pin-key:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+.pp-keep {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    text-align: start;
+    cursor: pointer;
+}
+
+    .pp-keep input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex-shrink: 0;
+        accent-color: var(--primary);
+        cursor: pointer;
+    }
+
+/* ---- Management password ---- */
+.mgmt-form {
+    width: 100%;
+    max-width: 400px;
+    margin: var(--space-4) auto 0;
+    padding: var(--space-4);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+    .mgmt-form .form-input {
+        min-height: 48px;
+        font-size: var(--font-size-base);
+    }
+
+    .mgmt-form .btn {
+        width: 100%;
+        min-height: 48px;
+        margin-top: var(--space-2);
+    }
+
+    .mgmt-form .field-error:empty {
+        display: none;
+    }
+
+.mgmt-field {
+    position: relative;
+}
+
+    .mgmt-field .form-input {
+        padding-inline-end: 52px;
+    }
+
+    .mgmt-field .auth-password-toggle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        inset-inline-end: 0;
+        width: 48px;
+        color: var(--text-secondary);
+    }
+
+@media (max-width: 575.98px) {
+    .pp-tile {
+        width: calc(50vw - 32px);
+        min-height: 176px;
+    }
+
+    .pp-top .pp-link span {
+        display: none;
+    }
+
+    .pp-title {
+        font-size: var(--font-size-2xl);
+    }
+}
+
+/* Short screens (a phone on its side): the pad still fits without scrolling */
+@media (max-height: 640px) {
+    .pin-key {
+        height: 48px;
+    }
+
+    .pin-keys {
+        row-gap: var(--space-2);
+    }
+
+    .pin-head .pl-avatar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pin-dots.is-wrong {
+        animation: none;
     }
 }

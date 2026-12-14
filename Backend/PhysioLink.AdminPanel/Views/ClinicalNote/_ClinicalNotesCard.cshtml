@@ -12,16 +12,19 @@
             <h2 class="dt-title">@L["Clinical notes"]</h2>
             <p class="dt-subtitle">@L["Assessments and SOAP notes · private to the clinic"]</p>
         </div>
-        <div class="dt-tools">
-            <button type="button" class="dt-btn dt-btn-outline" onclick="openClinicalNoteModal('InitialAssessment')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-                @L["New assessment"]
-            </button>
-            <button type="button" class="dt-btn dt-btn-primary" onclick="openClinicalNoteModal('SoapNote')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-                @L["New SOAP note"]
-            </button>
-        </div>
+        @if (User.CanWriteNotes())
+        {
+            <div class="dt-tools">
+                <button type="button" class="dt-btn dt-btn-outline" onclick="openClinicalNoteModal('InitialAssessment')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                    @L["New assessment"]
+                </button>
+                <button type="button" class="dt-btn dt-btn-primary" onclick="openClinicalNoteModal('SoapNote')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                    @L["New SOAP note"]
+                </button>
+            </div>
+        }
     </div>
 
     <div class="dt-subbar chip-row" role="group" aria-label="@L["Filter by type"]">
@@ -54,7 +57,7 @@
                 list.setAttribute('aria-busy', 'true');
                 fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
                     .then(function (res) {
-                        // Session expired: reloading lands on the login page.
+                        // Session expired: reloading lands on the profile picker.
                         if (res.status === 401) { window.location.reload(); return null; }
                         if (!res.ok) throw new Error('HTTP ' + res.status);
                         return res.text();
