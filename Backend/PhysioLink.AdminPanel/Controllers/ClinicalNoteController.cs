@@ -8,8 +8,10 @@ using PhysioLink.AdminPanel.ViewModels;
 
 namespace PhysioLink.AdminPanel.Controllers;
 
-// Clinical notes in the admin panel: the list on the patient page and creating a
-// note. Note content is clinical data: never log it or put it in TempData.
+// Clinical notes in the admin panel. Therapists write them, the owner only reads: a
+// draft opens for the owner on Details, without an editor. The author is always the
+// signed-in therapist, which the API takes from the token.
+// Note content is clinical data: never log it or put it in TempData.
 [Authorize]
 public class ClinicalNoteController : BaseController
 {
@@ -65,6 +67,7 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/Create — JSON from the create dialog. Answers with
     // { redirectUrl } on success, or { message, errors } / { message, noteUrl }.
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromBody] CreateClinicalNoteForm form)
@@ -72,8 +75,6 @@ public class ClinicalNoteController : BaseController
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         if (!ClinicalNoteTypes.IsKnown(form.NoteType))
             errors["noteType"] = [L["Choose a note type."].Value];
-        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty)
-            errors["therapistId"] = [L["Choose a therapist."].Value];
         if (!DateOnly.TryParseExact(form.VisitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var visitDate))
             errors["visitDate"] = [L["Visit date is required."].Value];
         if (errors.Count > 0)
@@ -82,7 +83,6 @@ public class ClinicalNoteController : BaseController
         var result = await _apiClient.CreateClinicalNoteAsync(form.PatientId, new CreateClinicalNoteRequest
         {
             NoteType = form.NoteType!,
-            TherapistId = form.TherapistId!.Value,
             VisitDate = visitDate,
             AppointmentId = form.AppointmentId,
             CopyFromNoteId = form.CopyFromNoteId
@@ -98,26 +98,18 @@ public class ClinicalNoteController : BaseController
     // it opens from an appointment: the type to start with (an assessment until the
     // patient has a signed one, then SOAP notes) and the newest signed SOAP note to
     // offer as "Start from previous note".
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpGet]
     public async Task<IActionResult> NewNoteDefaults(Guid patientId)
     {
         var assessmentTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.InitialAssessment);
         var soapTask = _apiClient.GetLatestSignedClinicalNoteAsync(patientId, ClinicalNoteTypes.SoapNote);
-        var patientTask = _apiClient.GetPatientByIdAsync(patientId);
-        var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
-        await Task.WhenAll(assessmentTask, soapTask, patientTask, therapistsTask);
+        await Task.WhenAll(assessmentTask, soapTask);
 
         var assessment = await assessmentTask;
         var soap = await soapTask;
         if (!assessment.Succeeded) return ApiError(assessment);
         if (!soap.Succeeded) return ApiError(soap);
-
-        // The note is written by the patient's assigned therapist (null: none yet).
-        var patient = await patientTask;
-        var therapists = await therapistsTask;
-        if (patient == null || therapists == null)
-            return StatusCode(StatusCodes.Status502BadGateway, new { message = L["Something went wrong. Please try again."].Value });
-        var assigned = therapists.Items.FirstOrDefault(t => t.Id == patient.TherapistId);
 
         return Json(new
         {
@@ -129,22 +121,18 @@ public class ClinicalNoteController : BaseController
                     visitDate = latest.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     therapistName = latest.TherapistName
                 }
-                : null,
-            assignedTherapist = assigned == null
-                ? null
-                : new
-                {
-                    id = assigned.Id,
-                    name = $"{assigned.FirstName.Trim()} {assigned.LastName.Trim()}".Trim(),
-                    isActive = assigned.IsActive
-                }
+                : null
         });
     }
 
-    // GET /ClinicalNote/Edit/{id} — the draft editor. Signed notes go to Details.
+    // GET /ClinicalNote/Edit/{id} — the draft editor. Signed notes go to Details, and
+    // so does the owner.
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.CanWriteNotes())
+            return RedirectToAction(nameof(Details), new { id });
+
         var noteResult = await _apiClient.GetClinicalNoteAsync(id);
         if (noteResult.Value is not { } note)
             return NoteMissing(noteResult);
@@ -152,8 +140,8 @@ public class ClinicalNoteController : BaseController
             return RedirectToAction(nameof(Details), new { id });
 
         // Everything else the page needs, in parallel: the note's own template
-        // version, the patient (name + assigned exercises), therapists, and the
-        // patient's latest signed note for the side panel.
+        // version, the patient (name + assigned exercises), and the patient's latest
+        // signed note for the side panel.
         var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
         var patientTask    = _apiClient.GetPatientByIdAsync(note.PatientId);
         var latestTask     = _apiClient.GetLatestSignedClinicalNoteAsync(note.PatientId, null);
@@ -192,15 +180,15 @@ public class ClinicalNoteController : BaseController
         return View(model);
     }
 
-    // GET /ClinicalNote/Details/{id} — a signed note, read-only, with its addenda.
-    // Drafts go to the editor: a signed note has no way back into it.
+    // GET /ClinicalNote/Details/{id} — a note, read-only, with its addenda. A therapist's
+    // drafts go to the editor: a signed note has no way back into it.
     [HttpGet]
     public async Task<IActionResult> Details(Guid id)
     {
         var noteResult = await _apiClient.GetClinicalNoteAsync(id);
         if (noteResult.Value is not { } note)
             return NoteMissing(noteResult);
-        if (!note.IsSigned)
+        if (!note.IsSigned && User.CanWriteNotes())
             return RedirectToAction(nameof(Edit), new { id });
 
         var templateTask   = _apiClient.GetClinicalNoteTemplateAsync(note.TemplateKey, note.TemplateVersion);
@@ -263,7 +251,7 @@ public class ClinicalNoteController : BaseController
             PatientPhone  = patient?.PhoneNumber ?? string.Empty,
             // The letterhead call failing shouldn't stop a print: fall back to the
             // clinic name from the login.
-            ClinicName    = letterhead?.Name ?? User.FindFirst("ClinicName")?.Value ?? string.Empty,
+            ClinicName    = letterhead?.Name ?? User.ClinicName(),
             ClinicAddress = letterhead?.Address ?? string.Empty,
             ClinicPhone   = letterhead?.PhoneNumber ?? string.Empty,
             ClinicEmail   = letterhead?.Email ?? string.Empty,
@@ -273,13 +261,12 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/AddAddendum/{id} — appends a correction to a signed note.
     // Answers { redirectUrl } or { message, code, errors }.
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddAddendum(Guid id, [FromBody] AddClinicalNoteAddendumForm form)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty)
-            errors["therapistId"] = [L["Choose a therapist."].Value];
         if (string.IsNullOrWhiteSpace(form.Text))
             errors["text"] = [L["Addendum text is required."].Value];
         else if (form.Text.Trim().Length > MaxAddendumLength)
@@ -289,7 +276,6 @@ public class ClinicalNoteController : BaseController
 
         var result = await _apiClient.AddClinicalNoteAddendumAsync(id, new AddClinicalNoteAddendumRequest
         {
-            TherapistId = form.TherapistId!.Value,
             Text = form.Text!.Trim()
         });
         if (result.Succeeded)
@@ -303,6 +289,7 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/Feedback — "Suggest a change to this form" from the editor.
     // Answers { message } (the thank-you) or { message, errors }.
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Feedback([FromBody] TemplateFeedbackForm form)
@@ -333,14 +320,13 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/Save/{id} — autosave / "Save draft" from the editor (JSON).
     // Answers { version, savedAt } or { message, code, errors }.
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxEditorRequestBytes)]
     public async Task<IActionResult> Save(Guid id, [FromBody] SaveClinicalNoteForm form)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty)
-            errors["therapistId"] = [L["Choose a therapist."].Value];
         if (!DateOnly.TryParseExact(form.VisitDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var visitDate))
             errors["visitDate"] = [L["Visit date is required."].Value];
         if (form.Version is null)
@@ -350,7 +336,6 @@ public class ClinicalNoteController : BaseController
 
         var result = await _apiClient.SaveClinicalNoteDraftAsync(id, new SaveClinicalNoteDraftRequest
         {
-            TherapistId = form.TherapistId!.Value,
             VisitDate = visitDate,
             Content = form.Content,
             Version = form.Version!.Value
@@ -371,20 +356,15 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/Sign/{id} — locks the note. Answers { redirectUrl } or
     // { message, code, errors } (400 lists the fields still missing).
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sign(Guid id, [FromBody] SignClinicalNoteForm form)
     {
-        if (form.TherapistId is not { } therapistId || therapistId == Guid.Empty || form.Version is not { } version)
-        {
-            return BadRequest(new
-            {
-                message = L["Check the highlighted fields."].Value,
-                errors = new Dictionary<string, string[]> { ["therapistId"] = [L["Choose the therapist who signs the note."].Value] }
-            });
-        }
+        if (form.Version is not { } version)
+            return BadRequest(new { message = L["Reload the page and try again."].Value });
 
-        var result = await _apiClient.SignClinicalNoteAsync(id, new SignClinicalNoteRequest { TherapistId = therapistId, Version = version });
+        var result = await _apiClient.SignClinicalNoteAsync(id, new SignClinicalNoteRequest { Version = version });
         if (result.Succeeded)
         {
             TempData["SuccessMessage"] = "Note signed.";
@@ -396,6 +376,7 @@ public class ClinicalNoteController : BaseController
 
     // POST /ClinicalNote/Delete/{id} — deletes a draft, as long as it hasn't changed
     // since the editor's last save (409 otherwise). Answers { redirectUrl }.
+    [Authorize(Roles = PanelUser.Therapist)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id, Guid patientId, [FromBody] DeleteClinicalNoteForm form)

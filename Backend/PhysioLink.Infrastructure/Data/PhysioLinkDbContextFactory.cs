@@ -18,5 +18,8 @@ namespace PhysioLink.Infrastructure.Data
     internal class NullCurrentClinicService : ICurrentClinicService
     {
         public Guid? GetCurrentClinicId() => null;
+        public Guid? GetCurrentProfileId() => null;
+        public string? GetCurrentRole() => null;
+        public Guid? GetCurrentTherapistId() => null;
     }
 }

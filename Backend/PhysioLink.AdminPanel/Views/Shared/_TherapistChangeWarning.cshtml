@@ -1,0 +1,38 @@
+@model TherapistChangeViewModel
+@* Under the therapist field of an existing patient (owner only). Picking another
+   therapist shows what that does to the visits already booked. It never stops the save. *@
+<div class="alert alert-warning pt-change" id="therapistChange" role="status" hidden>
+    <p>@L["Upcoming appointments stay as booked, with the therapist they were made with. Rebook them if needed:"]</p>
+    <ul></ul>
+</div>
+<script>
+    (function () {
+        var box = document.getElementById('therapistChange');
+        var select = document.getElementById(@Json.Serialize(Model.SelectId));
+        var current = @Json.Serialize(Model.CurrentTherapistId);
+        var visits = @Json.Serialize(Model.UpcomingVisits);
+
+        function update() {
+            box.hidden = !visits.length || !current || select.value === current;
+        }
+
+        // The patients list fills its dialog per patient; the patient page only once.
+        function load(therapistId, upcomingVisits) {
+            current = therapistId || null;
+            visits = upcomingVisits || [];
+            var list = box.querySelector('ul');
+            list.textContent = '';
+            visits.forEach(function (visit) {
+                var item = document.createElement('li');
+                item.dir = 'auto';
+                item.textContent = visit;
+                list.appendChild(item);
+            });
+            update();
+        }
+
+        select.addEventListener('change', update);
+        load(current, visits);
+        window.plTherapistChange = { load: load };
+    })();
+</script>

@@ -42,22 +42,25 @@
                     }
                 </select>
 
-                @* Therapist filter *@
-                <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
-                    <option value="">@L["All therapists"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        var tName = $"{t.FirstName.Trim()} {t.LastName.Trim()}";
-                        if (Model.TherapistFilter == tName)
+                @if (User.IsOwner())
+                {
+                    @* Therapist filter *@
+                    <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
+                        <option value="">@L["All therapists"]</option>
+                        @foreach (var t in Model.Therapists)
                         {
-                            <option value="@tName" selected>@tName</option>
+                            var tName = $"{t.FirstName.Trim()} {t.LastName.Trim()}";
+                            if (Model.TherapistFilter == tName)
+                            {
+                                <option value="@tName" selected>@tName</option>
+                            }
+                            else
+                            {
+                                <option value="@tName">@tName</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@tName">@tName</option>
-                        }
-                    }
-                </select>
+                    </select>
+                }
 
                 <input type="hidden" name="page" value="1" />
             </form>
@@ -133,10 +136,11 @@
 </div>
 
 @* New clinical note dialog, opened by "Write note" (filled in per appointment). *@
-@{
+@if (User.CanWriteNotes())
+{
     var noteModal = new CreateClinicalNoteModalViewModel
     {
         Today = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
     };
+    <partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />
 }
-<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="noteModal" />

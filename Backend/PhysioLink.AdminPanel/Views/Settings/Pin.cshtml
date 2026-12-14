@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["ActivePage"] = "Settings";
+}
+
+@* Settings → My PIN: a therapist's own. *@
+<div class="st-page">
+    <partial name="_SettingsTabs" model="@("Pin")" />
+
+    <section class="st-card" aria-labelledby="pinTitle">
+        <h2 class="st-card-header" id="pinTitle">@L["My PIN"]</h2>
+        <div class="st-card-body">
+            <p class="cs-text">@L["The 6 digits that open your profile. Don't share them, not even with your manager."]</p>
+            <p class="cs-text">@L["After a change, your other devices will ask for the new PIN."]</p>
+            <div class="st-actions">
+                <button type="button" class="st-btn st-btn-primary" id="changePinOpen">@L["Change my PIN"]</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="modal-overlay" id="changePinModal" role="dialog" aria-modal="true" aria-labelledby="changePinTitle">
+    <div class="modal pin-modal">
+        <div class="pin-head">
+            <button type="button" class="modal-close" data-pin-close aria-label="@L["Close"]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+            <h2 class="modal-title" id="changePinTitle">@L["Change my PIN"]</h2>
+        </div>
+        <div class="pin-body">
+            <partial name="_ChangePin" />
+        </div>
+    </div>
+</div>
+<script src="~/js/pin-pad.js" asp-append-version="true" defer></script>
+<script src="~/js/change-secret.js" asp-append-version="true" defer></script>

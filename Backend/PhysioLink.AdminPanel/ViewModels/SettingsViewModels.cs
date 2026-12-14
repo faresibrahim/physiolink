@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PhysioLink.AdminPanel.Services;
 
 namespace PhysioLink.AdminPanel.ViewModels;
 
@@ -7,6 +8,9 @@ public class SettingsViewModel
 {
     public ClinicSettingsForm Clinic { get; set; } = new();
     public ChangePasswordForm Password { get; set; } = new();
+
+    // The Security tab's table. Null when it couldn't be loaded.
+    public List<TherapistPinResponse>? TherapistPins { get; set; }
 
     // The signed-in admin's login email (read-only here).
     public string LoginEmail { get; set; } = string.Empty;

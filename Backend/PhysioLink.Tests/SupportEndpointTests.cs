@@ -78,18 +78,19 @@ public class SupportEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AClinicLogin_DoesNotOpenSupport()
+    public async Task AnUnlockedOwner_DoesNotOpenSupport()
     {
         await using var api = new ApiFactory(Key);
         string token;
         using (var scope = api.Services.CreateScope())
-            token = scope.ServiceProvider.GetRequiredService<ITokenService>().GenerateAccessToken(
+            token = scope.ServiceProvider.GetRequiredService<ITokenService>().GenerateProfileToken(
+                ClinicProfile.ForOwner(_clinic, "Owner"),
                 new ApplicationUser("Clinic", "Admin", "admin@example.test", "not-a-real-hash", "ClinicAdmin", _clinic));
 
         var client = Client(api, key: null);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        // The login itself is good...
+        // The token itself is good...
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/v1/admin/therapists")).StatusCode);
         // ...but it isn't the support key.
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(Clinics)).StatusCode);

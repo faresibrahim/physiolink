@@ -24,11 +24,15 @@ version: add a new version instead.
 Lifecycle: Draft -> Signed. Drafts autosave and can be edited or deleted. Signed notes are
 immutable (no update, no delete); corrections are append-only addenda.
 
-Auth model: one ClinicAdmin login per clinic. Therapists are profile records WITHOUT their
-own logins. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, so
-every clinical-notes endpoint must be [Authorize(Roles = "ClinicAdmin")], never a bare
-[Authorize]. The note's author/signer is a therapist chosen from the clinic's therapists.
-Signing is an attestation ("I confirm this note is accurate"), not a legal e-signature.
+Auth model: staff sign in with the clinic's shared login, then unlock a profile (Owner or
+Therapist; see the profiles section below). Only the unlocked profile's token opens admin
+endpoints. Patients ALSO log in (role "Patient") and their JWT carries a ClinicId claim, as does
+the shared login's, so every clinical-notes endpoint must be
+[Authorize(Policy = AuthPolicies.Profile)]. Writing (create, save, sign, delete draft, addendum) is
+Therapist only; the Owner reads. The author/signer is the signed-in therapist, from the token and
+never from the request. The patient's current therapist takes over an earlier therapist's draft;
+signed notes keep their author. Signing is an attestation ("I confirm this note is accurate"), not
+a legal e-signature.
 
 Multi-tenancy is a hard gate: ClinicId always comes from the JWT via ICurrentClinicService,
 never from URL or body. ClinicalNote and ClinicalNoteAddendum inherit ClinicScopedEntity
@@ -67,7 +71,7 @@ Conventions that must be preserved:
   ValidationProblemDetails (field-keyed "errors").
 - AdminPanel: ExecuteWithRefreshAsync for authenticated ApiClient calls (ExecuteRawWithRefreshAsync
   when the caller needs the status code and error body, e.g. clinical-notes 400/409);
-  BaseController with SessionExpiredRedirect() for logged-in pages; Task.WhenAll for parallel
+  BaseController with RedirectHome() for logged-in pages; Task.WhenAll for parallel
   API calls; plain string (not domain enums) in AdminPanel; stylesheet is physiolink.css;
   Tom Select (CDN, loaded in _Layout) for searchable dropdowns; page/modal scripts are inline
   <script> blocks using IIFE + DOMContentLoaded + window.*.
@@ -92,8 +96,24 @@ Conventions that must be preserved:
 
 Read docs/profiles-rbac/DECISIONS.md before any task in docs/profiles-rbac/TASKS.md. Work one task
 per session, on branch feature/profiles-rbac. The solution, conventions and migration rules above
-apply here too. Until task 3 is done the code still uses the single ClinicAdmin role, as the
-clinical notes section says; from task 3 on, the rules below replace its "Auth model" paragraph.
+apply here too.
+
+How it is enforced (PhysioLink.API/Authorization/AuthPolicies.cs): the Profile policy is also the
+default and the fallback, so an endpoint with no attribute is closed to patients and clinic
+sessions. Public endpoints need [AllowAnonymous] and an entry in EndpointAccessTests, which calls
+every endpoint with every kind of token. Owner-only and Therapist-only endpoints add
+[Authorize(Roles = ...)] and go in that test's lists. Panel refresh tokens are AuthSession rows (hashed, one per
+sign-in); patients keep theirs on Users.RefreshToken.
+
+While a PIN or password is one somebody else chose (MustChangeSecret), the profile opens nothing but replacing it:
+TemporarySecretGate, in the API and in the AdminPanel, refuses every endpoint without [AllowTemporarySecret]. Add that only to
+what replaces the secret or leaves the profile.
+
+In the AdminPanel the same rules are in Program.cs: every page needs an unlocked profile unless it says otherwise, and
+owner pages add [Authorize(Roles = PanelUser.Owner)]. Read who is unlocked through Helpers/PanelUser.cs
+(User.IsOwner(), User.TherapistId()...), never from a token. PanelSession is the only code that writes the sign-in
+cookies. A dead session is handled by SessionExpiredExceptionFilter (profile -> /profiles, clinic -> login). Panel tests
+are in PhysioLink.AdminPanel.Tests, against a fake API.
 
 The Flutter patient app calls the same API with PATIENT tokens, and shares auth/login, auth/refresh
 and auth/logout with the panel. Never break patient endpoints or sign patients out.
@@ -117,6 +137,12 @@ Access model (decided, do not redesign):
   PATIENT's therapist, not the therapist on the record, so history follows the patient. Only
   AppointmentSlot is scoped by its own TherapistId. Patient.TherapistId is nullable: unassigned
   patients are Owner only.
+- The query filters in PhysioLinkDbContext do this (BuildTherapistFilters, scope from
+  ICurrentClinicService.GetTherapistScope()). They are off for the Owner, patients and background
+  code. A new entity with a PatientId must join that list (TherapistScopingTests checks).
+- Not covered by a filter, so the service must check: Therapists (names are looked up there) and
+  whose slot it is. A therapist can also see the slot under a moved patient's live booking, so use
+  CanAccessTherapist before changing a schedule.
 - ExerciseAssignment and ExerciseCompletion are not ClinicScopedEntity, so no clinic filter protects
   them: check the patient on every read and write.
 - Out-of-scope records return 404, not 403. Owner-only endpoints return 403 to therapists.

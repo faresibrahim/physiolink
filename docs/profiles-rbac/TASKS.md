@@ -122,7 +122,7 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 
 ## Core: API enforcement (riskiest part first)
 
-- [ ] **3. Two-token auth: clinic session → unlock → profile token.** The API issues a restricted clinic session token on login and a profile token on unlock, and **every existing endpoint rejects the clinic session token**. _Modifies: clinic login, JWT creation, refresh, authorization setup. New: `ProfilesController` (picker + unlock). Depends on: 1, 2._
+- [x] **3. Two-token auth: clinic session → unlock → profile token.** The API issues a restricted clinic session token on login and a profile token on unlock, and **every existing endpoint rejects the clinic session token**. _Modifies: clinic login, JWT creation, refresh, authorization setup. New: `ProfilesController` (picker + unlock). Depends on: 1, 2._
 
 > **Prompt:**
 > Implement task 3 from docs/profiles-rbac/TASKS.md.
@@ -146,9 +146,34 @@ _Done when:_ via Swagger/Postman with the key (Swagger is Development only; use 
 
 _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in → list profiles → unlock → call an existing endpoint with the profile token; the clinic token gets 403 everywhere else; the Flutter patient app still logs in and books.
 
+**Done 2026-12-14. Migration: `AddAuthSessions`. Built differently from the prompt, or worth knowing:**
+- The panel on this branch was unusable until task 5 (done): it logged in, then got 403 on every page.
+- **At Release B every clinic signs in once more.** The migration clears the old clinic refresh tokens. Patients are
+  not affected.
+- One table, `AuthSessions`, for both kinds of session; `ClinicProfileId` is null for a clinic session. All lifetimes
+  slide: each refresh starts the 7 days, 30 days or 12 hours again. `KeepSignedIn` is stored, and `RotatedAtUtc` is
+  the last refresh (within a minute), for task 8.
+- The overlap is 60 seconds. Tabs refreshing together get the same new token, and a token less than 60 seconds old
+  comes back unchanged.
+- The admin controllers use `[Authorize(Policy = AuthPolicies.Profile)]`. It is also the default and fallback policy,
+  so a new public endpoint needs `[AllowAnonymous]` and an entry in `EndpointAccessTests`.
+- The picker returns `profileId`, not `id`. Unlock and refresh return the same body: tokens, `keepSignedIn`,
+  `profileId`, `displayName`, `role`, `therapistId`, `mustChangeSecret`.
+- The profile token also carries the clinic's `email`: attachments record it as the uploader.
+- The attempt is counted before the PIN is checked, so parallel guesses get five tries in total. The fifth wrong one
+  already answers 423.
+- A PIN that isn't 6 digits 0-9 answers 400 and costs no attempt.
+- `auth/verify-password` is Owner only, and wrong answers count towards the owner's lockout.
+- A locked profile can't refresh, so locking someone's profile also signs them out of it within 15 minutes.
+
+**For task 5:**
+- "Log out" must call `profiles/switch` **and** `auth/logout`: the two sessions are separate.
+- `profiles/switch` needs a live profile token, so refresh first if it has expired.
+- `admin/settings/password` is called with the profile token but returns **clinic session** tokens.
+
 ---
 
-- [ ] **4. Therapist data scoping + Owner-only endpoints.** A therapist profile token only ever returns that therapist's patients, appointments, requests and assignments; owner-only actions reject therapists. _Modifies: current-user service, query filters, management controllers. Depends on: 3._
+- [x] **4. Therapist data scoping + Owner-only endpoints.** A therapist profile token only ever returns that therapist's patients, appointments, requests and assignments; owner-only actions reject therapists. _Modifies: current-user service, query filters, management controllers. Depends on: 3._
 
 > **Prompt:**
 > Implement task 4 from docs/profiles-rbac/TASKS.md.
@@ -171,11 +196,34 @@ _Done when:_ the endpoint-enumeration test passes; via Swagger you can log in �
 
 _Done when:_ all scoping tests pass, and in Swagger a therapist token's patient list matches only that therapist's assigned patients.
 
+**Done 2026-12-14. No migration. Choices made, or worth knowing:**
+- The scoping is in the query filters (`BuildTherapistFilters` in `PhysioLinkDbContext`). A new entity with a
+  `PatientId` must be added there; `TherapistScopingTests` fails until it is.
+- A role nobody has decided on yet ("Staff", say) sees no patients at all until `GetTherapistScope()` says otherwise.
+- The slot filter also shows a therapist the slot under a live booking of their patient, so a moved patient's booking
+  can still be accepted or cancelled. Such a slot isn't theirs: booking and the schedule check the owner separately.
+- Another therapist's slot answers a booking with the same 409 as a slot that doesn't exist.
+- After a patient moves, the old therapist's schedule still shows the hour as booked, without saying who it is.
+- A therapist on leave can still write and sign notes (refused before). One who was removed gets 404 as soon as they
+  try to write, even if their token still runs.
+- Therapists may switch their own patient active or inactive.
+- Expired requests are tidied up when a list is opened. A therapist's visit now tidies only their own patients'.
+- The therapist *names* typed on an exercise assignment or an appointment edit are stored as sent. Task 9 records who
+  really did it.
+- `EndpointAccessTests` holds the exact Owner-only and Therapist-only endpoint lists.
+
+**For task 5:**
+- The note requests no longer need `therapistId`. The panel still sends it and the API ignores it: remove it.
+- `actingTherapistId/Name` is now simply the patient's current therapist (null when there is none). The panel's
+  "{0} is no longer active..." texts (note `Edit` and `Details`) are wrong when the author still works here, and the
+  new-note dialog still blocks a therapist on leave. Change both, with their Arabic texts.
+- A therapist gets 403 on the dashboard, and only their own row from `admin/therapists`.
+
 ---
 
 ## Core UI: Admin panel
 
-- [ ] **5. Profile picker, Management screen, unlock and switch.** After clinic login the panel shows the picker; therapists unlock with a PIN pad, the owner via Management + password; navigation reflects the role. _New: `ProfilePickerController` + views, PIN pad UI. Modifies: login flow, ApiClient token handling, BaseController, main layout nav. Depends on: 3, 4._
+- [x] **5. Profile picker, Management screen, unlock and switch.** After clinic login the panel shows the picker; therapists unlock with a PIN pad, the owner via Management + password; navigation reflects the role. _New: `ProfilePickerController` + views, PIN pad UI. Modifies: login flow, ApiClient token handling, BaseController, main layout nav. Depends on: 3, 4._
 
 > **Prompt:**
 > Implement task 5 from docs/profiles-rbac/TASKS.md.
@@ -195,11 +243,40 @@ _Done when:_ all scoping tests pass, and in Swagger a therapist token's patient 
 
 _Done when:_ on PC and on an iPad-sized viewport you can: log in → see only therapist tiles → unlock with PIN → see only own data → Switch profile → Management → owner password → see everything; locked and not-set states render in both languages.
 
+**Done 2026-12-14. Panel only: no API change, no migration. Choices made, or worth knowing:**
+- The check is the authorization setup in the panel's `Program.cs`, not `BaseController`. The default and fallback
+  policies need an unlocked profile, so a forgotten controller is closed. Owner pages add
+  `[Authorize(Roles = PanelUser.Owner)]`, note writing `PanelUser.Therapist`. No profile → `/profiles`; a therapist on an
+  owner page → Appointments; fetch calls get 401 or 403 instead.
+- Cookies: `auth_token`/`refresh_token` are the clinic session, `profile_token`/`profile_refresh_token` the profile. Who
+  is unlocked is in the encrypted sign-in cookie as claims, read through `Helpers/PanelUser.cs`. `Services/PanelSession.cs`
+  is the only code that writes them.
+- `BaseController.SessionExpiredRedirect()` is now `RedirectHome()` (the role's first page). A dead session is only ever
+  handled by `SessionExpiredExceptionFilter`.
+- The bar that small screens had is now at every width: who is unlocked, and "Switch profile". The owner's role reads
+  "Manager" in the panel.
+- A locked tile still opens the PIN pad, because the owner may have unlocked the profile since the page loaded.
+- The owner opens a draft read-only. A therapist opening another's draft is told who started it.
+- When another profile is unlocked in a second tab, an open note stops autosaving and says which profile to go back to.
+  Nothing typed is lost, and it can't be saved under the wrong name.
+- The therapist-change warning is in both edit dialogs and the edit page, before saving. It never blocks.
+- Panel tests are in a new project, `PhysioLink.AdminPanel.Tests`, against a fake API (`FakeApi`).
+
+**For task 6:** `/profiles/change-secret` (`ProfilePickerController.ChangeSecret`) is a page with a Continue button, and
+an unlock with `mustChangeSecret` lands on it. Nothing stops a therapist from leaving it yet. Therapists have only the
+Language tab in Settings (`_SettingsTabs`).
+
+**For task 7:** check before the release: the panel doesn't store its cookie encryption keys anywhere, so a redeploy
+probably signs everyone out, even with "Keep me signed in". The keys need a place that survives a deploy.
+
+**For task 8:** `session.KeepSignedIn` is in the sign-in cookie as `PanelUser.KeepSignedInClaim`. Switching goes through
+`POST /profiles/switch`, which needs an anti-forgery token.
+
 ---
 
 ## Interactions & States
 
-- [ ] **6. Forced and voluntary secret change.** First unlock (and after any reset) forces a new PIN/password; therapists can change their PIN anytime in Settings; the owner can change their password. _New: change-secret endpoint + page. Modifies: Settings page. Depends on: 5._
+- [x] **6. Forced and voluntary secret change.** First unlock (and after any reset) forces a new PIN/password; therapists can change their PIN anytime in Settings; the owner can change their password. _New: change-secret endpoint + page. Modifies: Settings page. Depends on: 5._
 
 > **Prompt:**
 > Implement task 6 from docs/profiles-rbac/TASKS.md.
@@ -211,9 +288,34 @@ _Done when:_ on PC and on an iPad-sized viewport you can: log in → see only th
 
 _Done when:_ a therapist with a temporary PIN is forced to set a new one before seeing any data; changing PIN on one device signs that profile out on others.
 
+**Done 2026-12-14. API and panel, no migration. Built differently from the prompt, or worth knowing:**
+- `me/secret` also takes the device's `refreshToken`. It carries "Keep me signed in" over to the new session, and a
+  device that was already signed out can't use a leftover token to make a new one.
+- Its refusals are `{ message, code }`: `wrong_secret`, `invalid_secret`, `weak_secret`, `same_secret` (400) and `locked`
+  (423). Only a wrong current secret costs an attempt, towards the same five as unlocking.
+- Refused as too easy: one digit repeated, and runs up or down (123456, 654321). `ProfileSecretRules.IsWeakPin` is only for
+  PINs people choose themselves.
+- The gate is middleware in the API and in the panel (`TemporarySecretGate` in both), not part of a policy: an endpoint with
+  only `[Authorize(Roles = ...)]` never runs the Profile policy. `[AllowTemporarySecret]` opens an endpoint to it.
+- The forced page asks for the temporary PIN once more. The API needs it, and the browser must not keep a PIN between
+  pages. A wrong one is only noticed after the third step.
+- **Other devices are signed out at their next refresh, so within 20 minutes**, like every other way a session ends: the
+  token lasts 15, and the API accepts it 5 minutes longer because `ClockSkew` isn't set (`Program.cs`). Setting it to
+  zero makes it 15, but also shortens the patient app's tokens, so it was left alone.
+- `POST /profiles/change-secret` in the panel serves the forced page and Settings, for both roles. The pad is
+  `pin-pad.js` with the `_PinKeys` partial, shared by the picker, the forced page and Settings → My PIN.
+
+**For task 7:**
+- A temporary PIN is `SetSecret(..., mustChange: true)`, checked with `IsValidPin` only. A therapist who is unlocked
+  when it is reset goes back to the picker within 20 minutes, then to the forced page.
+- The Security tab already has "Change my management password" and "Change the clinic login password". Add the therapists
+  table there. `_PinKeys` and `pin-pad.js` can't show what is typed; the temporary PIN field should.
+
+**For task 8:** the forced page is in the picker's layout, so it needs the idle timer too.
+
 ---
 
-- [ ] **7. Security tab & therapist lifecycle (Owner).** The owner manages therapist PINs, lockouts, the clinic password and therapist deactivation from Settings → Security. _Modifies: Settings/Security tab, therapist create/edit/remove flow. Depends on: 5, 6._
+- [x] **7. Security tab & therapist lifecycle (Owner).** The owner manages therapist PINs, lockouts, the clinic password and therapist deactivation from Settings → Security. _Modifies: Settings/Security tab, therapist create/edit/remove flow. Depends on: 5, 6._
 
 > **Prompt:**
 > Implement task 7 from docs/profiles-rbac/TASKS.md.
@@ -233,6 +335,25 @@ _Done when:_ a therapist with a temporary PIN is forced to set a new one before 
 > - ar + en strings. Tests: therapist can't call any of these (403); reset kills existing sessions; can't remove a therapist with patients; a therapist on leave can still unlock; can't remove the last owner.
 
 _Done when:_ as owner you can create a therapist with a temp PIN, reset and unlock PINs, and remove a therapist (after reassigning their patients); the removed therapist's open session dies on next refresh and their tile disappears.
+
+**Done 2026-12-14. API and panel, no migration. Choices made, or worth knowing:**
+- New owner endpoints in `ProfilesController`: `GET profiles/therapists`, `POST {id}/reset-pin`,
+  `POST {id}/unlock-account` and `DELETE {id}`. Reset and unlock work on therapist profiles only, so
+  nobody can clear the owner's 15-minute lockout from inside.
+- Nothing could deactivate an owner, so the last-owner rule needed something to guard: `DELETE
+  profiles/{id}` removes an **owner** profile, never your own and never the last one (a lock on the
+  clinic row stops two owners removing each other). **No panel page calls it.**
+- A therapist can't be removed while a patient is assigned, inactive ones included. 409
+  `{ code: "has_patients", patients }`. Appointments already booked with them stay, with their name.
+- Creating a therapist needs `temporaryPin`. Therapists from before show "Not set" and a "Set PIN" button.
+- A temporary PIN only has to be 6 digits. The panel turns Arabic and Persian digits into 0-9.
+- **Profile tokens now end at 15 minutes** (`OnTokenValidated` in the API's `Program.cs`), so a reset
+  or a removal signs the profile out within 15, not 20. Patient tokens keep .NET's 5 minutes of grace.
+- The panel's cookie keys go in `DATA_PROTECTION_KEYS_PATH`, a Railway volume: see `DEPLOY.md`.
+- A therapist who opens `/Settings/Security` is sent to Appointments, as from every owner page. The
+  API answers 403.
+
+**For task 10:** `EndpointAccessTests` has the four new endpoints in its owner-only list.
 
 ---
 
@@ -281,6 +402,19 @@ _Done when:_ creating a note/assignment and approving an appointment as therapis
 
 _Done when:_ findings fixed or consciously accepted; all tests pass.
 
+**Tasks 3-7 reviewed 2026-12-14** (8 and 9 weren't built yet, so run this again after them).
+Fixed:
+- Changing the clinic password now ends every other session, open profiles included. The panel names
+  its own profile session (`refreshToken` on `admin/settings/password`), which stays. The picker also
+  refuses a clinic token issued before the change (`ClinicPasswordStamp`).
+- The management password box in the two confirm dialogs has no name; `site.js` moves its value to a
+  hidden field (`data-moves-to`) so the browser doesn't offer to save it. Not tried against a real
+  browser's password manager.
+
+Left open, both low:
+- A temporary PIN may be an easy one (123456): a colleague could use it before the therapist does.
+- Five wrong management passwords lock the owner for 15 minutes and stop their open session refreshing.
+
 ---
 
 ## Rollout checklist (manual, Fares)
@@ -288,6 +422,7 @@ _Done when:_ findings fixed or consciously accepted; all tests pass.
 - [ ] Set `PHYSIOLINK_SUPPORT_KEY` on Railway (API) — long random value, stored in your password manager.
 - [ ] Release A: merge tasks 1-2.
 - [ ] For each existing clinic: call the support endpoint to create the Owner profile with a temporary password; give it to the owner **by phone**, not WhatsApp text.
+- [ ] Add a volume to the admin panel on Railway and set `DATA_PROTECTION_KEYS_PATH` (DEPLOY.md, Release B).
 - [ ] Release B: merge tasks 3-7, outside clinic hours. Therapists can't work until the next two steps are done.
 - [ ] Owner logs in → Management → sets own password → Security tab → sets a temporary PIN for each therapist.
 - [ ] Each therapist unlocks once and chooses their own PIN.

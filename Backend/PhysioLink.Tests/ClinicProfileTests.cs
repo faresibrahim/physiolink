@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PhysioLink.Application.DTOs.Therapists;
+using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Data;
 using PhysioLink.Infrastructure.Services;
@@ -26,9 +27,10 @@ public class ClinicProfileTests : IAsyncLifetime
         Assert.Equal(_clinicA, profile.ClinicId);
         Assert.Equal("Dana Saleh", profile.DisplayName);
         Assert.Equal(ProfileRoles.Therapist, profile.Role);
-        Assert.Null(profile.SecretHash);
+        Assert.NotNull(profile.SecretHash);
+        Assert.True(profile.MustChangeSecret); // the owner chose it
         Assert.True(profile.IsActive);
-        Assert.Equal(1, profile.SecretVersion);
+        Assert.Equal(2, profile.SecretVersion);
     }
 
     [Fact]
@@ -42,7 +44,7 @@ public class ClinicProfileTests : IAsyncLifetime
         var profile = await ProfileOfAsync(therapistId);
         Assert.Equal("Dana Nasser", profile.DisplayName);
         Assert.True(profile.IsActive); // on leave, but can still unlock
-        Assert.Equal(1, profile.SecretVersion);
+        Assert.Equal(2, profile.SecretVersion);
     }
 
     [Fact]
@@ -51,12 +53,12 @@ public class ClinicProfileTests : IAsyncLifetime
         var therapistId = await AddTherapistAsync();
 
         await using (var db = Context(_clinicA))
-            Assert.True(await Therapists(db, _clinicA).DeleteAsync(therapistId));
+            Assert.Equal(DeleteTherapistOutcome.Removed, (await Therapists(db, _clinicA).DeleteAsync(therapistId)).Outcome);
 
         var profile = await ProfileOfAsync(therapistId);
         Assert.False(profile.IsActive);
         Assert.False(profile.IsDeleted);
-        Assert.Equal(2, profile.SecretVersion); // ends their sessions
+        Assert.Equal(3, profile.SecretVersion); // ends their sessions
     }
 
     [Fact]
@@ -67,7 +69,7 @@ public class ClinicProfileTests : IAsyncLifetime
         await using (var db = Context(_clinicB))
         {
             Assert.Null(await Therapists(db, _clinicB).UpdateAsync(therapistId, Edit("Changed", isActive: true)));
-            Assert.False(await Therapists(db, _clinicB).DeleteAsync(therapistId));
+            Assert.Equal(DeleteTherapistOutcome.NotFound, (await Therapists(db, _clinicB).DeleteAsync(therapistId)).Outcome);
         }
 
         var profile = await ProfileOfAsync(therapistId);
@@ -88,7 +90,7 @@ public class ClinicProfileTests : IAsyncLifetime
 
         await using var service = Context(_clinicA);
         Assert.NotNull(await Therapists(service, _clinicA).UpdateAsync(therapist.TherapistId, Edit("Nasser", isActive: true)));
-        Assert.True(await Therapists(service, _clinicA).DeleteAsync(therapist.TherapistId));
+        Assert.Equal(DeleteTherapistOutcome.Removed, (await Therapists(service, _clinicA).DeleteAsync(therapist.TherapistId)).Outcome);
     }
 
     // ── isolation and database rules ─────────────────────────────────────────
@@ -173,7 +175,7 @@ public class ClinicProfileTests : IAsyncLifetime
     }
 
     private static AdminTherapistService Therapists(PhysioLinkDbContext db, Guid clinicId) =>
-        new(new FakeClinicService(clinicId), db);
+        new(new FakeClinicService(clinicId), db, new SecretHasher());
 
     private async Task<Guid> AddTherapistAsync()
     {
@@ -181,7 +183,7 @@ public class ClinicProfileTests : IAsyncLifetime
         var created = await Therapists(db, _clinicA).CreateAsync(new CreateTherapistDto
         {
             FirstName = "Dana", LastName = "Saleh", Email = $"{Guid.NewGuid():N}@example.test",
-            PhoneNumber = "+970599300002", Speciality = "Test"
+            PhoneNumber = "+970599300002", Speciality = "Test", TemporaryPin = "905172"
         });
         return created.TherapistId;
     }

@@ -1,12 +1,13 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
 
 namespace PhysioLink.AdminPanel.Controllers
 {
-    //Authorize is added on top of the class
-    [Authorize]
+    // Clinic-wide numbers, so the owner's only. A therapist is sent to the appointments.
+    [Authorize(Roles = PanelUser.Owner)]
     public class DashboardController : BaseController
     {
         private readonly ApiClient _apiClient;

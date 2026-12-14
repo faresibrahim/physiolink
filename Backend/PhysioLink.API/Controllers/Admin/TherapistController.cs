@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Therapists;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.API.Controllers
 {
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1")]
     public class TherapistController : ControllerBase
@@ -32,6 +34,7 @@ namespace PhysioLink.API.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPost("admin/therapists")]
         public async Task<IActionResult> CreateTherapist([FromBody] CreateTherapistDto createTherapistDto)
         {
@@ -39,6 +42,7 @@ namespace PhysioLink.API.Controllers
             return CreatedAtAction(nameof(GetTherapistById), new { id = result.TherapistId }, result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPut("admin/therapists/{id}")]
         public async Task<IActionResult> UpdateTherapist(Guid id, [FromBody] UpdateTherapistDto updateTherapistDto)
         {
@@ -47,12 +51,22 @@ namespace PhysioLink.API.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("admin/therapists/{id}")]
         public async Task<IActionResult> DeleteAsync(Guid id)
         {
             var result = await _adminTherapistService.DeleteAsync(id);
-            if (!result) return NotFound();
-            return NoContent();
+            return result.Outcome switch
+            {
+                DeleteTherapistOutcome.Removed => NoContent(),
+                DeleteTherapistOutcome.HasPatients => Conflict(new
+                {
+                    message = "Move this therapist's patients to another therapist first.",
+                    code = "has_patients",
+                    patients = result.Patients
+                }),
+                _ => NotFound()
+            };
         }
 
 

@@ -34,5 +34,9 @@ namespace PhysioLink.Application.DTOs.Clinics
     {
         public string CurrentPassword { get; set; } = string.Empty;
         public string NewPassword { get; set; } = string.Empty;
+
+        // This device's profile session, the one that stays open. Without it that one
+        // ends along with all the others.
+        public string? RefreshToken { get; set; }
     }
 }

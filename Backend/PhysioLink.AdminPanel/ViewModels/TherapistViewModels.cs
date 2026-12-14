@@ -45,6 +45,10 @@ public class TherapistFormViewModel
     [StringLength(100, ErrorMessage = "Specialty cannot exceed 100 characters.")]
     public string Specialty { get; set; } = string.Empty;
 
+    // Only when adding: the temporary PIN the therapist first unlocks with. Checked by
+    // the controller, since the same form edits without it.
+    public string? InitialPin { get; set; }
+
     public bool IsEdit { get; set; }
     public Guid? TherapistId { get; set; }
 }

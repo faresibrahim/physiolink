@@ -1,6 +1,23 @@
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    // The owner sees the whole clinic, a therapist their own patients and schedule.
+    var isOwner = User.IsOwner();
+    var dashboard    = (Controller: "Dashboard", Action: "Index", Label: "Dashboard",
+        Icon: "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\" /><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\" /><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\" /><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\" />");
+    var patients     = (Controller: "Patients", Action: "Index", Label: "Patients",
+        Icon: "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />");
+    var therapists   = (Controller: "Therapists", Action: "Index", Label: "Therapists",
+        Icon: "<path d=\"M11 2v2\" /><path d=\"M5 2v2\" /><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\" /><path d=\"M8 15a6 6 0 0 0 12 0v-3\" /><circle cx=\"20\" cy=\"10\" r=\"2\" />");
+    var mySchedule   = (Controller: "Therapists", Action: "Schedule", Label: "My schedule",
+        Icon: "<circle cx=\"12\" cy=\"12\" r=\"9\" /><path d=\"M12 7v5l3 2\" />");
+    var exercises    = (Controller: "Exercises", Action: "Index", Label: "Exercises",
+        Icon: "<path d=\"M14.4 14.4 9.6 9.6\" /><path d=\"M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.768 1.768a2 2 0 1 1-2.828-2.829l6.364-6.364a2 2 0 1 1 2.829 2.828l1.767-1.767a2 2 0 1 1 2.829 2.829z\" />");
+    var appointments = (Controller: "Appointments", Action: "Index", Label: "Appointments",
+        Icon: "<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" /><path d=\"M16 2v4\" /><path d=\"M8 2v4\" /><path d=\"M3 10h18\" />");
+    var menu = isOwner
+        ? new[] { dashboard, patients, therapists, exercises, appointments }
+        : new[] { appointments, mySchedule, patients, exercises };
 }
 <!DOCTYPE html>
 <html lang="@(PanelLanguages.IsArabic ? "ar" : "en")" dir="@(PanelLanguages.IsArabic ? "rtl" : "ltr")">
@@ -32,10 +49,10 @@
 
         @* Sidebar — light "menu" design (adapted from the Sneat admin sidebar in
            sidebar-export/). Fixed column at 1200px and up; below that it slides
-           in from the left, opened by the hamburger in .mobile-bar. *@
+           in from the left, opened by the hamburger in .topbar. *@
         <aside id="layout-menu" class="layout-menu" aria-label="@L["Main navigation"]">
             <div class="app-brand">
-                <a asp-action="Index" asp-controller="Dashboard" class="app-brand-link">
+                <a asp-action="Index" asp-controller="@User.HomeController()" class="app-brand-link">
                     <img class="app-brand-logo" src="~/images/physiolink_logo.svg" alt="" width="40" height="40" />
                     <span class="app-brand-text">PhysioLink</span>
                 </a>
@@ -47,45 +64,25 @@
             <nav class="menu-scroll">
                 <ul class="menu-inner">
                     <li class="menu-header"><span class="menu-header-text">@L["Workspace"]</span></li>
-                    <li class="menu-item @(currentController == "Dashboard" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Dashboard" class="menu-link"
-                           aria-current="@(currentController == "Dashboard" ? "page" : null)">
-                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
-                            <span class="menu-text">@L["Dashboard"]</span>
-                        </a>
-                    </li>
-                    <li class="menu-item @(currentController == "Patients" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Patients" class="menu-link"
-                           aria-current="@(currentController == "Patients" ? "page" : null)">
-                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                            <span class="menu-text">@L["Patients"]</span>
-                        </a>
-                    </li>
-                    <li class="menu-item @(currentController == "Therapists" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Therapists" class="menu-link"
-                           aria-current="@(currentController == "Therapists" ? "page" : null)">
-                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /><path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" /></svg>
-                            <span class="menu-text">@L["Therapists"]</span>
-                        </a>
-                    </li>
-                    <li class="menu-item @(currentController == "Exercises" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Exercises" class="menu-link"
-                           aria-current="@(currentController == "Exercises" ? "page" : null)">
-                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14.4 14.4 9.6 9.6" /><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.768 1.768a2 2 0 1 1-2.828-2.829l6.364-6.364a2 2 0 1 1 2.829 2.828l1.767-1.767a2 2 0 1 1 2.829 2.829z" /></svg>
-                            <span class="menu-text">@L["Exercises"]</span>
-                        </a>
-                    </li>
-                    <li class="menu-item @(currentController == "Appointments" && currentAction != "Requests" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Appointments" class="menu-link"
-                           aria-current="@(currentController == "Appointments" && currentAction != "Requests" ? "page" : null)">
-                            <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></svg>
-                            <span class="menu-text">@L["Appointments"]</span>
-                        </a>
-                    </li>
-                    @await Component.InvokeAsync("RequestsNav")
+                    @foreach (var item in menu)
+                    {
+                        // The requests have their own entry, with a count, under the appointments.
+                        var active = currentController == item.Controller && currentAction != "Requests";
+                        <li class="menu-item @(active ? "active" : "")">
+                            <a asp-action="@item.Action" asp-controller="@item.Controller" class="menu-link"
+                               aria-current="@(active ? "page" : null)">
+                                <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">@Html.Raw(item.Icon)</svg>
+                                <span class="menu-text">@L[item.Label]</span>
+                            </a>
+                        </li>
+                        @if (item.Controller == "Appointments")
+                        {
+                            @await Component.InvokeAsync("RequestsNav")
+                        }
+                    }
                     <li class="menu-header"><span class="menu-header-text">@L["Clinic"]</span></li>
                     <li class="menu-item @(currentController == "Settings" ? "active" : "")">
-                        <a asp-action="Index" asp-controller="Settings" class="menu-link"
+                        <a asp-action="@(isOwner ? "Index" : "Pin")" asp-controller="Settings" class="menu-link"
                            aria-current="@(currentController == "Settings" ? "page" : null)">
                             <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
                             <span class="menu-text">@L["Settings"]</span>
@@ -98,7 +95,7 @@
                 <div class="menu-clinic">
                     <span class="menu-clinic-dot" aria-hidden="true"></span>
                     <div class="menu-clinic-body">
-                        <div class="menu-clinic-name">@User.FindFirst("ClinicName")?.Value</div>
+                        <div class="menu-clinic-name">@User.ClinicName()</div>
                         <div class="menu-clinic-meta">@L["Online"]</div>
                     </div>
                 </div>
@@ -116,18 +113,32 @@
         <div class="layout-overlay" data-menu-toggle aria-hidden="true"></div>
 
         <main class="main" id="main-content">
-            @* Small screens only: the sidebar is off-canvas, so this bar holds
-               the button that opens it. Hidden at 1200px and up. *@
-            <div class="mobile-bar">
+            @* Always there, because the clinic's devices are shared: who is using the
+               panel, and the way back to the profile picker. Below 1200px it also
+               holds the logo and the button that opens the off-canvas sidebar. *@
+            <header class="topbar">
                 <button type="button" class="mobile-bar-toggle" data-menu-toggle data-menu-open
                         aria-controls="layout-menu" aria-expanded="false" aria-label="@L["Open menu"]">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
                 </button>
-                <a asp-action="Index" asp-controller="Dashboard" class="mobile-bar-brand">
-                    <img src="~/images/physiolink_logo.svg" alt="" width="32" height="32" />
-                    <span>PhysioLink</span>
+                <a asp-action="Index" asp-controller="@User.HomeController()" class="mobile-bar-brand">
+                    <img src="~/images/physiolink_logo.svg" alt="PhysioLink" width="32" height="32" />
+                    <span aria-hidden="true">PhysioLink</span>
                 </a>
-            </div>
+                <div class="topbar-profile">
+                    <span class="pl-avatar" aria-hidden="true">@PanelUser.Initials(User.ProfileName())</span>
+                    <div class="topbar-who">
+                        <div class="topbar-name" dir="auto">@User.ProfileName()</div>
+                        <div class="topbar-role">@L[isOwner ? "Manager" : "Therapist"]</div>
+                    </div>
+                </div>
+                <form asp-action="Switch" asp-controller="ProfilePicker" method="post">
+                    <button type="submit" class="btn btn-secondary btn-sm topbar-switch" aria-label="@L["Switch profile"]">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4" /><path d="M20 7H4" /><path d="m8 21-4-4 4-4" /><path d="M4 17h16" /></svg>
+                        <span class="topbar-switch-text">@L["Switch profile"]</span>
+                    </button>
+                </form>
+            </header>
             @* Every page renders its own in-content header (title + subtitle +
                CTA), so the layout adds no chrome above the content. *@
             <div class="screens">

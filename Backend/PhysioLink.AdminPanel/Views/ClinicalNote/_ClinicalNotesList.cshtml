@@ -15,11 +15,14 @@ else if (Model.Notes.Count == 0 && Model.NoteType == null)
 {
     <div class="empty-state pd-empty">
         <h3 class="empty-state-title">@L["No clinical notes yet"]</h3>
-        <p class="empty-state-subtitle">@L["Start with an initial assessment, then add a SOAP note after each treatment session."]</p>
-        <div class="cn-empty-actions">
-            <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('InitialAssessment')">+ @L["New assessment"]</button>
-            <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('SoapNote')">+ @L["New SOAP note"]</button>
-        </div>
+        @if (User.CanWriteNotes())
+        {
+            <p class="empty-state-subtitle">@L["Start with an initial assessment, then add a SOAP note after each treatment session."]</p>
+            <div class="cn-empty-actions">
+                <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('InitialAssessment')">+ @L["New assessment"]</button>
+                <button type="button" class="dt-btn dt-btn-outline dt-btn-sm" onclick="openClinicalNoteModal('SoapNote')">+ @L["New SOAP note"]</button>
+            </div>
+        }
     </div>
 }
 else if (Model.Notes.Count == 0)

@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using PhysioLink.AdminPanel;
 using PhysioLink.AdminPanel.Filters;
+using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Localization;
 using PhysioLink.AdminPanel.Services;
 
@@ -15,7 +18,7 @@ builder.Services.AddLocalization(options => options.ResourcesPath = "Resources")
 builder.Services.AddControllersWithViews(options =>
 {
     // Turns a dead session (ApiClient throws SessionExpiredException) into a clean
-    // redirect to the login page instead of a silently-empty view full of zeros.
+    // redirect to the picker or login page instead of a silently-empty view full of zeros.
     options.Filters.Add<SessionExpiredExceptionFilter>();
 })
 .AddDataAnnotationsLocalization(options =>
@@ -23,6 +26,14 @@ builder.Services.AddControllersWithViews(options =>
     options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource));
 })
 .AddRazorRuntimeCompilation();
+
+// The keys that encrypt the sign-in and anti-forgery cookies. Left alone they live inside
+// the container, so every redeploy signs everyone out, "Keep me signed in" included. In
+// production this is a folder on a Railway volume (docs/profiles-rbac/DEPLOY.md).
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("PhysioLink.AdminPanel");
+var keysPath = builder.Configuration["DATA_PROTECTION_KEYS_PATH"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 // Cookie authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -38,7 +49,45 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
+
+        // Not signed in to the clinic: the login page, or a 401 for page scripts.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.WantsStatusCode())
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            else
+                context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+
+        // Signed in, but this page isn't for them. Without a profile that means the
+        // picker; a therapist opening a management page (or "/", the dashboard) goes to
+        // their own first page.
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            var hasProfile = context.HttpContext.User.HasProfile();
+            if (context.Request.WantsStatusCode())
+                context.Response.StatusCode = hasProfile ? StatusCodes.Status403Forbidden : StatusCodes.Status401Unauthorized;
+            else
+                context.Response.Redirect(hasProfile ? $"/{context.HttpContext.User.HomeController()}" : "/profiles");
+            return Task.CompletedTask;
+        };
     });
+
+// Every page needs an unlocked profile unless it says otherwise: [AllowAnonymous] for
+// the login and language pages, [Authorize(Policy = PanelPolicies.ClinicSignedIn)] for
+// the picker. [Authorize(Roles = PanelUser.Owner)] marks the management pages. The API
+// enforces the same rules; this sends people to the right page.
+builder.Services.AddAuthorization(options =>
+{
+    var profile = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireClaim(PanelUser.ProfileIdClaim)
+        .Build();
+    options.DefaultPolicy = profile;
+    options.FallbackPolicy = profile;
+    options.AddPolicy(PanelPolicies.ClinicSignedIn, policy => policy.RequireAuthenticatedUser());
+});
 
 builder.Services.AddHttpClient("PhysioLinkApi", client =>
 {
@@ -61,9 +110,13 @@ builder.Services.AddHttpContextAccessor();
 // JSON POSTs from page scripts (clinical notes) send the anti-forgery token in this
 // header; regular forms keep using the hidden field.
 builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
+builder.Services.AddScoped<PanelSession>();
 builder.Services.AddScoped<ApiClient>();
 
 var app = builder.Build();
+
+if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(keysPath))
+    app.Logger.LogWarning("DATA_PROTECTION_KEYS_PATH is not set: the next redeploy signs everyone out.");
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -95,13 +148,15 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 app.UseRouting();
 app.UseAuthentication();
+// Before the role check, which would send a therapist home from an owner page first.
+app.UseTemporarySecretGate();
 app.UseAuthorization();
 
 
 // Liveness probe for Railway's healthcheck. Public + no I/O: it must return 200
 // instantly even if the API is unreachable, so it reflects "is this process alive",
-// not "is the backend API reachable". Kept off the default route (which is [Authorize]
-// on DashboardController and 302-redirects to /Auth/Login when unauthenticated).
+// not "is the backend API reachable". Kept off the default route (which is the
+// dashboard and 302-redirects to /Auth/Login when unauthenticated).
 app.MapGet("/health", () => Results.Ok("healthy")).AllowAnonymous();
 
 app.MapControllerRoute(
@@ -110,3 +165,6 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+// For the tests (WebApplicationFactory).
+public partial class Program { }

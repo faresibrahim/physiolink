@@ -58,18 +58,27 @@
                 <textarea asp-for="Diagnosis" rows="3" class="form-input"></textarea>
             </div>
 
-            <div class="form-group">
-                <label class="form-label" asp-for="TherapistId">
-                    @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
-                </label>
-                <select asp-for="TherapistId" class="form-input">
-                    <option value="">@L["— Unassigned —"]</option>
-                    @foreach (var t in Model.Therapists)
+            @if (User.IsOwner())
+            {
+                <div class="form-group">
+                    <label class="form-label" asp-for="TherapistId">
+                        @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
+                    </label>
+                    <select asp-for="TherapistId" class="form-input">
+                        <option value="">@L["— Unassigned —"]</option>
+                        @foreach (var t in Model.Therapists)
+                        {
+                            <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
+                        }
+                    </select>
+                    @await Html.PartialAsync("_TherapistChangeWarning", new TherapistChangeViewModel
                     {
-                        <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
-                    }
-                </select>
-            </div>
+                        SelectId = "TherapistId",
+                        CurrentTherapistId = Model.TherapistId,
+                        UpcomingVisits = Model.UpcomingVisits
+                    })
+                </div>
+            }
 
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" onclick="closeEditPatientModal()">@L["Cancel"]</button>

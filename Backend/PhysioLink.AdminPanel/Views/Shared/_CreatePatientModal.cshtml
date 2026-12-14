@@ -59,25 +59,28 @@
                           placeholder="@L["e.g. Knee injury, post-op rehabilitation..."]"></textarea>
             </div>
 
-            <div class="form-group">
-                <label class="form-label" for="pat-TherapistId">
-                    @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
-                </label>
-                <select id="pat-TherapistId" name="TherapistId" class="form-input">
-                    <option value="">@L["— Unassigned —"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        if (Model.PreselectedTherapistId == t.Id)
+            @if (User.IsOwner())
+            {
+                <div class="form-group">
+                    <label class="form-label" for="pat-TherapistId">
+                        @L["Assigned Therapist"] <span class="label-optional">@L["(optional)"]</span>
+                    </label>
+                    <select id="pat-TherapistId" name="TherapistId" class="form-input">
+                        <option value="">@L["— Unassigned —"]</option>
+                        @foreach (var t in Model.Therapists)
                         {
-                            <option value="@t.Id" selected>@t.FirstName.Trim() @t.LastName.Trim()</option>
+                            if (Model.PreselectedTherapistId == t.Id)
+                            {
+                                <option value="@t.Id" selected>@t.FirstName.Trim() @t.LastName.Trim()</option>
+                            }
+                            else
+                            {
+                                <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
-                        }
-                    }
-                </select>
-            </div>
+                    </select>
+                </div>
+            }
 
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" onclick="closePatientModal()">@L["Cancel"]</button>

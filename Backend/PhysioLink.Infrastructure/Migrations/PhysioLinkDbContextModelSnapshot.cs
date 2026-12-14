@@ -203,6 +203,55 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("AppointmentSlots", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.AuthSession", b =>
+                {
+                    b.Property<Guid>("AuthSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApplicationUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClinicProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("KeepSignedIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PreviousTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("RotatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("SecretVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("AuthSessionId");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("ClinicProfileId");
+
+                    b.HasIndex("PreviousTokenHash");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("AuthSessions", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.Clinic", b =>
                 {
                     b.Property<Guid>("ClinicId")
@@ -932,6 +981,20 @@ namespace PhysioLink.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Therapist");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.AuthSession", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.ClinicProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicProfileId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.ClinicLogo", b =>

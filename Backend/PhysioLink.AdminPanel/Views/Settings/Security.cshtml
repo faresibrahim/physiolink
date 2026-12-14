@@ -4,13 +4,23 @@
     ViewData["ActivePage"] = "Settings";
 }
 
-@* Settings → Security: the clinic admin's own password (settings-export card
-   and form styles). The current password is always checked by the API. *@
+@* Settings → Security: the therapists' PINs, the owner's own management password, and
+   the login all staff share. The current password is always checked by the API. *@
 <div class="st-page">
     <partial name="_SettingsTabs" model="@("Security")" />
 
-    <section class="st-card" aria-labelledby="passwordTitle">
-        <h2 class="st-card-header" id="passwordTitle">@L["Change password"]</h2>
+    <partial name="_TherapistPins" />
+
+    <section class="st-card" aria-labelledby="managementTitle">
+        <h2 class="st-card-header" id="managementTitle">@L["Change my management password"]</h2>
+        <div class="st-card-body">
+            <p class="cs-text">@L["Opens your Management profile. Only you should know it."]</p>
+            <partial name="_ChangeManagementPassword" />
+        </div>
+    </section>
+
+    <section class="st-card" id="clinicPassword" aria-labelledby="passwordTitle">
+        <h2 class="st-card-header" id="passwordTitle">@L["Change the clinic login password"]</h2>
         <div class="st-card-body">
             <form method="post" asp-action="ChangePassword" novalidate>
                 @Html.AntiForgeryToken()
@@ -70,8 +80,9 @@
         <div class="st-card-body">
             <div class="st-alert st-alert-warning st-alert-flush">
                 <p class="st-alert-heading">@L["Changing the password signs you out everywhere else."]</p>
-                <p>@L["This browser stays signed in. Any other device using this account will need the new password."]</p>
+                <p>@L["This browser stays signed in. Any other device needs the new password, and a profile left open there closes within 15 minutes."]</p>
             </div>
         </div>
     </section>
 </div>
+<script src="~/js/change-secret.js" asp-append-version="true" defer></script>

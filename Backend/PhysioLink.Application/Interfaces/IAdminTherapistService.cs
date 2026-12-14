@@ -9,7 +9,8 @@ namespace PhysioLink.Application.Interfaces
         Task<TherapistDto?> GetByIdAsync(Guid id);
         Task<TherapistDto> CreateAsync(CreateTherapistDto createTherapistDto);
         Task<TherapistDto?> UpdateAsync(Guid id, UpdateTherapistDto updateTherapistDto);
-        Task<bool> DeleteAsync(Guid id);
+        // Refused while the therapist still has patients.
+        Task<DeleteTherapistResult> DeleteAsync(Guid id);
  
     }
 }

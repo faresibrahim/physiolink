@@ -170,13 +170,17 @@ namespace PhysioLink.Infrastructure.Services
                 .Select(p => new { Name = p.FirstName + " " + p.LastName, p.IsActive })
                 .FirstOrDefaultAsync();
 
-            // Clinic-scoped by the global filter: another clinic's patient is not found.
+            // Scoped by the global filter: another clinic's patient, or another
+            // therapist's, is not found.
             if (patient == null) return null;
 
             if (!patient.IsActive)
                 throw new SlotConflictException(InactivePatientMessage);
 
             var patientName = patient.Name;
+
+            // Set when a therapist is booking: only into their own schedule.
+            var ownTherapistId = _currentClinicService.GetTherapistScope();
 
             // Slot-driven booking (the "New Appointment" modal): claim a specific open
             // slot so this path and the slot grid can never double-book. The slot is
@@ -185,7 +189,7 @@ namespace PhysioLink.Infrastructure.Services
             if (dto.SlotId is Guid slotId)
             {
                 var slotTherapistActive = await _dbContext.AppointmentSlots.AsNoTracking()
-                    .Where(s => s.Id == slotId)
+                    .Where(s => s.Id == slotId && (ownTherapistId == null || s.TherapistId == ownTherapistId))
                     .Select(s => (bool?)s.Therapist!.IsActive)
                     .FirstOrDefaultAsync();
                 if (slotTherapistActive == false)
@@ -194,9 +198,12 @@ namespace PhysioLink.Infrastructure.Services
                 await using var tx = await _dbContext.Database.BeginTransactionAsync();
 
                 // Race-safe: only succeeds while the slot is still Available (clinic-
-                // scoped by the global filter). The loser sees 0 rows.
+                // scoped by the global filter). The loser sees 0 rows. The slot's owner is
+                // checked here because the filter also shows a therapist some slots that
+                // aren't theirs; those answer the same as a slot that doesn't exist.
                 var claimed = await _dbContext.AppointmentSlots
                     .Where(s => s.Id == slotId
+                                && (ownTherapistId == null || s.TherapistId == ownTherapistId)
                                 && s.Status == SlotStatus.Available
                                 && s.ScheduledAt > DateTime.UtcNow)
                     .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SlotStatus.Booked));
@@ -252,10 +259,13 @@ namespace PhysioLink.Infrastructure.Services
 
             // TherapistId is a non-null FK now (spec 1.4). Resolve one within the
             // clinic: prefer a name match, otherwise fall back to the patient's
-            // assigned therapist so the appointment always references a real row.
+            // assigned therapist so the appointment always references a real row. A
+            // therapist books for themselves, whatever name was sent.
             var therapist = await _dbContext.Therapists.AsNoTracking()
-                .Where(t => !string.IsNullOrEmpty(dto.TherapistName)
-                            && (t.FirstName + " " + t.LastName) == dto.TherapistName)
+                .Where(t => ownTherapistId != null
+                    ? t.TherapistId == ownTherapistId
+                    : !string.IsNullOrEmpty(dto.TherapistName)
+                      && (t.FirstName + " " + t.LastName) == dto.TherapistName)
                 .Select(t => new { t.TherapistId, t.FirstName, t.LastName, t.IsActive })
                 .FirstOrDefaultAsync();
 

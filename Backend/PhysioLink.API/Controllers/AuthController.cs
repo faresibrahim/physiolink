@@ -6,23 +6,29 @@ using PhysioLink.API.RateLimiting;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Auth;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+// Login, refresh and logout serve both the patient app and the admin panel; AuthService
+// tells them apart by the account's role.
 [ApiController]
 [Route("api/v1/auth")]
 public class AuthController : ControllerBase
     {
     private readonly IAuthService _authService;
+    private readonly IProfileAccessService _profiles;
 
     private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IAuthService authService, ILogger<AuthController>? logger = null)
+    public AuthController(IAuthService authService, IProfileAccessService profiles, ILogger<AuthController>? logger = null)
     {
         _authService = authService;
+        _profiles = profiles;
         _logger = logger ?? NullLogger<AuthController>.Instance;
     }
 
+    [AllowAnonymous]
     [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
@@ -38,6 +44,7 @@ public class AuthController : ControllerBase
     }
 
 
+    [AllowAnonymous]
     [HttpPost("refresh")]
     public async Task<IActionResult> GenerateRefreshToken([FromBody]RefreshRequestDto request)
     {
@@ -51,23 +58,21 @@ public class AuthController : ControllerBase
 
     }
 
-    // Re-authenticates the current caller before a destructive action (e.g. deactivating
-    // a patient). Verification only — no tokens are issued or rotated, so the caller's
-    // session survives untouched.
+    // Asks the signed-in owner for their management password again before a destructive
+    // action (e.g. deactivating a patient). Not the clinic password, which all staff know.
+    // No tokens are issued, but wrong answers count towards the owner's lockout.
     // A wrong password returns 400, not 401: clients treat 401 as "access token expired"
     // and would otherwise refresh and retry a request that can never succeed.
-    [Authorize]
+    [Authorize(Roles = ProfileRoles.Owner)]
     [HttpPost("verify-password")]
-    public async Task<IActionResult> VerifyPassword([FromBody] VerifyPasswordRequestDto request)
+    public async Task<IActionResult> VerifyPassword([FromBody] VerifyPasswordRequestDto request, CancellationToken ct)
     {
-        var userId = User.GetApplicationUserId();
-
-        if (userId == null)
+        if (User.GetProfileId() is not { } profileId)
         {
             return Unauthorized();
         }
 
-        var verified = await _authService.VerifyPasswordAsync(userId.Value, request.Password);
+        var verified = await _profiles.VerifySecretAsync(profileId, request.Password, ct);
         if (!verified)
         {
             return BadRequest();
@@ -81,7 +86,7 @@ public class AuthController : ControllerBase
     // Called on first login while MustChangePassword is set, but also usable any time.
     // A wrong current password returns 400 (not 401) so clients don't treat it as an
     // expired access token and refresh-retry — same rationale as verify-password above.
-    [Authorize]
+    [Authorize(Roles = UserRoles.Patient)]
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
     {
@@ -102,6 +107,7 @@ public class AuthController : ControllerBase
     }
 
 
+    [AllowAnonymous]
     [HttpPost("logout")]
     public async Task<IActionResult> UserLogoutAsync([FromBody] RefreshRequestDto refreshToken)
     {

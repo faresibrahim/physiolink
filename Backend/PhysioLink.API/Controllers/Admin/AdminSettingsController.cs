@@ -1,18 +1,21 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.API.Extensions;
 using PhysioLink.Application.DTOs.Clinics;
 using PhysioLink.Application.Exceptions;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Services;
 
 namespace PhysioLink.API.Controllers.Admin
 {
     // The admin panel's Settings page: the current clinic's details and logo, and the
-    // clinic admin's own password. ClinicAdmin only (patients' JWTs carry a ClinicId
-    // too). The clinic always comes from the JWT. Errors are { message } bodies;
-    // validation failures are the usual ValidationProblemDetails.
-    [Authorize(Roles = "ClinicAdmin")]
+    // password of the shared clinic login. Unlocked profiles only (patients' JWTs carry a
+    // ClinicId too). The clinic always comes from the JWT. Errors are { message } bodies;
+    // validation failures are the usual ValidationProblemDetails. Only the owner changes
+    // anything; a therapist can read, because printed notes show the details and logo.
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/settings")]
     public class AdminSettingsController : ControllerBase
@@ -34,6 +37,7 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPut("clinic")]
         public async Task<IActionResult> UpdateClinic([FromBody] UpdateClinicSettingsDto request, CancellationToken ct)
         {
@@ -50,6 +54,7 @@ namespace PhysioLink.API.Controllers.Admin
             return File(logo.Content, logo.ContentType);
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPut("clinic/logo")]
         [RequestSizeLimit(ClinicSettingsService.MaxLogoRequestBytes)]
         public async Task<IActionResult> SetLogo(IFormFile file, CancellationToken ct)
@@ -72,6 +77,7 @@ namespace PhysioLink.API.Controllers.Admin
             }
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("clinic/logo")]
         public async Task<IActionResult> RemoveLogo(CancellationToken ct)
         {
@@ -80,16 +86,19 @@ namespace PhysioLink.API.Controllers.Admin
             return NoContent();
         }
 
-        // Returns fresh tokens (the refresh token rotates, ending other sessions).
+        // Signs every other device out, open profiles included, and returns a new clinic
+        // session for this one.
         // A wrong current password is a 400, not a 401: the panel treats 401 as an
         // expired access token and would refresh and retry.
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpPost("password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangeAdminPasswordDto request)
         {
             var userId = User.GetApplicationUserId();
             if (userId == null) return Unauthorized();
 
-            var result = await _authService.ChangePasswordWithCurrentAsync(userId.Value, request.CurrentPassword, request.NewPassword);
+            var result = await _authService.ChangePasswordWithCurrentAsync(
+                userId.Value, request.CurrentPassword, request.NewPassword, request.RefreshToken);
             if (result == null)
                 return BadRequest(new { message = "The current password is incorrect." });
 

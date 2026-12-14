@@ -27,7 +27,8 @@ namespace PhysioLink.AdminPanel.Controllers
             var exercises = await _apiClient.GetExercisesAsync(search, difficulty, category);
             if(exercises == null)
             {
-                return SessionExpiredRedirect();
+                TempData["ErrorMessage"] = "Failed to load exercises. Please try again.";
+                return RedirectHome();
             }
 
             // Client-side pagination — the exercises API returns a flat list, so we

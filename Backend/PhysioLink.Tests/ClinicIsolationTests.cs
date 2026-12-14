@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Data;
 
 namespace PhysioLink.Tests;
@@ -45,11 +46,25 @@ public class ClinicIsolationTests
     }
 }
 
+// The clinic, and who is signed in. On its own: no profile and no limit within the clinic,
+// like a patient or a background job. With a therapist: that therapist's profile.
 internal class FakeClinicService : ICurrentClinicService
 {
     private readonly Guid _clinicId;
+    private readonly Guid? _therapistId;
+    private readonly string? _role;
+    private readonly Guid? _profileId;
 
-    public FakeClinicService(Guid clinicId) => _clinicId = clinicId;
+    public FakeClinicService(Guid clinicId, Guid? therapistId = null, string? role = null, Guid? profileId = null)
+    {
+        _clinicId = clinicId;
+        _therapistId = therapistId;
+        _role = role ?? (therapistId == null ? null : ProfileRoles.Therapist);
+        _profileId = profileId;
+    }
 
     public Guid? GetCurrentClinicId() => _clinicId;
+    public Guid? GetCurrentProfileId() => _profileId;
+    public string? GetCurrentRole() => _role;
+    public Guid? GetCurrentTherapistId() => _therapistId;
 }

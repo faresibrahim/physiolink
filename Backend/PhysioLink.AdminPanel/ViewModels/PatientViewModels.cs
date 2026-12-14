@@ -24,9 +24,8 @@ public class PatientDetailViewModel
     public List<ExerciseResponse> Exercises { get; set; } = [];
     public List<PatientAttachmentResponse> Attachments { get; set; } = [];
 
-    // Resolved from Patient.TherapistName against Therapists, so the Edit
-    // Patient dialog can preselect the currently-assigned therapist.
-    public Guid? PatientTherapistId { get; set; }
+    // "Dec 17, 14:30 · Sara Ahmad · Confirmed": what changing the therapist leaves booked.
+    public List<string> UpcomingVisits { get; set; } = [];
 
     // "Clinical notes" card: first page of notes, and the newest signed SOAP note
     // for the create dialog's "Start from previous note".
@@ -87,6 +86,7 @@ public class PatientFormViewModel
     public bool IsActive { get; set; } = true;
     public bool IsEdit { get; set; }
     public List<TherapistResponse> Therapists { get; set; } = [];
+    public List<string> UpcomingVisits { get; set; } = [];
 }
 
 public class CreatePatientResultViewModel
@@ -94,6 +94,15 @@ public class CreatePatientResultViewModel
     public string FullName { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
     public string TemporaryPassword { get; set; } = string.Empty;
+}
+
+// The warning under the therapist field when the owner picks another therapist.
+public class TherapistChangeViewModel
+{
+    // The id of the therapist <select> it watches.
+    public string SelectId { get; set; } = string.Empty;
+    public Guid? CurrentTherapistId { get; set; }
+    public List<string> UpcomingVisits { get; set; } = [];
 }
 
 // Drives the shared "New Patient" dialog (_CreatePatientModal), so patient

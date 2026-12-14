@@ -304,6 +304,33 @@
         });
     });
 
+    // ---- A password typed to confirm something -----------------------------------
+    // The browser must not offer to save the management password, and it ignores
+    // autocomplete="off". So the box has no name, and on submit its value moves to the
+    // hidden field [data-moves-to] names, leaving the box empty. Runs after the form's
+    // own checks, and not at all when they stop the submit.
+    document.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        var boxes = e.target.querySelectorAll('input[data-moves-to]');
+        Array.prototype.forEach.call(boxes, function (box) {
+            e.target.elements.namedItem(box.getAttribute('data-moves-to')).value = box.value;
+            box.value = '';
+        });
+    });
+
+    // ---- Temporary PIN fields --------------------------------------------------
+    // [data-pin-input] shows what is typed, so the manager can read it out. Arabic and
+    // Persian digits become 0-9 as they are typed; anything else is dropped.
+    document.addEventListener('input', function (e) {
+        var field = e.target;
+        if (!field.matches || !field.matches('[data-pin-input]')) return;
+        var digits = field.value
+            .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+            .replace(/[^0-9]/g, '');
+        if (digits !== field.value) field.value = digits;
+    });
+
     window.plModal = {
         opened: onModalOpen,
         closed: onModalClose

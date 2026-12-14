@@ -148,7 +148,7 @@
 
 @* =========================================================================
    DEACTIVATE THERAPIST MODAL — re-authentication gate on a destructive action.
-   The admin must retype their own account password; the controller verifies
+   The owner enters the management password; the controller verifies
    it against the API before the therapist is deactivated (same as patients).
    ========================================================================= *@
 <div class="modal-overlay" id="deactivateTherapistModal" aria-modal="true" role="dialog" aria-labelledby="deactivateTherapistModalTitle">
@@ -167,6 +167,19 @@
             </button>
         </div>
 
+        @if (Model.AssignedPatients.Count > 0)
+        {
+            <div class="modal-form">
+                <div class="alert alert-danger" role="alert">
+                    @L["Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate.", Model.AssignedPatients.Count]
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeDeactivateTherapistModal()">@L["Close"]</button>
+                </div>
+            </div>
+        }
+        else
+        {
         <form method="post" asp-action="Deactivate" asp-controller="Therapists" asp-route-id="@Model.Therapist.Id" class="modal-form" id="deactivateTherapistForm">
             @Html.AntiForgeryToken()
 
@@ -175,10 +188,11 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="deactivateTherapistPassword">@L["Your account password"]</label>
-                <input type="password" id="deactivateTherapistPassword" name="password" class="form-input" autocomplete="current-password" />
-                <span class="form-hint">@L["Confirm it's you — enter the password you sign in with."]</span>
-                <span class="field-error" id="deactivateTherapistPasswordError" style="display:none;">@L["Enter your password to continue."]</span>
+                <label class="form-label" for="deactivateTherapistPassword">@L["Management password"]</label>
+                <input type="password" id="deactivateTherapistPassword" class="form-input" dir="ltr" autocomplete="off" data-moves-to="password" data-1p-ignore data-lpignore="true" />
+                <input type="hidden" name="password" />
+                <span class="form-hint">@L["Confirm it's you — enter the password you open Management with."]</span>
+                <span class="field-error" id="deactivateTherapistPasswordError" style="display:none;">@L["Enter the management password."]</span>
             </div>
 
             <div class="modal-actions">
@@ -186,6 +200,7 @@
                 <button type="submit" class="btn btn-danger">@L["Deactivate Account"]</button>
             </div>
         </form>
+        }
 
     </div>
 </div>
@@ -196,17 +211,19 @@
         var form          = document.getElementById('deactivateTherapistForm');
         var passwordInput = document.getElementById('deactivateTherapistPassword');
         var passwordError = document.getElementById('deactivateTherapistPasswordError');
-        if (!modal || !form) return;
+        if (!modal) return;
 
+        // There is no form while the therapist still has patients.
         function openDeactivateTherapistModal() {
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
-            passwordInput.focus();
+            if (passwordInput) passwordInput.focus();
         }
 
         function closeDeactivateTherapistModal() {
             modal.classList.remove('modal-visible');
             window.plModal.closed(modal);
+            if (!form) return;
             // Never leave the password sitting in the DOM after the dialog closes
             passwordInput.value = '';
             passwordError.style.display = 'none';
@@ -221,17 +238,19 @@
             }
         });
 
-        form.addEventListener('submit', function (e) {
-            if (!passwordInput.value) {
-                e.preventDefault();
-                passwordError.style.display = 'block';
-                passwordInput.focus();
-            }
-        });
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (!passwordInput.value) {
+                    e.preventDefault();
+                    passwordError.style.display = 'block';
+                    passwordInput.focus();
+                }
+            });
 
-        passwordInput.addEventListener('input', function () {
-            passwordError.style.display = 'none';
-        });
+            passwordInput.addEventListener('input', function () {
+                passwordError.style.display = 'none';
+            });
+        }
 
         window.openDeactivateTherapistModal  = openDeactivateTherapistModal;
         window.closeDeactivateTherapistModal = closeDeactivateTherapistModal;

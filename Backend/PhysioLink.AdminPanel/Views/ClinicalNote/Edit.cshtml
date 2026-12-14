@@ -10,11 +10,9 @@
     ViewData["NoIndex"] = true;
     var savedAt = PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(DateTime.SpecifyKind(note.UpdatedAt, DateTimeKind.Utc));
     var today = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    // Who saves and signs: the note's therapist, or the patient's current therapist
-    // once the note's therapist has left (the API decides; null: nobody can sign).
-    var actingId = note.ActingTherapistId ?? note.TherapistId;
-    var actingName = note.ActingTherapistName ?? note.TherapistName;
-    var handedOver = note.ActingTherapistId is { } a && a != note.TherapistId;
+    // Whoever is signed in saves and signs. Another therapist's draft becomes theirs
+    // with the first save, so say whose it was.
+    var takingOver = note.TherapistId != User.TherapistId();
     // Names in sentences: bidi-isolated and kept on one line.
     string Iso(string? name) => "\u2068" + (name ?? "").Replace(' ', '\u00a0') + "\u2069";
     var closeIcon = "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"></line><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"></line></svg>";
@@ -35,10 +33,8 @@
         </div>
         <div class="cn-editor-meta">
             <div class="form-group cn-meta-field">
-                @* Fixed when the note was created: the patient's assigned therapist. *@
                 <label class="form-label" for="cnTherapistName">@L["Therapist"]</label>
-                <input type="hidden" id="cnTherapist" value="@actingId" />
-                <input type="text" id="cnTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@actingName" />
+                <input type="text" id="cnTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@User.ProfileName()" />
             </div>
             <div class="form-group cn-meta-field">
                 <label class="form-label" for="cnVisitDate">@L["Visit date"]</label>
@@ -52,18 +48,10 @@
         </div>
     </header>
 
-    @* The note's therapist has left: who takes it over, or why it can't be signed. *@
-    @if (handedOver)
+    @if (takingOver)
     {
-        <div class="alert alert-warning cn-handover" role="note">
-            @L["{0} is no longer active. This note will be written and signed by {1}, the patient's therapist.", Iso(note.TherapistName), Iso(actingName)]
-        </div>
-    }
-    else if (note.ActingTherapistId == null)
-    {
-        <div class="alert alert-warning cn-handover" role="note">
-            @L["{0} is no longer active. Assign an active therapist to this patient to sign this note.", Iso(note.TherapistName)]
-            <a href="@Url.Action("Detail", "Patients", new { id = Model.PatientId })">@L["Edit Patient"]</a>
+        <div class="alert alert-warning" role="note">
+            @L["{0} started this draft. You will save and sign it.", Iso(note.TherapistName)]
         </div>
     }
 
@@ -72,7 +60,7 @@
         <span class="cn-banner-text"></span>
         <span class="cn-banner-actions">
             <button type="button" class="btn btn-sm btn-danger" id="cnReload" hidden>@L["Reload"]</button>
-            <a class="btn btn-sm btn-ghost" id="cnSignIn" href="@Url.Action("Login", "Auth")" target="_blank" rel="noopener" hidden>@L["Sign in again"]</a>
+            <a class="btn btn-sm btn-ghost" id="cnSignIn" href="@Url.Action("Index", "ProfilePicker")" target="_blank" rel="noopener" hidden>@L["Sign in again"]</a>
         </span>
     </div>
     <div class="alert alert-danger form-error-banner" id="cnError" role="alert" hidden></div>
@@ -212,10 +200,8 @@
             </div>
 
             <div class="form-group">
-                @* Signed by the note's own therapist (or whoever took it over). *@
                 <label class="form-label" for="cnSignTherapistName">@L["Signed by"]</label>
-                <input type="hidden" id="cnSignTherapist" value="@actingId" />
-                <input type="text" id="cnSignTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@actingName" />
+                <input type="text" id="cnSignTherapistName" class="form-input cn-fixed-value" readonly dir="auto" value="@User.ProfileName()" />
             </div>
             <div class="form-group">
                 <label class="cn-check">
@@ -411,6 +397,7 @@
             invalid: @Json.Serialize(L["Not saved: check the highlighted fields"].Value),
             stopped: @Json.Serialize(L["Autosave stopped"].Value),
             sessionExpired: @Json.Serialize(L["Your session has expired. Sign in again in the new tab, then press Save draft. Don't close this page: your changes are still here."].Value),
+            otherProfile: @Json.Serialize(L["Another profile is open now. Switch back to {0} in the new tab, then press Save draft. Don't close this page: your changes are still here.", Iso(User.ProfileName())].Value),
             row: @Json.Serialize(L["Row {0}"].Value),
             attest: @Json.Serialize(L["Confirm the note is accurate to sign it."].Value),
             fixFirst: @Json.Serialize(L["The latest changes couldn't be saved. Fix the highlighted fields, then sign."].Value),

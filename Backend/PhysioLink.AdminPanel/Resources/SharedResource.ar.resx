@@ -120,9 +120,6 @@
   <data name="Patient updated successfully." xml:space="preserve">
     <value>تم تحديث بيانات المريض بنجاح.</value>
   </data>
-  <data name="Enter your account password to confirm deactivation." xml:space="preserve">
-    <value>أدخل كلمة مرور حسابك لتأكيد التعطيل.</value>
-  </data>
   <data name="Incorrect password. The patient was not deactivated." xml:space="preserve">
     <value>كلمة المرور غير صحيحة. لم يتم تعطيل المريض.</value>
   </data>
@@ -674,15 +671,6 @@
   </data>
   <data name="{0} will immediately lose access to the app and to all assigned exercise programs. Records and history are retained." xml:space="preserve">
     <value>سيفقد {0} فورًا إمكانية الوصول إلى التطبيق وإلى جميع برامج التمارين المعيَّنة. يتم الاحتفاظ بالسجلات والتاريخ.</value>
-  </data>
-  <data name="Your account password" xml:space="preserve">
-    <value>كلمة مرور حسابك</value>
-  </data>
-  <data name="Confirm it's you — enter the password you sign in with." xml:space="preserve">
-    <value>أكّد هويتك — أدخل كلمة المرور التي تسجّل الدخول بها.</value>
-  </data>
-  <data name="Enter your password to continue." xml:space="preserve">
-    <value>أدخل كلمة المرور للمتابعة.</value>
   </data>
   <data name="Add an exercise from the library to {0}'s program." xml:space="preserve">
     <value>أضف تمرينًا من المكتبة إلى برنامج {0}.</value>
@@ -1453,9 +1441,6 @@
   <data name="Open the existing note" xml:space="preserve">
     <value>فتح الملاحظة الموجودة</value>
   </data>
-  <data name="Choose a therapist" xml:space="preserve">
-    <value>اختر معالجًا</value>
-  </data>
   <data name="Add an active therapist first: notes are written by a therapist." xml:space="preserve">
     <value>أضف معالجًا نشطًا أولًا: يكتب الملاحظات معالج.</value>
   </data>
@@ -1495,9 +1480,6 @@
   <data name="Choose a note type." xml:space="preserve">
     <value>اختر نوع الملاحظة.</value>
   </data>
-  <data name="Choose a therapist." xml:space="preserve">
-    <value>اختر معالجًا.</value>
-  </data>
   <data name="Visit date is required." xml:space="preserve">
     <value>تاريخ الزيارة مطلوب.</value>
   </data>
@@ -1521,9 +1503,6 @@
   </data>
   <data name="Could not load the note. Please try again." xml:space="preserve">
     <value>تعذّر تحميل الملاحظة. يرجى المحاولة مرة أخرى.</value>
-  </data>
-  <data name="This therapist is inactive." xml:space="preserve">
-    <value>هذا المعالج غير نشط.</value>
   </data>
   <data name="This note belongs to a different patient." xml:space="preserve">
     <value>هذه الملاحظة تخص مريضًا آخر.</value>
@@ -1554,9 +1533,6 @@
   </data>
   <data name="Autosave stopped" xml:space="preserve">
     <value>توقف الحفظ التلقائي</value>
-  </data>
-  <data name="Choose the therapist who signs the note." xml:space="preserve">
-    <value>اختر المعالج الذي يوقّع الملاحظة.</value>
   </data>
   <data name="Confirm the note is accurate to sign it." xml:space="preserve">
     <value>أكّد أن الملاحظة دقيقة لتوقيعها.</value>
@@ -1807,44 +1783,8 @@
   <data name="This section isn't part of the form." xml:space="preserve">
     <value>هذا القسم ليس جزءًا من النموذج.</value>
   </data>
-  <data name="The patient's assigned therapist writes and signs the note." xml:space="preserve">
-    <value>المعالج المسؤول عن المريض هو من يكتب الملاحظة ويوقّعها.</value>
-  </data>
   <data name="Couldn't load this patient's details. Close this and try again." xml:space="preserve">
     <value>تعذّر تحميل بيانات هذا المريض. أغلق هذه النافذة وحاول مرة أخرى.</value>
-  </data>
-  <data name="This patient has no assigned therapist. Assign one before writing a note." xml:space="preserve">
-    <value>لا يوجد معالج مسؤول عن هذا المريض. عيّن معالجًا قبل كتابة ملاحظة.</value>
-  </data>
-  <data name="{0} is inactive. Assign an active therapist to this patient before writing a note." xml:space="preserve">
-    <value>{0} غير نشط. عيّن معالجًا نشطًا لهذا المريض قبل كتابة ملاحظة.</value>
-  </data>
-  <data name="Assign a therapist to this patient before writing a note." xml:space="preserve">
-    <value>عيّن معالجًا لهذا المريض قبل كتابة ملاحظة.</value>
-  </data>
-  <data name="A note is written by the patient's assigned therapist." xml:space="preserve">
-    <value>يكتب الملاحظةَ المعالجُ المسؤول عن المريض.</value>
-  </data>
-  <data name="This patient's therapist is inactive. Assign an active therapist first." xml:space="preserve">
-    <value>معالج هذا المريض غير نشط. عيّن معالجًا نشطًا أولًا.</value>
-  </data>
-  <data name="The note's therapist can't be changed." xml:space="preserve">
-    <value>لا يمكن تغيير معالج الملاحظة.</value>
-  </data>
-  <data name="{0} is no longer active. This note will be written and signed by {1}, the patient's therapist." xml:space="preserve">
-    <value>{0} لم يعد نشطًا. سيكتب هذه الملاحظة ويوقّعها {1}، معالج المريض.</value>
-  </data>
-  <data name="{0} is no longer active. Assign an active therapist to this patient to sign this note." xml:space="preserve">
-    <value>{0} لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض لتوقيع هذه الملاحظة.</value>
-  </data>
-  <data name="{0} is no longer active. Assign an active therapist to this patient to add an addendum." xml:space="preserve">
-    <value>{0} لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض لإضافة ملحق.</value>
-  </data>
-  <data name="{0} is no longer active. Addenda are now written by {1}, the patient's therapist." xml:space="preserve">
-    <value>{0} لم يعد نشطًا. يكتب الملاحق الآن {1}، معالج المريض.</value>
-  </data>
-  <data name="This note's therapist is no longer active. Assign an active therapist to this patient to continue." xml:space="preserve">
-    <value>معالج هذه الملاحظة لم يعد نشطًا. عيّن معالجًا نشطًا لهذا المريض للمتابعة.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>الإعدادات</value>
@@ -1930,8 +1870,8 @@
   <data name="Could not change the password. Please try again." xml:space="preserve">
     <value>تعذّر تغيير كلمة المرور. حاول مرة أخرى.</value>
   </data>
-  <data name="Password changed. Other devices have been signed out." xml:space="preserve">
-    <value>تم تغيير كلمة المرور. تم تسجيل الخروج من الأجهزة الأخرى.</value>
+  <data name="Password changed. Other devices are signed out within 15 minutes." xml:space="preserve">
+    <value>تم تغيير كلمة المرور. يتم تسجيل الخروج من الأجهزة الأخرى خلال 15 دقيقة.</value>
   </data>
   <data name="The file is empty." xml:space="preserve">
     <value>الملف فارغ.</value>
@@ -1999,8 +1939,8 @@
   <data name="Saved on this browser. Reports print in the language the panel is in." xml:space="preserve">
     <value>تُحفظ على هذا المتصفح. تُطبع التقارير بلغة لوحة الإدارة.</value>
   </data>
-  <data name="This browser stays signed in. Any other device using this account will need the new password." xml:space="preserve">
-    <value>يبقى هذا المتصفح مسجّل الدخول. أي جهاز آخر يستخدم هذا الحساب سيحتاج إلى كلمة المرور الجديدة.</value>
+  <data name="This browser stays signed in. Any other device needs the new password, and a profile left open there closes within 15 minutes." xml:space="preserve">
+    <value>يبقى هذا المتصفح مسجّل الدخول. أي جهاز آخر سيحتاج إلى كلمة المرور الجديدة، وأي ملف تُرك مفتوحًا عليه يُغلق خلال 15 دقيقة.</value>
   </data>
   <data name="Security" xml:space="preserve">
     <value>الأمان</value>
@@ -2025,5 +1965,254 @@
   </data>
   <data name="Clear mark" xml:space="preserve">
     <value>مسح العلامة</value>
+  </data>
+  <data name="Your session has expired. Choose your profile to continue." xml:space="preserve">
+    <value>انتهت جلستك. اختر ملفك الشخصي للمتابعة.</value>
+  </data>
+  <data name="Who's using PhysioLink?" xml:space="preserve">
+    <value>من يستخدم PhysioLink؟</value>
+  </data>
+  <data name="Choose your profile" xml:space="preserve">
+    <value>اختر ملفك الشخصي</value>
+  </data>
+  <data name="Choose your profile to continue." xml:space="preserve">
+    <value>اختر ملفك الشخصي للمتابعة.</value>
+  </data>
+  <data name="No therapists yet. A manager can add them from Management." xml:space="preserve">
+    <value>لا يوجد معالجون بعد. يمكن للمدير إضافتهم من الإدارة.</value>
+  </data>
+  <data name="PIN not set — ask your manager" xml:space="preserve">
+    <value>لم يتم تعيين الرقم السري — راجع مديرك</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>مقفل</value>
+  </data>
+  <data name="Locked — ask your manager" xml:space="preserve">
+    <value>مقفل — راجع مديرك</value>
+  </data>
+  <data name="Enter your 6-digit PIN" xml:space="preserve">
+    <value>أدخل رقمك السري المكوّن من 6 أرقام</value>
+  </data>
+  <data name="The PIN must be 6 digits." xml:space="preserve">
+    <value>يجب أن يتكوّن الرقم السري من 6 أرقام.</value>
+  </data>
+  <data name="Wrong PIN. Try again." xml:space="preserve">
+    <value>الرقم السري غير صحيح. حاول مرة أخرى.</value>
+  </data>
+  <data name="{0} of 6 digits entered" xml:space="preserve">
+    <value>تم إدخال {0} من 6 أرقام</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>مسح</value>
+  </data>
+  <data name="Delete the last digit" xml:space="preserve">
+    <value>حذف آخر رقم</value>
+  </data>
+  <data name="Keep me signed in — personal device only" xml:space="preserve">
+    <value>إبقائي مسجّل الدخول — على جهاز شخصي فقط</value>
+  </data>
+  <data name="Could not load the profiles. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل الملفات الشخصية. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Management" xml:space="preserve">
+    <value>الإدارة</value>
+  </data>
+  <data name="Manager" xml:space="preserve">
+    <value>المدير</value>
+  </data>
+  <data name="For clinic managers only." xml:space="preserve">
+    <value>لمديري العيادة فقط.</value>
+  </data>
+  <data name="No management profile has been set up for this clinic yet. Contact PhysioLink support." xml:space="preserve">
+    <value>لم يتم إعداد ملف إدارة لهذه العيادة بعد. تواصل مع دعم PhysioLink.</value>
+  </data>
+  <data name="Password not set — contact PhysioLink support" xml:space="preserve">
+    <value>لم يتم تعيين كلمة المرور — تواصل مع دعم PhysioLink</value>
+  </data>
+  <data name="Management password" xml:space="preserve">
+    <value>كلمة مرور الإدارة</value>
+  </data>
+  <data name="Enter the management password." xml:space="preserve">
+    <value>أدخل كلمة مرور الإدارة.</value>
+  </data>
+  <data name="Enter the management password to confirm." xml:space="preserve">
+    <value>أدخل كلمة مرور الإدارة للتأكيد.</value>
+  </data>
+  <data name="Confirm it's you — enter the password you open Management with." xml:space="preserve">
+    <value>أكّد هويتك — أدخل كلمة المرور التي تفتح بها الإدارة.</value>
+  </data>
+  <data name="Wrong password. Try again." xml:space="preserve">
+    <value>كلمة المرور غير صحيحة. حاول مرة أخرى.</value>
+  </data>
+  <data name="Locked after too many wrong passwords. Try again in 15 minutes." xml:space="preserve">
+    <value>تم القفل بعد محاولات خاطئة كثيرة. حاول مرة أخرى بعد 15 دقيقة.</value>
+  </data>
+  <data name="Back to profiles" xml:space="preserve">
+    <value>العودة إلى الملفات الشخصية</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>متابعة</value>
+  </data>
+  <data name="Choose a new PIN" xml:space="preserve">
+    <value>اختر رقمًا سريًا جديدًا</value>
+  </data>
+  <data name="Choose a new password" xml:space="preserve">
+    <value>اختر كلمة مرور جديدة</value>
+  </data>
+  <data name="Switch profile" xml:space="preserve">
+    <value>تبديل الملف</value>
+  </data>
+  <data name="My schedule" xml:space="preserve">
+    <value>جدولي</value>
+  </data>
+  <data name="You have no open slots. Open times in" xml:space="preserve">
+    <value>ليس لديك فترات متاحة. افتح أوقاتًا من</value>
+  </data>
+  <data name="Upcoming appointments stay as booked, with the therapist they were made with. Rebook them if needed:" xml:space="preserve">
+    <value>تبقى المواعيد القادمة كما حُجزت، مع المعالج الذي حُجزت معه. أعد حجزها عند الحاجة:</value>
+  </data>
+  <data name="{0} started this draft. You will save and sign it." xml:space="preserve">
+    <value>بدأ {0} هذه المسودة. ستحفظها وتوقّعها أنت.</value>
+  </data>
+  <data name="Failed to load exercises. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل التمارين. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Incorrect password. The therapist was not deactivated." xml:space="preserve">
+    <value>كلمة المرور غير صحيحة. لم يتم تعطيل المعالج.</value>
+  </data>
+  <data name="Another profile is open now. Switch back to {0} in the new tab, then press Save draft. Don't close this page: your changes are still here." xml:space="preserve">
+    <value>هناك ملف آخر مفتوح الآن. عُد إلى ملف {0} في التبويب الجديد، ثم اضغط حفظ المسودة. لا تغلق هذه الصفحة: تغييراتك ما زالت هنا.</value>
+  </data>
+  <data name="My PIN" xml:space="preserve">
+    <value>رقمي السري</value>
+  </data>
+  <data name="Change my PIN" xml:space="preserve">
+    <value>تغيير رقمي السري</value>
+  </data>
+  <data name="The 6 digits that open your profile. Don't share them, not even with your manager." xml:space="preserve">
+    <value>الأرقام الستة التي تفتح ملفك الشخصي. لا تشاركها مع أحد، ولا حتى مع مديرك.</value>
+  </data>
+  <data name="After a change, your other devices will ask for the new PIN." xml:space="preserve">
+    <value>بعد التغيير، ستطلب أجهزتك الأخرى الرقم السري الجديد.</value>
+  </data>
+  <data name="Choose your own PIN so only you can open your profile." xml:space="preserve">
+    <value>اختر رقمًا سريًا خاصًا بك حتى لا يفتح ملفك الشخصي أحد غيرك.</value>
+  </data>
+  <data name="Choose your own password so only you can open Management." xml:space="preserve">
+    <value>اختر كلمة مرور خاصة بك حتى لا يفتح الإدارة أحد غيرك.</value>
+  </data>
+  <data name="Step {0} of 3" xml:space="preserve">
+    <value>الخطوة {0} من 3</value>
+  </data>
+  <data name="Enter the temporary PIN you were given" xml:space="preserve">
+    <value>أدخل الرقم السري المؤقت الذي أُعطي لك</value>
+  </data>
+  <data name="Enter your current PIN" xml:space="preserve">
+    <value>أدخل رقمك السري الحالي</value>
+  </data>
+  <data name="Enter the new PIN again" xml:space="preserve">
+    <value>أدخل الرقم السري الجديد مرة أخرى</value>
+  </data>
+  <data name="The PINs don't match. Choose your new PIN again." xml:space="preserve">
+    <value>الرقمان غير متطابقين. اختر رقمك السري الجديد من جديد.</value>
+  </data>
+  <data name="That PIN is too easy to guess. Choose another one." xml:space="preserve">
+    <value>هذا الرقم سهل التخمين. اختر رقمًا آخر.</value>
+  </data>
+  <data name="Choose a PIN that is different from the current one." xml:space="preserve">
+    <value>اختر رقمًا سريًا مختلفًا عن الرقم الحالي.</value>
+  </data>
+  <data name="PIN changed. Your other devices will ask for the new one." xml:space="preserve">
+    <value>تم تغيير الرقم السري. ستطلب أجهزتك الأخرى الرقم الجديد.</value>
+  </data>
+  <data name="Management password changed. Your other devices will ask for the new one." xml:space="preserve">
+    <value>تم تغيير كلمة مرور الإدارة. ستطلب أجهزتك الأخرى كلمة المرور الجديدة.</value>
+  </data>
+  <data name="Temporary password you were given" xml:space="preserve">
+    <value>كلمة المرور المؤقتة التي أُعطيت لك</value>
+  </data>
+  <data name="Current management password" xml:space="preserve">
+    <value>كلمة مرور الإدارة الحالية</value>
+  </data>
+  <data name="Not the clinic login password: all your staff know that one." xml:space="preserve">
+    <value>ليست كلمة مرور دخول العيادة: فهي معروفة لجميع الموظفين.</value>
+  </data>
+  <data name="Change my management password" xml:space="preserve">
+    <value>تغيير كلمة مرور الإدارة الخاصة بي</value>
+  </data>
+  <data name="Opens your Management profile. Only you should know it." xml:space="preserve">
+    <value>تفتح ملف الإدارة الخاص بك. يجب ألا يعرفها أحد غيرك.</value>
+  </data>
+  <data name="Change the clinic login password" xml:space="preserve">
+    <value>تغيير كلمة مرور دخول العيادة</value>
+  </data>
+  <data name="Therapist PINs" xml:space="preserve">
+    <value>الأرقام السرية للمعالجين</value>
+  </data>
+  <data name="A temporary PIN is for handing over in person. The therapist chooses their own at the next unlock." xml:space="preserve">
+    <value>الرقم السري المؤقت يُسلَّم شخصيًا، ويختار المعالج رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Could not load the therapists. Reload the page to try again." xml:space="preserve">
+    <value>تعذّر تحميل المعالجين. أعد تحميل الصفحة للمحاولة مرة أخرى.</value>
+  </data>
+  <data name="PIN" xml:space="preserve">
+    <value>الرقم السري</value>
+  </data>
+  <data name="Reset PIN" xml:space="preserve">
+    <value>إعادة تعيين الرقم السري</value>
+  </data>
+  <data name="Set PIN" xml:space="preserve">
+    <value>تعيين رقم سري</value>
+  </data>
+  <data name="Not set" xml:space="preserve">
+    <value>غير معيّن</value>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>مؤقت</value>
+  </data>
+  <data name="Set" xml:space="preserve">
+    <value>معيّن</value>
+  </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>إلغاء القفل</value>
+  </data>
+  <data name="Temporary PIN" xml:space="preserve">
+    <value>الرقم السري المؤقت</value>
+  </data>
+  <data name="6 digits. They are signed out, and choose their own PIN when they next unlock." xml:space="preserve">
+    <value>6 أرقام. سيتم تسجيل خروج المعالج، وسيختار رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Save PIN" xml:space="preserve">
+    <value>حفظ الرقم السري</value>
+  </data>
+  <data name="Temporary PIN saved for {0}. They choose their own when they next unlock." xml:space="preserve">
+    <value>تم حفظ الرقم السري المؤقت لـ {0}. سيختار المعالج رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Could not save the PIN. Please try again." xml:space="preserve">
+    <value>تعذّر حفظ الرقم السري. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="{0} can try their PIN again." xml:space="preserve">
+    <value>يمكن لـ {0} إدخال الرقم السري من جديد.</value>
+  </data>
+  <data name="Could not unlock the profile. Please try again." xml:space="preserve">
+    <value>تعذّر إلغاء قفل الملف. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Initial PIN" xml:space="preserve">
+    <value>الرقم السري الأولي</value>
+  </data>
+  <data name="6 digits. Give it to them in person: they choose their own at the first unlock." xml:space="preserve">
+    <value>6 أرقام. سلّمه للمعالج شخصيًا، وسيختار رقمه الخاص عند فتح ملفه لأول مرة.</value>
+  </data>
+  <data name="Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate." xml:space="preserve">
+    <value>عدد المرضى المعيّنين لهذا المعالج: {0}. انقلهم إلى معالج آخر ثم ألغِ تفعيله.</value>
+  </data>
+  <data name="Change the clinic login password?" xml:space="preserve">
+    <value>هل تريد تغيير كلمة مرور دخول العيادة؟</value>
+  </data>
+  <data name="The removed therapist knows the current one." xml:space="preserve">
+    <value>المعالج الذي تمت إزالته يعرف كلمة المرور الحالية.</value>
+  </data>
+  <data name="Not now" xml:space="preserve">
+    <value>ليس الآن</value>
   </data>
 </root>

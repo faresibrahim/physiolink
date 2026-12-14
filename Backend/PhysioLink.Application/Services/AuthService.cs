@@ -13,14 +13,16 @@ namespace PhysioLink.Application.Services
         private readonly ITokenService _tokenService;
         private readonly IUserRepository _userRepository;
         private readonly IPatientRepository _patientRepository;
+        private readonly IAuthSessionService _sessions;
 
 
-        public AuthService(IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IUserRepository userRepository, IPatientRepository patientRepository)
+        public AuthService(IPasswordHasher<ApplicationUser> passwordHasher, ITokenService tokenService, IUserRepository userRepository, IPatientRepository patientRepository, IAuthSessionService sessions)
         {
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
             _userRepository = userRepository;
             _patientRepository = patientRepository;
+            _sessions = sessions;
         }
 
 
@@ -49,6 +51,11 @@ namespace PhysioLink.Application.Services
                 return null;
             }
 
+            if (user.Role == UserRoles.ClinicAdmin)
+            {
+                return await StartClinicSessionAsync(user);
+            }
+
             // LoginAsync � after password verification passes:
             var (accessToken, refreshToken) = await IssueTokensAsync(user);
 
@@ -65,23 +72,6 @@ namespace PhysioLink.Application.Services
                 MustChangePassword = user.MustChangePassword
             };
 
-        }
-
-        public async Task<bool> VerifyPasswordAsync(Guid userId, string password)
-        {
-            if (string.IsNullOrWhiteSpace(password))
-            {
-                return false;
-            }
-
-            var user = await _userRepository.GetUserByIdAsync(userId);
-            if (user == null)
-            {
-                return false;
-            }
-
-            var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
-            return result != PasswordVerificationResult.Failed;
         }
 
         public async Task<bool> LogoutAsync(string token)
@@ -101,14 +91,23 @@ namespace PhysioLink.Application.Services
             return true;
             }
 
-            return false;
+            var session = await _sessions.FindClinicSessionAsync(token);
+            if (session == null)
+            {
+                return false;
+            }
 
+            await _sessions.EndAsync(session);
+            return true;
         }
 
         public async Task<AuthResponseDto?> RefreshAsync(string token)
         {
             var user = await _userRepository.GetUserByTokenAsync(token);
-            if(user == null) {return null;}
+            if(user == null) {return await RefreshClinicSessionAsync(token);}
+
+            // A clinic login from before sessions were per device: sign in again.
+            if (user.Role == UserRoles.ClinicAdmin) {return null;}
             
             if (user.RefreshTokenExpiry < DateTime.UtcNow)
             {
@@ -181,7 +180,7 @@ namespace PhysioLink.Application.Services
             };
         }
 
-        public async Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword)
+        public async Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword, string? deviceRefreshToken = null)
         {
             if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
             {
@@ -203,20 +202,60 @@ namespace PhysioLink.Application.Services
             user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
             user.MustChangePassword = false;
 
-            // One UpdateAsync saves the new hash and the rotated refresh token.
-            var (accessToken, refreshToken) = await IssueTokensAsync(user);
+            // In this order, so nobody can sign back in with the old password in between.
+            await _userRepository.UpdateAsync(user);
+            // Open profiles too, or a lost tablet with one open would go on working. Only the
+            // profile open on the device doing this stays.
+            var here = string.IsNullOrEmpty(deviceRefreshToken)
+                ? null
+                : await _sessions.FindProfileSessionAsync(deviceRefreshToken);
+            await _sessions.EndAllAsync(user.ApplicationUserId,
+                here?.ApplicationUserId == user.ApplicationUserId ? here.AuthSessionId : null);
+            return await StartClinicSessionAsync(user);
+        }
 
+        private async Task<AuthResponseDto> StartClinicSessionAsync(ApplicationUser user)
+        {
             return new AuthResponseDto
             {
-                AccessToken = accessToken,
-                RefreshToken = refreshToken,
+                AccessToken = _tokenService.GenerateClinicSessionToken(user),
+                RefreshToken = await _sessions.StartClinicSessionAsync(user.ApplicationUserId),
                 ClinicName = await _userRepository.GetClinicNameAsync(user.ClinicId),
+                // The panel admits this account by its role, though the token has none.
                 Role = user.Role,
-                MustChangePassword = false
+                MustChangePassword = user.MustChangePassword
             };
         }
 
-        // Issues a fresh access token and rotates the refresh token onto the user
+        private async Task<AuthResponseDto?> RefreshClinicSessionAsync(string token)
+        {
+            var session = await _sessions.FindClinicSessionAsync(token);
+            if (session == null)
+            {
+                return null;
+            }
+
+            var user = await _userRepository.GetUserByIdAsync(session.ApplicationUserId);
+            if (user == null)
+            {
+                return null;
+            }
+
+            var refreshToken = await _sessions.RotateAsync(session, token);
+            if (refreshToken == null)
+            {
+                return null;
+            }
+
+            return new AuthResponseDto
+            {
+                AccessToken = _tokenService.GenerateClinicSessionToken(user),
+                RefreshToken = refreshToken,
+                MustChangePassword = user.MustChangePassword
+            };
+        }
+
+        // Patients only: issues a fresh access token and rotates the refresh token onto the user
         // (7-day sliding expiry), persisting the change with a single UpdateAsync.
         // Any other pending edits already made to `user` are saved in the same call.
         private async Task<(string AccessToken, string RefreshToken)> IssueTokensAsync(ApplicationUser user)

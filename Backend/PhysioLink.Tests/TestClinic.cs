@@ -17,6 +17,9 @@ internal static class TestClinic
     // put in them. Raw SQL so soft-deleted rows (hidden by the query filter) go too.
     public static async Task RemoveAsync(PhysioLinkDbContext db, params Guid[] clinicIds)
     {
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicalNoteAddenda" WHERE "ClinicId" = ANY({clinicIds})""");
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicalNotes" WHERE "ClinicId" = ANY({clinicIds})""");
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "PatientAttachments" WHERE "ClinicId" = ANY({clinicIds})""");
         // Break the self-reference first so the order appointments go in doesn't matter.
         await db.Database.ExecuteSqlAsync(
             $"""UPDATE "Appointments" SET "RescheduleOfAppointmentId" = NULL WHERE "ClinicId" = ANY({clinicIds})""");
@@ -26,6 +29,8 @@ internal static class TestClinic
         await db.Database.ExecuteSqlAsync(
             $"""DELETE FROM "ExerciseAssignments" WHERE "PatientId" IN (SELECT "PatientId" FROM "Patients" WHERE "ClinicId" = ANY({clinicIds}))""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Patients" WHERE "ClinicId" = ANY({clinicIds})""");
+        // Takes the sign-in sessions with it (cascade), as do the users.
+        await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicProfiles" WHERE "ClinicId" = ANY({clinicIds})""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Users" WHERE "ClinicId" = ANY({clinicIds})""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Therapists" WHERE "ClinicId" = ANY({clinicIds})""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Clinics" WHERE "ClinicId" = ANY({clinicIds})""");

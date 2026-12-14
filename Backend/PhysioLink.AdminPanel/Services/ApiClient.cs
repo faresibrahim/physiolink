@@ -4,128 +4,170 @@ namespace PhysioLink.AdminPanel.Services;
 public class ApiClient
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IWebHostEnvironment _environment;
+    private readonly PanelSession _session;
 
-    // Tokens refreshed during THIS request. ApiClient is registered scoped, so these
-    // live for exactly one HTTP request. The refresh token rotates on every use, and
-    // Response.Cookies written mid-request are NOT reflected back into Request.Cookies —
-    // so without this, a page that makes several API calls would re-read the same expired
-    // access token and re-send the already-rotated (now dead) refresh token on every call
-    // after the first, failing them all. Once one call refreshes, the rest reuse these.
-    private string? _refreshedAccessToken;
-    private string? _refreshedRefreshToken;
-    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    // The panel signs in twice: the clinic's shared login, whose token can only list and
+    // unlock profiles, and then a profile, whose token every other call uses.
+    private readonly TokenPair _clinic;
+    private readonly TokenPair _profile;
 
-    public ApiClient(IHttpClientFactory httpClientFactory, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment environment)
+    public ApiClient(IHttpClientFactory httpClientFactory, PanelSession session)
     {
         _httpClientFactory = httpClientFactory;
-        _httpContextAccessor = httpContextAccessor;
-        _environment = environment;
+        _session = session;
+        _clinic  = new TokenPair(SessionKind.Clinic, session, PanelSession.ClinicTokenCookie, PanelSession.ClinicRefreshCookie);
+        _profile = new TokenPair(SessionKind.Profile, session, PanelSession.ProfileTokenCookie, PanelSession.ProfileRefreshCookie);
     }
 
     // -------------------------------------------------------------------------
     // Infrastructure
     // -------------------------------------------------------------------------
 
-    // Prefer the token refreshed earlier in this request over the (stale) cookie.
-    private string? CurrentAccessToken =>
-        _refreshedAccessToken ?? _httpContextAccessor.HttpContext?.Request.Cookies["auth_token"];
-
-    private string? CurrentRefreshToken =>
-        _refreshedRefreshToken ?? _httpContextAccessor.HttpContext?.Request.Cookies["refresh_token"];
-
-    private HttpClient CreateAuthenticatedClient()
+    // One sign-in's tokens during THIS request. ApiClient is registered scoped, so these
+    // live for exactly one HTTP request. The refresh token rotates on every use, and
+    // Response.Cookies written mid-request are NOT reflected back into Request.Cookies —
+    // so without this, a page that makes several API calls would re-read the same expired
+    // access token and re-send the already-rotated (now dead) refresh token on every call
+    // after the first, failing them all. Once one call refreshes, the rest reuse these.
+    private sealed class TokenPair(SessionKind kind, PanelSession session, string accessCookie, string refreshCookie)
     {
-        var client = _httpClientFactory.CreateClient("PhysioLinkApi");
-        var token  = CurrentAccessToken;
-        if (!string.IsNullOrEmpty(token))
-            client.DefaultRequestHeaders.Authorization =
-                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-        return client;
+        private string? _access;
+        private string? _refresh;
+
+        public SessionKind Kind { get; } = kind;
+        public SemaphoreSlim RefreshLock { get; } = new(1, 1);
+
+        // Prefer the token refreshed earlier in this request over the (stale) cookie.
+        public string? Access => _access ?? session.Read(accessCookie);
+        public string? Refresh => _refresh ?? session.Read(refreshCookie);
+
+        // Another call already refreshed past the token this one was rejected with.
+        public bool IsNewerThan(string? rejectedToken) => _access is not null && _access != rejectedToken;
+
+        public void Set(string access, string refresh)
+        {
+            _access = access;
+            _refresh = refresh;
+        }
     }
 
-    private CookieOptions TokenCookieOptions() => new CookieOptions
+    private HttpClient CreateClient(string? accessToken = null)
     {
-        HttpOnly = true,
-        Secure   = !_environment.IsDevelopment(),
-        SameSite = SameSiteMode.Strict,
-        Expires  = DateTimeOffset.UtcNow.AddHours(8)
-    };
+        var client = _httpClientFactory.CreateClient("PhysioLinkApi");
+        if (!string.IsNullOrEmpty(accessToken))
+            client.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        return client;
+    }
 
     // -------------------------------------------------------------------------
     // Token refresh core
     // -------------------------------------------------------------------------
 
-    // Public entry kept for the login flow / callers that just want fresh tokens.
-    public async Task<LoginResponse?> RefreshAsync()
-    {
-        var refreshToken = CurrentRefreshToken;
-        if (string.IsNullOrEmpty(refreshToken)) return null;
-
-        var client   = _httpClientFactory.CreateClient("PhysioLinkApi");   // unauthenticated
-        var response = await client.PostAsJsonAsync("api/v1/auth/refresh", new { RefreshToken = refreshToken });
-        if (!response.IsSuccessStatusCode) return null;
-
-        return await response.Content.ReadFromJsonAsync<LoginResponse>();
-    }
-
-    // Refreshes the session at most once per request. `expiredAccessToken` is the token
-    // the caller was holding when it got a 401; if another call already rotated past it
+    // Refreshes one sign-in at most once per request. `rejectedToken` is the token the
+    // caller was holding when it got a 401; if another call already rotated past it
     // while we waited on the lock, we skip a second (double-rotating) refresh.
     // Returns true if we now hold a usable access token; false if the session is dead.
-    private async Task<bool> TryRefreshAsync(string? expiredAccessToken)
+    private async Task<bool> TryRefreshAsync(TokenPair tokens, string? rejectedToken)
     {
-        await _refreshLock.WaitAsync();
+        await tokens.RefreshLock.WaitAsync();
         try
         {
-            if (_refreshedAccessToken is not null && _refreshedAccessToken != expiredAccessToken)
-                return true;
+            if (tokens.IsNewerThan(rejectedToken)) return true;
+            if (string.IsNullOrEmpty(tokens.Refresh)) return false;
 
-            var refreshed = await RefreshAsync();
-            if (refreshed?.AccessToken is null || refreshed.RefreshToken is null)
-                return false;
-
-            _refreshedAccessToken  = refreshed.AccessToken;
-            _refreshedRefreshToken = refreshed.RefreshToken;
-
-            // Persist for the NEXT request too.
-            var opts = TokenCookieOptions();
-            var http = _httpContextAccessor.HttpContext!;
-            http.Response.Cookies.Append("auth_token",    refreshed.AccessToken,  opts);
-            http.Response.Cookies.Append("refresh_token", refreshed.RefreshToken, opts);
-            return true;
+            return tokens.Kind == SessionKind.Profile
+                ? await RefreshProfileAsync(tokens.Refresh)
+                : await RefreshClinicAsync(tokens.Refresh);
         }
         finally
         {
-            _refreshLock.Release();
+            tokens.RefreshLock.Release();
         }
     }
 
-    // Runs a call, refreshing once on 401. Throws SessionExpiredException when the
-    // session can no longer be refreshed. Returns the (possibly retried) response.
+    private async Task<bool> RefreshProfileAsync(string refreshToken)
+    {
+        using var response = await CreateClient().PostAsJsonAsync("api/v1/profiles/refresh", new { RefreshToken = refreshToken });
+        if (!response.IsSuccessStatusCode) return false;
+
+        var session = await response.Content.ReadFromJsonAsync<ProfileSessionResponse>();
+        if (string.IsNullOrEmpty(session?.AccessToken) || string.IsNullOrEmpty(session.RefreshToken)) return false;
+
+        _profile.Set(session.AccessToken, session.RefreshToken);
+        _session.StoreProfileTokens(session);   // for the NEXT request too
+        return true;
+    }
+
+    private async Task<bool> RefreshClinicAsync(string refreshToken)
+    {
+        using var response = await CreateClient().PostAsJsonAsync("api/v1/auth/refresh", new { RefreshToken = refreshToken });
+        if (!response.IsSuccessStatusCode) return false;
+
+        return StoreClinicTokens(await response.Content.ReadFromJsonAsync<LoginResponse>());
+    }
+
+    private bool StoreClinicTokens(LoginResponse? tokens)
+    {
+        if (string.IsNullOrEmpty(tokens?.AccessToken) || string.IsNullOrEmpty(tokens.RefreshToken)) return false;
+
+        _clinic.Set(tokens.AccessToken, tokens.RefreshToken);
+        _session.StoreClinicTokens(tokens.AccessToken, tokens.RefreshToken);
+        return true;
+    }
+
+    // Runs a call, refreshing once when the token is rejected. Throws
+    // SessionExpiredException when that session can no longer be refreshed. Returns the
+    // (possibly retried) response: only a 401 ever refreshes, so a 403, a 404 or a
+    // server error never ends anyone's session.
+    private async Task<HttpResponseMessage> SendAsync(
+        TokenPair tokens, Func<HttpClient, Task<HttpResponseMessage>> call, Func<HttpResponseMessage, bool> tokenRejected)
+    {
+        var usedToken = tokens.Access;
+        var response  = await call(CreateClient(usedToken));
+        if (!tokenRejected(response)) return response;
+
+        response.Dispose();
+        if (!await TryRefreshAsync(tokens, usedToken))
+            throw new SessionExpiredException(tokens.Kind);
+
+        var retry = await call(CreateClient(tokens.Access));
+        if (!tokenRejected(retry)) return retry;
+
+        retry.Dispose();
+        throw new SessionExpiredException(tokens.Kind);
+    }
+
+    private static bool IsUnauthorized(HttpResponseMessage response) =>
+        response.StatusCode == System.Net.HttpStatusCode.Unauthorized;
+
+    // Every normal call: the unlocked profile's token.
     private async Task<HttpResponseMessage> ExecuteRawWithRefreshAsync(Func<HttpClient, Task<HttpResponseMessage>> call)
     {
-        var usedToken = CurrentAccessToken;
-        var response  = await call(CreateAuthenticatedClient());
+        var response = await SendAsync(_profile, call, IsUnauthorized);
 
-        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
-            return response;
+        // The PIN or password became a temporary one without this browser knowing.
+        // Unlocking again leads to the page that replaces it.
+        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden
+            && await ReadErrorCodeAsync(response) == "must_change_secret")
+        {
+            response.Dispose();
+            throw new SessionExpiredException(SessionKind.Profile);
+        }
+        return response;
+    }
 
-        if (!await TryRefreshAsync(usedToken))
-            throw new SessionExpiredException();
-
-        var retry = await call(CreateAuthenticatedClient());
-        if (retry.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            throw new SessionExpiredException();
-
-        return retry;
+    // The API's { code }, or null when the body has none.
+    private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response)
+    {
+        try { return (await response.Content.ReadFromJsonAsync<ErrorMessageResponse>())?.Code; }
+        catch { return null; /* empty or non-JSON body */ }
     }
 
     // Returns a deserialized T, or null on a non-auth failure. Throws on expired session.
     private async Task<T?> ExecuteWithRefreshAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
     {
-        var response = await ExecuteRawWithRefreshAsync(call);
+        using var response = await ExecuteRawWithRefreshAsync(call);
         if (!response.IsSuccessStatusCode) return default;
         return await response.Content.ReadFromJsonAsync<T>();
     }
@@ -133,67 +175,109 @@ public class ApiClient
     // Returns true on success, false on a non-auth failure. Throws on expired session.
     private async Task<bool> ExecuteWithRefreshAsync(Func<HttpClient, Task<HttpResponseMessage>> call)
     {
-        var response = await ExecuteRawWithRefreshAsync(call);
+        using var response = await ExecuteRawWithRefreshAsync(call);
         return response.IsSuccessStatusCode;
     }
 
     // -------------------------------------------------------------------------
-    // New-pattern overloads — lambda handles response checking + deserialization.
-    // These can't see the 401 themselves, so a null/false result triggers one refresh
-    // attempt: if the session is still alive the retry runs; if the refresh fails the
-    // session is genuinely gone and we throw. Disambiguated from the HttpResponseMessage
-    // overloads by lambda return type.
-    // -------------------------------------------------------------------------
-
-    // lambda returns T? (null = failure)
-    private async Task<T?> ExecuteWithRefreshAsync<T>(Func<HttpClient, Task<T?>> call) where T : class
-    {
-        var usedToken = CurrentAccessToken;
-        var result    = await call(CreateAuthenticatedClient());
-        if (result is not null) return result;
-
-        if (!await TryRefreshAsync(usedToken))
-            throw new SessionExpiredException();
-
-        return await call(CreateAuthenticatedClient());
-    }
-
-    // lambda returns bool (false = failure)
-    private async Task<bool> ExecuteWithRefreshAsync(Func<HttpClient, Task<bool>> call)
-    {
-        var usedToken = CurrentAccessToken;
-        if (await call(CreateAuthenticatedClient())) return true;
-
-        if (!await TryRefreshAsync(usedToken))
-            throw new SessionExpiredException();
-
-        return await call(CreateAuthenticatedClient());
-    }
-
-    // -------------------------------------------------------------------------
-    // Auth
+    // Auth: the clinic login
     // -------------------------------------------------------------------------
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest loginRequest)
     {
-        var client   = _httpClientFactory.CreateClient("PhysioLinkApi");
-        var response = await client.PostAsJsonAsync("api/v1/auth/login", loginRequest);
+        using var response = await CreateClient().PostAsJsonAsync("api/v1/auth/login", loginRequest);
         if (!response.IsSuccessStatusCode) return null;
         return await response.Content.ReadFromJsonAsync<LoginResponse>();
     }
 
-    // Re-authenticates the signed-in user before a destructive action. The API resolves
-    // the account from the bearer token, so only the password travels. Returns false for
-    // a wrong password (API answers 400, which keeps 401 meaning "token expired").
+    // Asks for the owner's own (management) password again before a destructive action.
+    // The API resolves the profile from the bearer token, so only the password travels.
+    // Returns false for a wrong password (API answers 400, which keeps 401 meaning
+    // "token expired").
     public Task<bool> VerifyPasswordAsync(string password)
         => ExecuteWithRefreshAsync(
                c => c.PostAsJsonAsync("api/v1/auth/verify-password", new { Password = password }));
 
-    public async Task<bool> LogoutAsync(string refreshToken)
+    // Ends both sign-ins on the API. The profile's and the clinic's are separate there.
+    public async Task LogoutAsync()
     {
-        var client   = CreateAuthenticatedClient();
-        var response = await client.PostAsJsonAsync("api/v1/auth/logout", new { RefreshToken = refreshToken });
-        return response.IsSuccessStatusCode;
+        await SwitchProfileAsync();
+
+        if (_clinic.Refresh is { Length: > 0 } refreshToken)
+            (await CreateClient().PostAsJsonAsync("api/v1/auth/logout", new { RefreshToken = refreshToken })).Dispose();
+    }
+
+    // -------------------------------------------------------------------------
+    // Profiles: the picker. Listing and unlocking use the clinic's token.
+    // -------------------------------------------------------------------------
+
+    // Null when the API couldn't answer.
+    public async Task<List<ProfileSummaryResponse>?> GetProfilesAsync()
+    {
+        using var response = await SendAsync(_clinic, c => c.GetAsync("api/v1/profiles"), IsUnauthorized);
+        if (!response.IsSuccessStatusCode) return null;
+        return await response.Content.ReadFromJsonAsync<List<ProfileSummaryResponse>>();
+    }
+
+    public async Task<UnlockResponse> UnlockProfileAsync(Guid profileId, string secret, bool keepSignedIn)
+    {
+        // A wrong PIN and an expired clinic token are both a 401. Only a rejected token
+        // carries this header, and it never reached the PIN check, so the retry after a
+        // refresh can't cost someone a second attempt.
+        static bool ClinicTokenRejected(HttpResponseMessage r) => IsUnauthorized(r) && r.Headers.WwwAuthenticate.Count > 0;
+
+        using var response = await SendAsync(_clinic,
+            c => c.PostAsJsonAsync($"api/v1/profiles/{profileId}/unlock", new { Secret = secret, KeepSignedIn = keepSignedIn }),
+            ClinicTokenRejected);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var session = await response.Content.ReadFromJsonAsync<ProfileSessionResponse>();
+            return string.IsNullOrEmpty(session?.AccessToken)
+                ? new UnlockResponse(UnlockStatus.Failed)
+                : new UnlockResponse(UnlockStatus.Unlocked, session);
+        }
+
+        return new UnlockResponse(response.StatusCode switch
+        {
+            System.Net.HttpStatusCode.Unauthorized => UnlockStatus.WrongSecret,
+            System.Net.HttpStatusCode.Locked       => UnlockStatus.Locked,
+            System.Net.HttpStatusCode.Conflict     => UnlockStatus.NotSet,
+            System.Net.HttpStatusCode.BadRequest   => UnlockStatus.Malformed,
+            _                                      => UnlockStatus.Failed
+        });
+    }
+
+    // Replaces the unlocked profile's own PIN or password. Returns its new session, or
+    // the API's code for why not: wrong_secret, locked, invalid_secret, weak_secret or
+    // same_secret (null for anything else).
+    public async Task<(ProfileSessionResponse? Session, string? Code)> ChangeSecretAsync(string currentSecret, string newSecret)
+    {
+        // The refresh token is read inside the call: a refresh on the way replaces it.
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PostAsJsonAsync("api/v1/profiles/me/secret",
+            new { CurrentSecret = currentSecret, NewSecret = newSecret, RefreshToken = _profile.Refresh }));
+        if (!response.IsSuccessStatusCode)
+            return (null, await ReadErrorCodeAsync(response));
+
+        var session = await response.Content.ReadFromJsonAsync<ProfileSessionResponse>();
+        if (string.IsNullOrEmpty(session?.AccessToken)) return (null, null);
+
+        _profile.Set(session.AccessToken, session.RefreshToken);
+        return (session, null);
+    }
+
+    // Ends the profile's session on the API, refreshing first if its token has run out.
+    // One that can't be refreshed any more is over already.
+    public async Task SwitchProfileAsync()
+    {
+        if (string.IsNullOrEmpty(_profile.Refresh)) return;
+        try
+        {
+            // Read inside the call: a refresh on the way replaces the token.
+            (await ExecuteRawWithRefreshAsync(
+                c => c.PostAsJsonAsync("api/v1/profiles/switch", new { RefreshToken = _profile.Refresh }))).Dispose();
+        }
+        catch (SessionExpiredException) { }
     }
 
     // -------------------------------------------------------------------------
@@ -213,7 +297,7 @@ public class ApiClient
     // refresh token twice and sign them out. The caller handles the 401 instead.
     public async Task<(System.Net.HttpStatusCode Status, List<DashboardActivityItem> Items)> GetDashboardActivityAsync()
     {
-        using var response = await CreateAuthenticatedClient().GetAsync("api/v1/admin/dashboard/activity");
+        using var response = await CreateClient(_profile.Access).GetAsync("api/v1/admin/dashboard/activity");
         var items = response.IsSuccessStatusCode
             ? await response.Content.ReadFromJsonAsync<List<DashboardActivityItem>>()
             : null;
@@ -240,9 +324,33 @@ public class ApiClient
         => ExecuteWithRefreshAsync(
                c => c.PutAsJsonAsync($"api/v1/admin/therapists/{id}", request));
 
-    public Task<bool> DeactivateTherapistAsync(Guid id)
-        => ExecuteWithRefreshAsync(
-               c => c.DeleteAsync($"api/v1/admin/therapists/{id}"));
+    public async Task<RemoveTherapistResponse> DeactivateTherapistAsync(Guid id)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(c => c.DeleteAsync($"api/v1/admin/therapists/{id}"));
+        if (response.IsSuccessStatusCode) return new RemoveTherapistResponse(true);
+
+        // The only 409 here: they still have patients.
+        if (response.StatusCode != System.Net.HttpStatusCode.Conflict) return new RemoveTherapistResponse(false);
+        var refused = await response.Content.ReadFromJsonAsync<RemoveTherapistResponse>();
+        return new RemoveTherapistResponse(false, refused?.Patients ?? 0);
+    }
+
+    // -------------------------------------------------------------------------
+    // Therapist PINs (the owner's)
+    // -------------------------------------------------------------------------
+
+    // Null when the API couldn't answer.
+    public Task<List<TherapistPinResponse>?> GetTherapistPinsAsync()
+        => ExecuteWithRefreshAsync<List<TherapistPinResponse>>(
+               c => c.GetAsync("api/v1/profiles/therapists"));
+
+    public Task<TherapistPinResponse?> ResetPinAsync(Guid profileId, string temporaryPin)
+        => ExecuteWithRefreshAsync<TherapistPinResponse>(
+               c => c.PostAsJsonAsync($"api/v1/profiles/{profileId}/reset-pin", new { TemporaryPin = temporaryPin }));
+
+    public Task<TherapistPinResponse?> UnlockTherapistAsync(Guid profileId)
+        => ExecuteWithRefreshAsync<TherapistPinResponse>(
+               c => c.PostAsync($"api/v1/profiles/{profileId}/unlock-account", null));
 
     // -------------------------------------------------------------------------
     // Patients
@@ -425,25 +533,20 @@ public class ApiClient
     public Task<bool> RemoveClinicLogoAsync()
         => ExecuteWithRefreshAsync(c => c.DeleteAsync("api/v1/admin/settings/clinic/logo"));
 
-    // On success the API rotates the session; the new tokens are stored here (for the
-    // rest of this request and as cookies for the next), so the admin stays signed in.
+    // The clinic's shared login password. The API signs every other device out, open
+    // profiles included, and hands back a new clinic session for this one.
     public async Task<(bool Success, string? Error)> ChangeAdminPasswordAsync(ChangeAdminPasswordRequest request)
     {
-        using var response = await ExecuteRawWithRefreshAsync(
-            c => c.PostAsJsonAsync("api/v1/admin/settings/password", request));
+        using var response = await ExecuteRawWithRefreshAsync(c =>
+        {
+            // Read inside the call: a refresh on the way replaces the token.
+            request.RefreshToken = _profile.Refresh;
+            return c.PostAsJsonAsync("api/v1/admin/settings/password", request);
+        });
         if (!response.IsSuccessStatusCode)
             return (false, await ReadMessageAsync(response));
 
-        var tokens = await response.Content.ReadFromJsonAsync<LoginResponse>();
-        if (tokens?.AccessToken is { } access && tokens.RefreshToken is { } refresh)
-        {
-            _refreshedAccessToken = access;
-            _refreshedRefreshToken = refresh;
-            var opts = TokenCookieOptions();
-            var http = _httpContextAccessor.HttpContext!;
-            http.Response.Cookies.Append("auth_token", access, opts);
-            http.Response.Cookies.Append("refresh_token", refresh, opts);
-        }
+        StoreClinicTokens(await response.Content.ReadFromJsonAsync<LoginResponse>());
         return (true, null);
     }
 
@@ -492,43 +595,31 @@ public class ApiClient
 
     public async Task<List<ExerciseResponse>?> GetExercisesAsync(string? search = null, string? difficulty = null, string? category = null)
     {
-        return await ExecuteWithRefreshAsync(async client =>
+        var url = "api/v1/admin/exercises";
+        var qs  = new List<string>();
+        if (!string.IsNullOrEmpty(search))     qs.Add($"search={Uri.EscapeDataString(search)}");
+        if (!string.IsNullOrEmpty(difficulty)) qs.Add($"difficulty={Uri.EscapeDataString(difficulty)}");
+        if (!string.IsNullOrEmpty(category))   qs.Add($"category={Uri.EscapeDataString(category)}");
+        if (qs.Count > 0) url += "?" + string.Join("&", qs);
+
+        try
         {
-            var url = "api/v1/admin/exercises";
-            var qs  = new List<string>();
-            if (!string.IsNullOrEmpty(search))     qs.Add($"search={Uri.EscapeDataString(search)}");
-            if (!string.IsNullOrEmpty(difficulty)) qs.Add($"difficulty={Uri.EscapeDataString(difficulty)}");
-            if (!string.IsNullOrEmpty(category))   qs.Add($"category={Uri.EscapeDataString(category)}");
-            if (qs.Count > 0) url += "?" + string.Join("&", qs);
-
-            var response = await client.GetAsync(url);
-            if (!response.IsSuccessStatusCode) return null;
-
-            try
-            {
-                return await response.Content.ReadFromJsonAsync<List<ExerciseResponse>>();
-            }
-            catch (System.Text.Json.JsonException)
-            {
-                // Deserialization failed (e.g. unexpected enum format from API).
-                // Return null so the caller can handle gracefully.
-                return null;
-            }
-        });
+            return await ExecuteWithRefreshAsync<List<ExerciseResponse>>(c => c.GetAsync(url));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Deserialization failed (e.g. unexpected enum format from API).
+            // Return null so the caller can handle gracefully.
+            return null;
+        }
     }
 
     public Task<ExerciseResponse?> GetExerciseByIdAsync(Guid id)
         => ExecuteWithRefreshAsync<ExerciseResponse>(
                c => c.GetAsync($"api/v1/admin/exercises/{id}"));
 
-    public async Task<bool> CreateExerciseAsync(CreateExerciseRequest request)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.PostAsJsonAsync("api/v1/admin/exercises", request);
-            return response.IsSuccessStatusCode;
-        });
-    }
+    public Task<bool> CreateExerciseAsync(CreateExerciseRequest request)
+        => ExecuteWithRefreshAsync(c => c.PostAsJsonAsync("api/v1/admin/exercises", request));
 
     // -------------------------------------------------------------------------
     // Assignments
@@ -538,89 +629,56 @@ public class ApiClient
         => ExecuteWithRefreshAsync<AssignmentResponse>(
                c => c.GetAsync($"api/v1/admin/assignments/{assignmentId}"));
 
-    public async Task<bool> AssignExerciseAsync(Guid patientId, AssignExerciseRequest request)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.PostAsJsonAsync($"api/v1/admin/patients/{patientId}/assignments", request);
-            return response.IsSuccessStatusCode;
-        });
-    }
+    public Task<bool> AssignExerciseAsync(Guid patientId, AssignExerciseRequest request)
+        => ExecuteWithRefreshAsync(c => c.PostAsJsonAsync($"api/v1/admin/patients/{patientId}/assignments", request));
 
-    public async Task<bool> UpdateAssignmentAsync(Guid assignmentId, UpdateAssignmentRequest request)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.PutAsJsonAsync($"api/v1/admin/assignments/{assignmentId}", request);
-            return response.IsSuccessStatusCode;
-        });
-    }
+    public Task<bool> UpdateAssignmentAsync(Guid assignmentId, UpdateAssignmentRequest request)
+        => ExecuteWithRefreshAsync(c => c.PutAsJsonAsync($"api/v1/admin/assignments/{assignmentId}", request));
 
-    public async Task<bool> DeleteAssignmentAsync(Guid assignmentId)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.DeleteAsync($"api/v1/admin/assignments/{assignmentId}");
-            return response.IsSuccessStatusCode;
-        });
-    }
+    public Task<bool> DeleteAssignmentAsync(Guid assignmentId)
+        => ExecuteWithRefreshAsync(c => c.DeleteAsync($"api/v1/admin/assignments/{assignmentId}"));
 
     // -------------------------------------------------------------------------
     // Appointments
     // -------------------------------------------------------------------------
 
-    public async Task<PagedResult<AppointmentSummaryResponse>?> GetAppointmentsAsync(
+    public Task<PagedResult<AppointmentSummaryResponse>?> GetAppointmentsAsync(
         int page, int pageSize, Guid? patientId = null, string? status = null,
         DateTime? from = null, DateTime? to = null, string? therapistName = null)
     {
-        return await ExecuteWithRefreshAsync(async client =>
+        var qs = new List<string>
         {
-            var qs = new List<string>
-            {
-                $"page={page}",
-                $"pageSize={pageSize}"
-            };
-            if (patientId.HasValue)          qs.Add($"patientId={patientId.Value}");
-            if (!string.IsNullOrEmpty(status)) qs.Add($"status={Uri.EscapeDataString(status)}");
-            if (from.HasValue)               qs.Add($"from={Uri.EscapeDataString(from.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
-            if (to.HasValue)                 qs.Add($"to={Uri.EscapeDataString(to.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
-            if (!string.IsNullOrEmpty(therapistName)) qs.Add($"therapistName={Uri.EscapeDataString(therapistName)}");
+            $"page={page}",
+            $"pageSize={pageSize}"
+        };
+        if (patientId.HasValue)          qs.Add($"patientId={patientId.Value}");
+        if (!string.IsNullOrEmpty(status)) qs.Add($"status={Uri.EscapeDataString(status)}");
+        if (from.HasValue)               qs.Add($"from={Uri.EscapeDataString(from.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
+        if (to.HasValue)                 qs.Add($"to={Uri.EscapeDataString(to.Value.ToString("yyyy-MM-ddTHH:mm:ss"))}");
+        if (!string.IsNullOrEmpty(therapistName)) qs.Add($"therapistName={Uri.EscapeDataString(therapistName)}");
 
-            var response = await client.GetAsync($"api/v1/admin/appointments?{string.Join("&", qs)}");
-            if (!response.IsSuccessStatusCode) return null;
-            return await response.Content.ReadFromJsonAsync<PagedResult<AppointmentSummaryResponse>>();
-        });
+        return ExecuteWithRefreshAsync<PagedResult<AppointmentSummaryResponse>>(
+            c => c.GetAsync($"api/v1/admin/appointments?{string.Join("&", qs)}"));
     }
 
     // Archive of past-due appointments (Completed / Rejected / Expired / Cancelled).
-    public async Task<PagedResult<AppointmentSummaryResponse>?> GetAppointmentHistoryAsync(
+    public Task<PagedResult<AppointmentSummaryResponse>?> GetAppointmentHistoryAsync(
         int page, int pageSize, string? status = null, string? therapistName = null)
     {
-        return await ExecuteWithRefreshAsync(async client =>
+        var qs = new List<string>
         {
-            var qs = new List<string>
-            {
-                $"page={page}",
-                $"pageSize={pageSize}"
-            };
-            if (!string.IsNullOrEmpty(status))        qs.Add($"status={Uri.EscapeDataString(status)}");
-            if (!string.IsNullOrEmpty(therapistName)) qs.Add($"therapistName={Uri.EscapeDataString(therapistName)}");
+            $"page={page}",
+            $"pageSize={pageSize}"
+        };
+        if (!string.IsNullOrEmpty(status))        qs.Add($"status={Uri.EscapeDataString(status)}");
+        if (!string.IsNullOrEmpty(therapistName)) qs.Add($"therapistName={Uri.EscapeDataString(therapistName)}");
 
-            var response = await client.GetAsync($"api/v1/admin/appointments/history?{string.Join("&", qs)}");
-            if (!response.IsSuccessStatusCode) return null;
-            return await response.Content.ReadFromJsonAsync<PagedResult<AppointmentSummaryResponse>>();
-        });
+        return ExecuteWithRefreshAsync<PagedResult<AppointmentSummaryResponse>>(
+            c => c.GetAsync($"api/v1/admin/appointments/history?{string.Join("&", qs)}"));
     }
 
-    public async Task<AppointmentSummaryResponse?> GetAppointmentByIdAsync(Guid id)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.GetAsync($"api/v1/admin/appointments/{id}");
-            if (!response.IsSuccessStatusCode) return null;
-            return await response.Content.ReadFromJsonAsync<AppointmentSummaryResponse>();
-        });
-    }
+    public Task<AppointmentSummaryResponse?> GetAppointmentByIdAsync(Guid id)
+        => ExecuteWithRefreshAsync<AppointmentSummaryResponse>(c => c.GetAsync($"api/v1/admin/appointments/{id}"));
 
     public async Task<(bool Success, string? Error)> CreateAppointmentAsync(CreateAppointmentRequest request)
     {
@@ -640,14 +698,8 @@ public class ApiClient
         return (false, $"{(int)response.StatusCode} {response.ReasonPhrase}: {body}");
     }
 
-    public async Task<bool> CancelAppointmentAsync(Guid id)
-    {
-        return await ExecuteWithRefreshAsync(async client =>
-        {
-            var response = await client.DeleteAsync($"api/v1/admin/appointments/{id}");
-            return response.IsSuccessStatusCode;
-        });
-    }
+    public Task<bool> CancelAppointmentAsync(Guid id)
+        => ExecuteWithRefreshAsync(c => c.DeleteAsync($"api/v1/admin/appointments/{id}"));
 
     // -------------------------------------------------------------------------
     // Slot scheduling (spec Phase 2 / 6)

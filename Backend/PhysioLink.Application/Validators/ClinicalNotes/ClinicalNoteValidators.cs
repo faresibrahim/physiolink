@@ -26,9 +26,6 @@ namespace PhysioLink.Application.Validators.ClinicalNotes
                 .NotNull().WithMessage("Choose a note type.")
                 .IsInEnum();
 
-            RuleFor(x => x.TherapistId)
-                .NotEmpty().WithMessage("Choose a therapist.");
-
             RuleFor(x => x.VisitDate)
                 .NotNull().WithMessage("Visit date is required.")
                 .Must(VisitDateRules.NotTooFarAhead).WithMessage("Visit date can't be in the future.")
@@ -46,9 +43,6 @@ namespace PhysioLink.Application.Validators.ClinicalNotes
     {
         public SignClinicalNoteValidator()
         {
-            RuleFor(x => x.TherapistId)
-                .NotEmpty().WithMessage("Choose the therapist who signs the note.");
-
             RuleFor(x => x.Version)
                 .NotNull().WithMessage("Version is required.");
         }
@@ -58,9 +52,6 @@ namespace PhysioLink.Application.Validators.ClinicalNotes
     {
         public AddClinicalNoteAddendumValidator()
         {
-            RuleFor(x => x.TherapistId)
-                .NotEmpty().WithMessage("Choose a therapist.");
-
             // The message never echoes the text: it's clinical content.
             RuleFor(x => x.Text)
                 .NotEmpty().WithMessage("Addendum text is required.")
@@ -73,9 +64,6 @@ namespace PhysioLink.Application.Validators.ClinicalNotes
     {
         public SaveClinicalNoteDraftValidator()
         {
-            RuleFor(x => x.TherapistId)
-                .NotEmpty().WithMessage("Choose a therapist.");
-
             RuleFor(x => x.VisitDate)
                 .NotNull().WithMessage("Visit date is required.")
                 .Must(VisitDateRules.NotTooFarAhead).WithMessage("Visit date can't be in the future.")

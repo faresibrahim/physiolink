@@ -26,4 +26,6 @@ public class ChangeAdminPasswordRequest
 {
     [JsonPropertyName("currentPassword")] public string CurrentPassword { get; set; } = string.Empty;
     [JsonPropertyName("newPassword")] public string NewPassword { get; set; } = string.Empty;
+    // Filled in by ApiClient: the profile open here, which stays signed in.
+    [JsonPropertyName("refreshToken")] public string? RefreshToken { get; set; }
 }

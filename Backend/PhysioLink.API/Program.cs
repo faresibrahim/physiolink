@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using PhysioLink.API.Authorization;
 using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
 using PhysioLink.API.Support;
 using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Application.Profiles;
 using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Data;
@@ -111,7 +113,7 @@ builder.Services.AddControllers()
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddAuthorization();
+builder.Services.AddApiAuthorization();
 // Shared secret that lets the trusted first-party admin panel bypass IP rate limiting.
 // Dev falls back to a well-known value so both apps match out of the box; production
 // MUST set INTERNAL_API_KEY (same value on the API and the admin panel).
@@ -140,6 +142,9 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAuthSessionService, AuthSessionService>();
+builder.Services.AddScoped<IProfileAccessService, ProfileAccessService>();
+builder.Services.AddScoped<IProfileManagementService, ProfileManagementService>();
 builder.Services.AddSingleton<ISecretHasher, SecretHasher>();
 builder.Services.AddScoped<IExerciseRepository,ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
@@ -189,6 +194,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwtSecret))
         };
+        // .NET accepts a token for 5 minutes after it expires. A profile's lasts 15
+        // minutes and means it: that is how soon a reset PIN or a removed therapist is
+        // out. Patients' tokens keep the 5 minutes, as before.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (context.Principal!.HasClaim(c => c.Type == AuthClaims.ProfileId)
+                    && context.SecurityToken.ValidTo < DateTime.UtcNow)
+                {
+                    context.Fail("The profile token has expired.");
+                }
+                return Task.CompletedTask;
+            }
+        };
     });
 
 //Phase 2 configure http request pipelines(this is what happens when a request comes in)
@@ -232,12 +252,13 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseTemporarySecretGate();
 
 // Rate limiting sits after auth so limiter partitions could later key off the
 // authenticated user, and before endpoints so throttled requests never reach them.
 app.UseRateLimiter();
 
-app.MapGet("/health", () => Results.Ok("healthy"));
+app.MapGet("/health", () => Results.Ok("healthy")).AllowAnonymous();
 
 app.MapControllers();
 app.Run();

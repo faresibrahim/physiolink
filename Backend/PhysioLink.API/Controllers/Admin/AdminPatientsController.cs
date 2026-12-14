@@ -1,14 +1,16 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PhysioLink.API.Authorization;
 using PhysioLink.Application.DTOs.Patients;
 using PhysioLink.Application.Exceptions;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Services;
 
 namespace PhysioLink.API.Controllers.Admin
 {
-    [Authorize(Roles = "ClinicAdmin")]
+    [Authorize(Policy = AuthPolicies.Profile)]
     [ApiController]
     [Route("api/v1/admin/patients")]
     public class AdminPatientsController : ControllerBase
@@ -105,6 +107,7 @@ namespace PhysioLink.API.Controllers.Admin
             return NoContent();
         }
 
+        [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {

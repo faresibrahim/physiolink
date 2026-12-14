@@ -2,7 +2,7 @@
 @using PhysioLink.AdminPanel.Helpers
 
 @{
-    ViewData["Title"] = "Therapist Schedule";
+    ViewData["Title"] = User.IsOwner() ? "Therapist Schedule" : "My schedule";
     ViewData["ActivePage"] = "Therapists";
 
     var dayNames = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }.Select(d => L[d].Value).ToArray();
@@ -11,15 +11,18 @@
     var weekStartStr = Model.WeekStart.ToString("yyyy-MM-dd");
 }
 
-<a asp-action="Detail" asp-route-id="@Model.TherapistId" class="back-link">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-    @L["Back to {0}", Model.TherapistName]
-</a>
+@if (User.IsOwner())
+{
+    <a asp-action="Detail" asp-route-id="@Model.TherapistId" class="back-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        @L["Back to {0}", Model.TherapistName]
+    </a>
+}
 
 <div class="card">
     <div class="profile-header">
         <div>
-            <h1 class="profile-name">@L["{0} — weekly schedule", Model.TherapistName]</h1>
+            <h1 class="profile-name">@(User.IsOwner() ? L["{0} — weekly schedule", Model.TherapistName] : L["My schedule"])</h1>
             <p class="profile-meta">
                 @L["Week of {0} · operating hours {1}:00–{2}:00", Model.WeekStart.ToString(DatePatterns.MonthDayYear), Model.OpenHour, Model.CloseHour]
             </p>

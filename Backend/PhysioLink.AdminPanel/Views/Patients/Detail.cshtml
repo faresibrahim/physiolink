@@ -277,23 +277,26 @@
             </div>
         </section>
 
-        @* --- Danger zone ------------------------------------------------ *@
-        <section class="dt-card pd-danger">
-            <div class="dt-header">
-                <div>
-                    <h2 class="dt-title">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        @L["Deactivate Patient"]
-                    </h2>
-                    <p class="dt-subtitle">@L["Patient will lose access to the app and exercise programs. Data is retained."]</p>
+        @if (User.IsOwner())
+        {
+            @* --- Danger zone ------------------------------------------------ *@
+            <section class="dt-card pd-danger">
+                <div class="dt-header">
+                    <div>
+                        <h2 class="dt-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            @L["Deactivate Patient"]
+                        </h2>
+                        <p class="dt-subtitle">@L["Patient will lose access to the app and exercise programs. Data is retained."]</p>
+                    </div>
                 </div>
-            </div>
-            <div class="pd-body">
-                <button type="button" class="dt-btn dt-btn-danger-outline" onclick="openDeactivateModal()">
-                    @L["Deactivate Account"]
-                </button>
-            </div>
-        </section>
+                <div class="pd-body">
+                    <button type="button" class="dt-btn dt-btn-danger-outline" onclick="openDeactivateModal()">
+                        @L["Deactivate Account"]
+                    </button>
+                </div>
+            </section>
+        }
 
     </aside>
 </div>
@@ -309,32 +312,32 @@
     PhoneNumber = Model.Patient.PhoneNumber,
     Diagnosis   = Model.Patient.Diagnosis,
     IsActive    = Model.Patient.IsActive,
-    TherapistId = Model.PatientTherapistId,
+    TherapistId = Model.Patient.TherapistId,
     IsEdit      = true,
-    Therapists  = Model.Therapists
+    Therapists  = Model.Therapists,
+    UpcomingVisits = Model.UpcomingVisits
 })
 
-@* ── New clinical note dialog ─────────────────────────────────────────── *@
-@{
-    var noteTherapist = Model.Therapists.FirstOrDefault(t => t.Id == Model.PatientTherapistId);
+@* ── New clinical note dialog (therapists write notes, the owner reads them) ── *@
+@if (User.CanWriteNotes())
+{
     var clinicalNoteModal = new CreateClinicalNoteModalViewModel
     {
-        PatientId          = Model.Patient.PatientId,
-        PatientFirstName   = Model.Patient.FirstName,
-        AssignedTherapistId     = noteTherapist?.Id,
-        AssignedTherapistName   = noteTherapist == null ? null : $"{noteTherapist.FirstName.Trim()} {noteTherapist.LastName.Trim()}".Trim(),
-        AssignedTherapistActive = noteTherapist?.IsActive ?? false,
-        Today              = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        LatestSignedSoap   = Model.LatestSignedSoap
+        PatientId        = Model.Patient.PatientId,
+        PatientFirstName = Model.Patient.FirstName,
+        Today            = ClinicTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        LatestSignedSoap = Model.LatestSignedSoap
     };
+    <partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="clinicalNoteModal" />
 }
-<partial name="~/Views/ClinicalNote/_CreateClinicalNoteModal.cshtml" model="clinicalNoteModal" />
 
 @* =========================================================================
    DEACTIVATE PATIENT MODAL — re-authentication gate on a destructive action.
-   The therapist must retype their own account password; the controller verifies
+   Owner only, with the management password; the controller verifies
    it against the API before the patient is deactivated.
    ========================================================================= *@
+@if (User.IsOwner())
+{
 <div class="modal-overlay" id="deactivatePatientModal" aria-modal="true" role="dialog" aria-labelledby="deactivatePatientModalTitle">
     <div class="modal">
 
@@ -359,10 +362,11 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="deactivatePassword">@L["Your account password"]</label>
-                <input type="password" id="deactivatePassword" name="password" class="form-input" autocomplete="current-password" />
-                <span class="form-hint">@L["Confirm it's you — enter the password you sign in with."]</span>
-                <span class="field-error" id="deactivatePasswordError" style="display:none;">@L["Enter your password to continue."]</span>
+                <label class="form-label" for="deactivatePassword">@L["Management password"]</label>
+                <input type="password" id="deactivatePassword" class="form-input" dir="ltr" autocomplete="off" data-moves-to="password" data-1p-ignore data-lpignore="true" />
+                <input type="hidden" name="password" />
+                <span class="form-hint">@L["Confirm it's you — enter the password you open Management with."]</span>
+                <span class="field-error" id="deactivatePasswordError" style="display:none;">@L["Enter the management password."]</span>
             </div>
 
             <div class="modal-actions">
@@ -422,6 +426,7 @@
         window.closeDeactivateModal = closeDeactivateModal;
     })();
 </script>
+}
 
 @* =========================================================================
    ASSIGN EXERCISE MODAL
