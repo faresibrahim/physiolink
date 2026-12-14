@@ -118,6 +118,20 @@ public class TherapistSecurityTests
         Assert.DoesNotContain(panel.Api.Calls("admin/therapists"), c => c.Method == "POST");
     }
 
+    // A named password box is what a browser offers to save.
+    [Fact]
+    public async Task The_confirm_dialog_sends_the_password_from_a_hidden_field()
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+
+        var html = await panel.Browser.GetStringAsync($"/Therapists/Detail/{FakeApi.TherapistId}");
+
+        var box = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*type=\"password\"[^>]*>").Value;
+        Assert.Contains("data-moves-to=\"password\"", box);
+        Assert.DoesNotContain(" name=", box);
+        Assert.Contains("<input type=\"hidden\" name=\"password\" />", html);
+    }
+
     [Fact]
     public async Task A_therapist_with_patients_stays_and_the_owner_is_told_why()
     {

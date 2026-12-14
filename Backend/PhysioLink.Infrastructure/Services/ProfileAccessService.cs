@@ -30,6 +30,15 @@ namespace PhysioLink.Infrastructure.Services
             _logger = logger;
         }
 
+        public async Task<bool> IsClinicSessionCurrentAsync(Guid clinicUserId, string? passwordStamp, CancellationToken ct = default)
+        {
+            var hash = await _db.Users.AsNoTracking()
+                .Where(u => u.ApplicationUserId == clinicUserId)
+                .Select(u => u.PasswordHash)
+                .FirstOrDefaultAsync(ct);
+            return hash != null && passwordStamp == ClinicPasswordStamp.Of(hash);
+        }
+
         public async Task<List<ProfileSummaryDto>> GetProfilesAsync(CancellationToken ct = default)
         {
             var now = DateTime.UtcNow;

@@ -86,7 +86,8 @@ namespace PhysioLink.API.Controllers.Admin
             return NoContent();
         }
 
-        // Signs the clinic out on every device and returns a new clinic session for this one.
+        // Signs every other device out, open profiles included, and returns a new clinic
+        // session for this one.
         // A wrong current password is a 400, not a 401: the panel treats 401 as an
         // expired access token and would refresh and retry.
         [Authorize(Roles = ProfileRoles.Owner)]
@@ -96,7 +97,8 @@ namespace PhysioLink.API.Controllers.Admin
             var userId = User.GetApplicationUserId();
             if (userId == null) return Unauthorized();
 
-            var result = await _authService.ChangePasswordWithCurrentAsync(userId.Value, request.CurrentPassword, request.NewPassword);
+            var result = await _authService.ChangePasswordWithCurrentAsync(
+                userId.Value, request.CurrentPassword, request.NewPassword, request.RefreshToken);
             if (result == null)
                 return BadRequest(new { message = "The current password is incorrect." });
 

@@ -324,7 +324,7 @@ public class ChangeAdminPasswordTests
             return Task.FromResult("clinic-refresh");
         }
 
-        public Task EndAllClinicSessionsAsync(Guid userId, CancellationToken ct = default)
+        public Task EndAllAsync(Guid userId, Guid? exceptSessionId = null, CancellationToken ct = default)
         {
             Calls.Add($"end all {userId}");
             return Task.CompletedTask;

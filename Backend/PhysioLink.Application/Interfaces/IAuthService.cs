@@ -22,6 +22,6 @@ namespace PhysioLink.Application.Interfaces
         //clinic out on every device and returns a new clinic session for this one. Unlocked
         //profiles stay unlocked: they have their own secrets. Null when the current password
         //is wrong.
-        public Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword);
+        public Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword, string? deviceRefreshToken = null);
     }
 }

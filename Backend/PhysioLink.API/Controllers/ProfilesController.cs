@@ -7,6 +7,7 @@ using PhysioLink.API.RateLimiting;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Profiles;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Application.Profiles;
 using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.API.Controllers
@@ -28,8 +29,12 @@ namespace PhysioLink.API.Controllers
 
         [Authorize(Policy = AuthPolicies.ClinicSession)]
         [HttpGet]
-        public async Task<IActionResult> GetProfiles(CancellationToken ct) =>
-            Ok(await _profiles.GetProfilesAsync(ct));
+        public async Task<IActionResult> GetProfiles(CancellationToken ct)
+        {
+            if (!await IsClinicSessionCurrentAsync(ct)) return Challenge();
+
+            return Ok(await _profiles.GetProfilesAsync(ct));
+        }
 
         // Limited like the login, on top of the lockout.
         [Authorize(Policy = AuthPolicies.ClinicSession)]
@@ -38,6 +43,7 @@ namespace PhysioLink.API.Controllers
         public async Task<IActionResult> Unlock(Guid id, [FromBody] UnlockProfileDto request, CancellationToken ct)
         {
             if (User.GetApplicationUserId() is not { } userId) return Unauthorized();
+            if (!await IsClinicSessionCurrentAsync(ct)) return Challenge();
 
             var result = await _profiles.UnlockAsync(userId, id, request, ct);
             return result.Outcome switch
@@ -96,6 +102,13 @@ namespace PhysioLink.API.Controllers
             await _profiles.SwitchAsync(profileId, request.RefreshToken, ct);
             return NoContent();
         }
+
+        // A clinic token lasts an hour and can't be taken back, but it stops opening the
+        // picker when the clinic password changes. Challenge() and not a bare 401: that is
+        // how the panel tells an ended token from a wrong PIN.
+        private async Task<bool> IsClinicSessionCurrentAsync(CancellationToken ct) =>
+            User.GetApplicationUserId() is { } userId
+            && await _profiles.IsClinicSessionCurrentAsync(userId, User.FindFirst(AuthClaims.PasswordStamp)?.Value, ct);
 
         // ── Management: the owner, on other people's profiles ────────────────
 

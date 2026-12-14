@@ -533,12 +533,16 @@ public class ApiClient
     public Task<bool> RemoveClinicLogoAsync()
         => ExecuteWithRefreshAsync(c => c.DeleteAsync("api/v1/admin/settings/clinic/logo"));
 
-    // The clinic's shared login password. The API signs every device out of the clinic
-    // and hands back a new clinic session for this one; the open profile isn't affected.
+    // The clinic's shared login password. The API signs every other device out, open
+    // profiles included, and hands back a new clinic session for this one.
     public async Task<(bool Success, string? Error)> ChangeAdminPasswordAsync(ChangeAdminPasswordRequest request)
     {
-        using var response = await ExecuteRawWithRefreshAsync(
-            c => c.PostAsJsonAsync("api/v1/admin/settings/password", request));
+        using var response = await ExecuteRawWithRefreshAsync(c =>
+        {
+            // Read inside the call: a refresh on the way replaces the token.
+            request.RefreshToken = _profile.Refresh;
+            return c.PostAsJsonAsync("api/v1/admin/settings/password", request);
+        });
         if (!response.IsSuccessStatusCode)
             return (false, await ReadMessageAsync(response));
 

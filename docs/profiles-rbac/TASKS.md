@@ -402,6 +402,19 @@ _Done when:_ creating a note/assignment and approving an appointment as therapis
 
 _Done when:_ findings fixed or consciously accepted; all tests pass.
 
+**Tasks 3-7 reviewed 2026-12-14** (8 and 9 weren't built yet, so run this again after them).
+Fixed:
+- Changing the clinic password now ends every other session, open profiles included. The panel names
+  its own profile session (`refreshToken` on `admin/settings/password`), which stays. The picker also
+  refuses a clinic token issued before the change (`ClinicPasswordStamp`).
+- The management password box in the two confirm dialogs has no name; `site.js` moves its value to a
+  hidden field (`data-moves-to`) so the browser doesn't offer to save it. Not tried against a real
+  browser's password manager.
+
+Left open, both low:
+- A temporary PIN may be an easy one (123456): a colleague could use it before the therapist does.
+- Five wrong management passwords lock the owner for 15 minutes and stop their open session refreshing.
+
 ---
 
 ## Rollout checklist (manual, Fares)

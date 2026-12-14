@@ -9,6 +9,8 @@ namespace PhysioLink.Application.Profiles
         // Only in a clinic session token, as ClinicSession.
         public const string TokenUse = "token_use";
         public const string ClinicSession = "clinic_session";
+        // ClinicPasswordStamp of the password that was used to sign in.
+        public const string PasswordStamp = "passwordStamp";
 
         // Only in a profile token.
         public const string ProfileId = "profileId";

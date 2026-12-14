@@ -207,7 +207,7 @@ public class SettingsController : BaseController
             return View(nameof(Security), await BuildSecurityAsync());
         }
 
-        TempData["SuccessMessage"] = "Password changed. Other devices have been signed out.";
+        TempData["SuccessMessage"] = "Password changed. Other devices are signed out within 15 minutes.";
         return RedirectToAction(nameof(Security));
     }
 

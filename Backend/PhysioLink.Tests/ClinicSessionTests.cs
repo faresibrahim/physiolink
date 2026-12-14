@@ -27,7 +27,7 @@ public class ClinicSessionTests
         Assert.Equal("Sign-in test", login.ClinicName);
         var token = new JwtSecurityTokenHandler().ReadJwtToken(login.AccessToken);
         Assert.Equal(clinic.ClinicUser.ApplicationUserId.ToString(), token.Subject);
-        Assert.Equal(["ClinicId", "aud", "exp", "iss", "sub", "token_use"], token.Claims.Select(c => c.Type).Order(StringComparer.Ordinal));
+        Assert.Equal(["ClinicId", "aud", "exp", "iss", "passwordStamp", "sub", "token_use"], token.Claims.Select(c => c.Type).Order(StringComparer.Ordinal));
         Assert.Equal(clinic.ClinicId.ToString(), token.Claims.Single(c => c.Type == "ClinicId").Value);
         Assert.Equal("clinic_session", token.Claims.Single(c => c.Type == "token_use").Value);
     }
@@ -132,23 +132,66 @@ public class ClinicSessionTests
     }
 
     [Fact]
-    public async Task ChangingTheClinicPassword_SignsOutTheOtherDevices_ButNotUnlockedProfiles()
+    public async Task ChangingTheClinicPassword_SignsOutEveryOtherDevice_OpenProfilesIncluded()
     {
         await using var clinic = await SignInFixture.CreateAsync();
         var other = (await clinic.LoginClinicAsync()).RefreshToken;
+        // A lost tablet with a profile open, and the owner signed in somewhere else.
+        var tablet = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin, keepSignedIn: true);
+        var elsewhere = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
         var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
 
-        var changed = await SignInFixture.ReadAsync<AuthResponseDto>(await clinic.Client(owner.AccessToken)
-            .PostAsJsonAsync("api/v1/admin/settings/password",
-                new { currentPassword = SignInFixture.ClinicPassword, newPassword = "Brand-new-pass-1" }));
+        var changed = await ChangeClinicPasswordAsync(clinic, owner.AccessToken, owner.RefreshToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await clinic.RefreshAsync(other)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clinic.RefreshProfileAsync(tablet.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clinic.RefreshProfileAsync(elsewhere.RefreshToken)).StatusCode);
+        // This device carries on.
         Assert.Equal(HttpStatusCode.OK, (await clinic.RefreshAsync(changed.RefreshToken)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await clinic.Client(changed.AccessToken).GetAsync("api/v1/profiles")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await clinic.RefreshProfileAsync(owner.RefreshToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await clinic.LoginAsync(new { email = clinic.ClinicUser.Email, password = SignInFixture.ClinicPassword })).StatusCode);
     }
+
+    [Fact]
+    public async Task ChangingTheClinicPassword_WithoutNamingThisDevice_EndsItsProfileToo()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
+
+        await ChangeClinicPasswordAsync(clinic, owner.AccessToken, refreshToken: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clinic.RefreshProfileAsync(owner.RefreshToken)).StatusCode);
+    }
+
+    // The token can't be taken back, so it would open profiles for the rest of its hour.
+    [Fact]
+    public async Task AClinicTokenFromBeforeThePasswordChange_OpensNoProfile()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var before = clinic.Client((await clinic.LoginClinicAsync()).AccessToken);
+        var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
+
+        await ChangeClinicPasswordAsync(clinic, owner.AccessToken, owner.RefreshToken);
+
+        var list = await before.GetAsync("api/v1/profiles");
+        var unlock = await before.PostAsJsonAsync(
+            $"api/v1/profiles/{clinic.TherapistProfile.ClinicProfileId}/unlock", new { secret = SignInFixture.Pin });
+        foreach (var response in new[] { list, unlock })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            // What tells the panel to refresh, rather than to say "wrong PIN".
+            Assert.NotEmpty(response.Headers.WwwAuthenticate);
+        }
+        Assert.DoesNotContain(await clinic.SessionsAsync(), s => s.ClinicProfileId == clinic.TherapistProfile.ClinicProfileId);
+    }
+
+    private static async Task<AuthResponseDto> ChangeClinicPasswordAsync(
+        SignInFixture clinic, string ownerToken, string? refreshToken) =>
+        await SignInFixture.ReadAsync<AuthResponseDto>(await clinic.Client(ownerToken)
+            .PostAsJsonAsync("api/v1/admin/settings/password",
+                new { currentPassword = SignInFixture.ClinicPassword, newPassword = "Brand-new-pass-1", refreshToken }));
 
     // ── the patient app ──────────────────────────────────────────────────────
 

@@ -21,6 +21,8 @@ namespace PhysioLink.Application.Interfaces
 
         Task EndAsync(AuthSession session, CancellationToken ct = default);
 
-        Task EndAllClinicSessionsAsync(Guid userId, CancellationToken ct = default);
+        // Signs every device out of this clinic login, open profiles included, except the
+        // session named.
+        Task EndAllAsync(Guid userId, Guid? exceptSessionId = null, CancellationToken ct = default);
     }
 }

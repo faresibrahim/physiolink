@@ -105,9 +105,9 @@ namespace PhysioLink.Infrastructure.Services
                 .Where(s => s.AuthSessionId == session.AuthSessionId)
                 .ExecuteDeleteAsync(ct);
 
-        public Task EndAllClinicSessionsAsync(Guid userId, CancellationToken ct = default) =>
+        public Task EndAllAsync(Guid userId, Guid? exceptSessionId = null, CancellationToken ct = default) =>
             _db.AuthSessions
-                .Where(s => s.ApplicationUserId == userId && s.ClinicProfileId == null)
+                .Where(s => s.ApplicationUserId == userId && s.AuthSessionId != exceptSessionId)
                 .ExecuteDeleteAsync(ct);
 
         // Plain SHA-256 is enough: the tokens are 256 random bits, not something to guess.

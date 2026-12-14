@@ -1870,8 +1870,8 @@
   <data name="Could not change the password. Please try again." xml:space="preserve">
     <value>تعذّر تغيير كلمة المرور. حاول مرة أخرى.</value>
   </data>
-  <data name="Password changed. Other devices have been signed out." xml:space="preserve">
-    <value>تم تغيير كلمة المرور. تم تسجيل الخروج من الأجهزة الأخرى.</value>
+  <data name="Password changed. Other devices are signed out within 15 minutes." xml:space="preserve">
+    <value>تم تغيير كلمة المرور. يتم تسجيل الخروج من الأجهزة الأخرى خلال 15 دقيقة.</value>
   </data>
   <data name="The file is empty." xml:space="preserve">
     <value>الملف فارغ.</value>
@@ -1939,8 +1939,8 @@
   <data name="Saved on this browser. Reports print in the language the panel is in." xml:space="preserve">
     <value>تُحفظ على هذا المتصفح. تُطبع التقارير بلغة لوحة الإدارة.</value>
   </data>
-  <data name="This browser stays signed in. Any other device using this account will need the new password." xml:space="preserve">
-    <value>يبقى هذا المتصفح مسجّل الدخول. أي جهاز آخر يستخدم هذا الحساب سيحتاج إلى كلمة المرور الجديدة.</value>
+  <data name="This browser stays signed in. Any other device needs the new password, and a profile left open there closes within 15 minutes." xml:space="preserve">
+    <value>يبقى هذا المتصفح مسجّل الدخول. أي جهاز آخر سيحتاج إلى كلمة المرور الجديدة، وأي ملف تُرك مفتوحًا عليه يُغلق خلال 15 دقيقة.</value>
   </data>
   <data name="Security" xml:space="preserve">
     <value>الأمان</value>

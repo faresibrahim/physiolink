@@ -172,7 +172,8 @@ public class PanelSessionTests
         var response = await panel.PostAsync("/Settings/Security", "/Settings/ChangePassword",
             ("Password.CurrentPassword", "Old12345!"), ("Password.NewPassword", "New12345!"), ("Password.ConfirmPassword", "New12345!"));
 
-        Assert.Single(panel.Api.Calls("admin/settings/password"));
+        // The profile open here is named, so the API keeps it while ending the others.
+        Assert.Contains("\"refreshToken\":\"refresh-profile|Owner|", Assert.Single(panel.Api.Calls("admin/settings/password")).Body);
         Assert.NotNull(response.CookieLifetime("auth_token"));
         Assert.Null(response.CookieLifetime("profile_token"));
         Assert.Equal(HttpStatusCode.OK, (await panel.GetAsync("/")).StatusCode);

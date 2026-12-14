@@ -363,7 +363,8 @@
 
             <div class="form-group">
                 <label class="form-label" for="deactivatePassword">@L["Management password"]</label>
-                <input type="password" id="deactivatePassword" name="password" class="form-input" dir="ltr" autocomplete="off" />
+                <input type="password" id="deactivatePassword" class="form-input" dir="ltr" autocomplete="off" data-moves-to="password" data-1p-ignore data-lpignore="true" />
+                <input type="hidden" name="password" />
                 <span class="form-hint">@L["Confirm it's you — enter the password you open Management with."]</span>
                 <span class="field-error" id="deactivatePasswordError" style="display:none;">@L["Enter the management password."]</span>
             </div>

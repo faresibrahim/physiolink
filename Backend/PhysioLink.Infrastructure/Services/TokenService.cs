@@ -36,6 +36,7 @@ namespace PhysioLink.Infrastructure.Services {
             new Claim(JwtRegisteredClaimNames.Sub, clinicUser.ApplicationUserId.ToString()),
             new Claim(AuthClaims.ClinicId, clinicUser.ClinicId.ToString()),
             new Claim(AuthClaims.TokenUse, AuthClaims.ClinicSession),
+            new Claim(AuthClaims.PasswordStamp, ClinicPasswordStamp.Of(clinicUser.PasswordHash)),
         ], TimeSpan.FromMinutes(60));
 
     public string GenerateProfileToken(ClinicProfile profile, ApplicationUser clinicUser)

@@ -180,7 +180,7 @@ namespace PhysioLink.Application.Services
             };
         }
 
-        public async Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword)
+        public async Task<AuthResponseDto?> ChangePasswordWithCurrentAsync(Guid userId, string currentPassword, string newPassword, string? deviceRefreshToken = null)
         {
             if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
             {
@@ -204,7 +204,13 @@ namespace PhysioLink.Application.Services
 
             // In this order, so nobody can sign back in with the old password in between.
             await _userRepository.UpdateAsync(user);
-            await _sessions.EndAllClinicSessionsAsync(user.ApplicationUserId);
+            // Open profiles too, or a lost tablet with one open would go on working. Only the
+            // profile open on the device doing this stays.
+            var here = string.IsNullOrEmpty(deviceRefreshToken)
+                ? null
+                : await _sessions.FindProfileSessionAsync(deviceRefreshToken);
+            await _sessions.EndAllAsync(user.ApplicationUserId,
+                here?.ApplicationUserId == user.ApplicationUserId ? here.AuthSessionId : null);
             return await StartClinicSessionAsync(user);
         }
 

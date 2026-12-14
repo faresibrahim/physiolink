@@ -5,6 +5,9 @@ namespace PhysioLink.Application.Interfaces
     // Picking, unlocking and leaving a profile. The clinic comes from the token.
     public interface IProfileAccessService
     {
+        // False once the clinic password has changed since this clinic token was issued.
+        Task<bool> IsClinicSessionCurrentAsync(Guid clinicUserId, string? passwordStamp, CancellationToken ct = default);
+
         // The clinic's active profiles.
         Task<List<ProfileSummaryDto>> GetProfilesAsync(CancellationToken ct = default);
 
