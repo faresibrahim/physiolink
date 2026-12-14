@@ -32,7 +32,11 @@ namespace PhysioLink.AdminPanel.Services
         public required string Email { get; set; }
         public required string PhoneNumber { get; set; }
         public required string Speciality { get; set; }
+        public required string TemporaryPin { get; set; }
     }
+
+    // Patients is how many are still assigned, when that is why it was refused.
+    public record RemoveTherapistResponse(bool Success, int Patients = 0);
 
     public class UpdateTherapistRequest
     {

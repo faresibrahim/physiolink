@@ -55,6 +55,10 @@ public class EndpointAccessTests
         "POST api/v1/admin/therapists",
         "PUT api/v1/admin/therapists/{id}",
         "DELETE api/v1/admin/therapists/{id}",
+        "GET api/v1/profiles/therapists",
+        "POST api/v1/profiles/{id:guid}/reset-pin",
+        "POST api/v1/profiles/{id:guid}/unlock-account",
+        "DELETE api/v1/profiles/{id:guid}",
     ];
 
     // All that a temporary PIN or password is good for.

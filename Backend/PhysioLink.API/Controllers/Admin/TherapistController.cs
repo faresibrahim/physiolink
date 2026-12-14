@@ -56,8 +56,17 @@ namespace PhysioLink.API.Controllers
         public async Task<IActionResult> DeleteAsync(Guid id)
         {
             var result = await _adminTherapistService.DeleteAsync(id);
-            if (!result) return NotFound();
-            return NoContent();
+            return result.Outcome switch
+            {
+                DeleteTherapistOutcome.Removed => NoContent(),
+                DeleteTherapistOutcome.HasPatients => Conflict(new
+                {
+                    message = "Move this therapist's patients to another therapist first.",
+                    code = "has_patients",
+                    patients = result.Patients
+                }),
+                _ => NotFound()
+            };
         }
 
 

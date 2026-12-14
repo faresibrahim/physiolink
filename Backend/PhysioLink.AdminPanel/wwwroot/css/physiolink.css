@@ -7358,6 +7358,31 @@ button.dt-page {
     color: var(--st-body);
 }
 
+/* ---- Therapist PINs (Security tab): a data table inside a settings card ---- */
+.st-pins {
+    --dt-heading: var(--st-heading);
+    --dt-body: var(--st-body);
+    --dt-border: var(--st-border);
+}
+
+    .st-pins .st-btn {
+        min-height: 44px;
+    }
+
+    .st-pins .dt-badge + .dt-badge {
+        margin-inline-start: var(--space-2);
+    }
+
+.st-pin-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+    .st-pin-actions form {
+        margin: 0;
+    }
+
 /* ---- Buttons ---- */
 .st-btn {
     --st-btn-color: var(--st-body);

@@ -324,9 +324,33 @@ public class ApiClient
         => ExecuteWithRefreshAsync(
                c => c.PutAsJsonAsync($"api/v1/admin/therapists/{id}", request));
 
-    public Task<bool> DeactivateTherapistAsync(Guid id)
-        => ExecuteWithRefreshAsync(
-               c => c.DeleteAsync($"api/v1/admin/therapists/{id}"));
+    public async Task<RemoveTherapistResponse> DeactivateTherapistAsync(Guid id)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(c => c.DeleteAsync($"api/v1/admin/therapists/{id}"));
+        if (response.IsSuccessStatusCode) return new RemoveTherapistResponse(true);
+
+        // The only 409 here: they still have patients.
+        if (response.StatusCode != System.Net.HttpStatusCode.Conflict) return new RemoveTherapistResponse(false);
+        var refused = await response.Content.ReadFromJsonAsync<RemoveTherapistResponse>();
+        return new RemoveTherapistResponse(false, refused?.Patients ?? 0);
+    }
+
+    // -------------------------------------------------------------------------
+    // Therapist PINs (the owner's)
+    // -------------------------------------------------------------------------
+
+    // Null when the API couldn't answer.
+    public Task<List<TherapistPinResponse>?> GetTherapistPinsAsync()
+        => ExecuteWithRefreshAsync<List<TherapistPinResponse>>(
+               c => c.GetAsync("api/v1/profiles/therapists"));
+
+    public Task<TherapistPinResponse?> ResetPinAsync(Guid profileId, string temporaryPin)
+        => ExecuteWithRefreshAsync<TherapistPinResponse>(
+               c => c.PostAsJsonAsync($"api/v1/profiles/{profileId}/reset-pin", new { TemporaryPin = temporaryPin }));
+
+    public Task<TherapistPinResponse?> UnlockTherapistAsync(Guid profileId)
+        => ExecuteWithRefreshAsync<TherapistPinResponse>(
+               c => c.PostAsync($"api/v1/profiles/{profileId}/unlock-account", null));
 
     // -------------------------------------------------------------------------
     // Patients

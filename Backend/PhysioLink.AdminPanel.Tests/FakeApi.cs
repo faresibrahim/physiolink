@@ -34,6 +34,9 @@ public class FakeApi : HttpMessageHandler
     // Why the next new PIN or password is refused ("weak_secret"…); null accepts it.
     public string? ChangeRefusal { get; set; }
 
+    // Above zero, removing a therapist is refused.
+    public int AssignedPatients { get; set; }
+
     // Answers for single paths ("GET /api/v1/admin/patients/…"), over the defaults.
     public Dictionary<string, HttpStatusCode> Status { get; } = [];
 
@@ -114,6 +117,22 @@ public class FakeApi : HttpMessageHandler
                 _live.Remove(Field(body, "refreshToken"));
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
+
+            if (path == "/api/v1/profiles/therapists")
+                return Ok(new[]
+                {
+                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", hasSecret = true, mustChangeSecret = false, isLocked = false },
+                    new { profileId = LockedProfileId, displayName = "Lina Locked", hasSecret = true, mustChangeSecret = true, isLocked = true },
+                    new { profileId = Guid.Empty, displayName = "Nour New", hasSecret = false, mustChangeSecret = false, isLocked = false }
+                });
+
+            if (path.EndsWith("/reset-pin") || path.EndsWith("/unlock-account"))
+                return Ok(new { displayName = "Tala Therapist" });
+
+            if (request.Method == HttpMethod.Delete && path.StartsWith("/api/v1/admin/therapists/"))
+                return AssignedPatients > 0
+                    ? Json(HttpStatusCode.Conflict, new { message = "", code = "has_patients", patients = AssignedPatients })
+                    : new HttpResponseMessage(HttpStatusCode.NoContent);
 
             if (path == "/api/v1/admin/settings/password") return Ok(ClinicTokens());
             return ListPaths.Contains(path) ? Ok(Array.Empty<object>()) : Ok(new { });

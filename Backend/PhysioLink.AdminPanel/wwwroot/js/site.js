@@ -304,6 +304,19 @@
         });
     });
 
+    // ---- Temporary PIN fields --------------------------------------------------
+    // [data-pin-input] shows what is typed, so the manager can read it out. Arabic and
+    // Persian digits become 0-9 as they are typed; anything else is dropped.
+    document.addEventListener('input', function (e) {
+        var field = e.target;
+        if (!field.matches || !field.matches('[data-pin-input]')) return;
+        var digits = field.value
+            .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+            .replace(/[^0-9]/g, '');
+        if (digits !== field.value) field.value = digits;
+    });
+
     window.plModal = {
         opened: onModalOpen,
         closed: onModalClose

@@ -2146,4 +2146,73 @@
   <data name="Change the clinic login password" xml:space="preserve">
     <value>تغيير كلمة مرور دخول العيادة</value>
   </data>
+  <data name="Therapist PINs" xml:space="preserve">
+    <value>الأرقام السرية للمعالجين</value>
+  </data>
+  <data name="A temporary PIN is for handing over in person. The therapist chooses their own at the next unlock." xml:space="preserve">
+    <value>الرقم السري المؤقت يُسلَّم شخصيًا، ويختار المعالج رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Could not load the therapists. Reload the page to try again." xml:space="preserve">
+    <value>تعذّر تحميل المعالجين. أعد تحميل الصفحة للمحاولة مرة أخرى.</value>
+  </data>
+  <data name="PIN" xml:space="preserve">
+    <value>الرقم السري</value>
+  </data>
+  <data name="Reset PIN" xml:space="preserve">
+    <value>إعادة تعيين الرقم السري</value>
+  </data>
+  <data name="Set PIN" xml:space="preserve">
+    <value>تعيين رقم سري</value>
+  </data>
+  <data name="Not set" xml:space="preserve">
+    <value>غير معيّن</value>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>مؤقت</value>
+  </data>
+  <data name="Set" xml:space="preserve">
+    <value>معيّن</value>
+  </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>إلغاء القفل</value>
+  </data>
+  <data name="Temporary PIN" xml:space="preserve">
+    <value>الرقم السري المؤقت</value>
+  </data>
+  <data name="6 digits. They are signed out, and choose their own PIN when they next unlock." xml:space="preserve">
+    <value>6 أرقام. سيتم تسجيل خروج المعالج، وسيختار رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Save PIN" xml:space="preserve">
+    <value>حفظ الرقم السري</value>
+  </data>
+  <data name="Temporary PIN saved for {0}. They choose their own when they next unlock." xml:space="preserve">
+    <value>تم حفظ الرقم السري المؤقت لـ {0}. سيختار المعالج رقمه الخاص عند فتح ملفه في المرة التالية.</value>
+  </data>
+  <data name="Could not save the PIN. Please try again." xml:space="preserve">
+    <value>تعذّر حفظ الرقم السري. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="{0} can try their PIN again." xml:space="preserve">
+    <value>يمكن لـ {0} إدخال الرقم السري من جديد.</value>
+  </data>
+  <data name="Could not unlock the profile. Please try again." xml:space="preserve">
+    <value>تعذّر إلغاء قفل الملف. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Initial PIN" xml:space="preserve">
+    <value>الرقم السري الأولي</value>
+  </data>
+  <data name="6 digits. Give it to them in person: they choose their own at the first unlock." xml:space="preserve">
+    <value>6 أرقام. سلّمه للمعالج شخصيًا، وسيختار رقمه الخاص عند فتح ملفه لأول مرة.</value>
+  </data>
+  <data name="Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate." xml:space="preserve">
+    <value>عدد المرضى المعيّنين لهذا المعالج: {0}. انقلهم إلى معالج آخر ثم ألغِ تفعيله.</value>
+  </data>
+  <data name="Change the clinic login password?" xml:space="preserve">
+    <value>هل تريد تغيير كلمة مرور دخول العيادة؟</value>
+  </data>
+  <data name="The removed therapist knows the current one." xml:space="preserve">
+    <value>المعالج الذي تمت إزالته يعرف كلمة المرور الحالية.</value>
+  </data>
+  <data name="Not now" xml:space="preserve">
+    <value>ليس الآن</value>
+  </data>
 </root>

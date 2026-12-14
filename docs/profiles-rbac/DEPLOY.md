@@ -58,7 +58,31 @@ have for them. A reset also clears a lockout and signs the owner out everywhere.
 
 ## Release B: tasks 3 to 7
 
-To be completed with those tasks. See the rollout checklist at the end of `TASKS.md`. So far:
+Merge outside clinic hours: therapists can't work until steps 5 and 6 are done.
 
-- **Every clinic has to sign in again**, once. Tell them beforehand. Patients stay signed in.
-- Task 3 adds the `AddAuthSessions` migration, applied by the deploy.
+**Before merging**
+
+1. Every clinic has an owner profile (`list`, above) and its owner has the temporary password.
+2. **Give the admin panel a place for its cookie keys.** Without it every redeploy signs everyone
+   out, "Keep me signed in" included. On Railway, on the **admin panel** service (not the API):
+   add a Volume with mount path `/data`, then add this variable:
+
+   ```
+   DATA_PROTECTION_KEYS_PATH=/data/keys
+   ```
+
+   With a volume, Railway stops the old panel before starting the new one (a few seconds of
+   downtime per deploy) and allows one replica only. The keys are stored unencrypted on the
+   volume, and ASP.NET logs a warning saying so. If the volume is lost, everyone signs in
+   once more; nothing else is lost.
+3. Tell every clinic they will have to **sign in again**, once. Patients stay signed in.
+
+**Merge.** The deploy applies the `AddAuthSessions` migration.
+
+**After**
+
+4. The admin panel's log must not say `DATA_PROTECTION_KEYS_PATH is not set`.
+5. Each owner: clinic login, Management, choose their own password, then Settings, Security:
+   **Set PIN** for each therapist and tell them in person.
+6. Each therapist unlocks once and chooses their own PIN.
+7. Redeploy the admin panel once and reload: you should still be signed in.

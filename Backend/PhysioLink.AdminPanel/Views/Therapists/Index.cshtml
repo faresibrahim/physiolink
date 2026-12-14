@@ -159,6 +159,13 @@
                 <input type="email" id="ther-Email" name="Email" class="form-input" placeholder="therapist@example.com" />
             </div>
 
+            <div class="form-group">
+                <label class="form-label" for="ther-InitialPin">@L["Initial PIN"]</label>
+                <input type="text" id="ther-InitialPin" name="InitialPin" class="form-input" dir="ltr" inputmode="numeric" maxlength="6"
+                       autocomplete="off" data-pin-input data-1p-ignore data-lpignore="true" aria-describedby="ther-InitialPinHint" />
+                <span class="form-hint" id="ther-InitialPinHint">@L["6 digits. Give it to them in person: they choose their own at the first unlock."]</span>
+            </div>
+
             <div class="modal-actions">
                 <button type="button" class="btn btn-ghost" onclick="closeTherapistModal()">@L["Cancel"]</button>
                 <button type="submit" class="btn btn-primary">@L["Add therapist"]</button>
@@ -203,8 +210,15 @@
                 ['ther-LastName', @Json.Serialize(L["Last name"].Value)],
                 ['ther-Specialty', @Json.Serialize(L["Specialty"].Value)],
                 ['ther-PhoneNumber', @Json.Serialize(L["Phone"].Value)],
-                ['ther-Email', @Json.Serialize(L["Email"].Value)]
+                ['ther-Email', @Json.Serialize(L["Email"].Value)],
+                ['ther-InitialPin', @Json.Serialize(L["Initial PIN"].Value)]
             ]);
+            var pin = document.getElementById('ther-InitialPin');
+            if (pin.value && pin.value.length !== 6) {
+                window.plForm.setFieldError(pin, @Json.Serialize(L["The PIN must be 6 digits."].Value));
+                if (ok) pin.focus();
+                ok = false;
+            }
             if (!ok) e.preventDefault();
         });
 
@@ -215,3 +229,8 @@
 
 @* Edit Therapist dialog — shared with the Therapist detail page *@
 @await Html.PartialAsync("_EditTherapistModal", "Index")
+
+@if (TempData["ClinicPasswordPrompt"] is true)
+{
+    <partial name="_ClinicPasswordPrompt" />
+}

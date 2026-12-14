@@ -104,13 +104,21 @@ public class TherapistsController : BaseController
             return RedirectToAction(nameof(Index));
         }
 
+        var pin = PinDigits.ToAscii(model.InitialPin);
+        if (!PinDigits.IsValid(pin))
+        {
+            TempData["ErrorMessage"] = "The PIN must be 6 digits.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var request = new CreateTherapistRequest
         {
             FirstName   = model.FirstName,
             LastName    = model.LastName,
             Email       = model.Email,
             PhoneNumber = model.PhoneNumber,
-            Speciality  = model.Specialty
+            Speciality  = model.Specialty,
+            TemporaryPin = pin
         };
 
         var success = await _apiClient.CreateTherapistAsync(request);
@@ -263,14 +271,18 @@ public class TherapistsController : BaseController
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var success = await _apiClient.DeactivateTherapistAsync(id);
-        if (!success)
+        var result = await _apiClient.DeactivateTherapistAsync(id);
+        if (!result.Success)
         {
-            TempData["ErrorMessage"] = "Failed to deactivate therapist. Please try again.";
+            TempData["ErrorMessage"] = result.Patients > 0
+                ? L["Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate.", result.Patients].Value
+                : "Failed to deactivate therapist. Please try again.";
             return RedirectToAction(nameof(Detail), new { id });
         }
 
         TempData["SuccessMessage"] = "Therapist deactivated successfully.";
+        // They know the clinic's shared password: the list asks whether to change it.
+        TempData["ClinicPasswordPrompt"] = true;
         return RedirectToAction(nameof(Index));
     }
 

@@ -315,7 +315,7 @@ _Done when:_ a therapist with a temporary PIN is forced to set a new one before 
 
 ---
 
-- [ ] **7. Security tab & therapist lifecycle (Owner).** The owner manages therapist PINs, lockouts, the clinic password and therapist deactivation from Settings → Security. _Modifies: Settings/Security tab, therapist create/edit/remove flow. Depends on: 5, 6._
+- [x] **7. Security tab & therapist lifecycle (Owner).** The owner manages therapist PINs, lockouts, the clinic password and therapist deactivation from Settings → Security. _Modifies: Settings/Security tab, therapist create/edit/remove flow. Depends on: 5, 6._
 
 > **Prompt:**
 > Implement task 7 from docs/profiles-rbac/TASKS.md.
@@ -335,6 +335,25 @@ _Done when:_ a therapist with a temporary PIN is forced to set a new one before 
 > - ar + en strings. Tests: therapist can't call any of these (403); reset kills existing sessions; can't remove a therapist with patients; a therapist on leave can still unlock; can't remove the last owner.
 
 _Done when:_ as owner you can create a therapist with a temp PIN, reset and unlock PINs, and remove a therapist (after reassigning their patients); the removed therapist's open session dies on next refresh and their tile disappears.
+
+**Done 2026-12-14. API and panel, no migration. Choices made, or worth knowing:**
+- New owner endpoints in `ProfilesController`: `GET profiles/therapists`, `POST {id}/reset-pin`,
+  `POST {id}/unlock-account` and `DELETE {id}`. Reset and unlock work on therapist profiles only, so
+  nobody can clear the owner's 15-minute lockout from inside.
+- Nothing could deactivate an owner, so the last-owner rule needed something to guard: `DELETE
+  profiles/{id}` removes an **owner** profile, never your own and never the last one (a lock on the
+  clinic row stops two owners removing each other). **No panel page calls it.**
+- A therapist can't be removed while a patient is assigned, inactive ones included. 409
+  `{ code: "has_patients", patients }`. Appointments already booked with them stay, with their name.
+- Creating a therapist needs `temporaryPin`. Therapists from before show "Not set" and a "Set PIN" button.
+- A temporary PIN only has to be 6 digits. The panel turns Arabic and Persian digits into 0-9.
+- **Profile tokens now end at 15 minutes** (`OnTokenValidated` in the API's `Program.cs`), so a reset
+  or a removal signs the profile out within 15, not 20. Patient tokens keep .NET's 5 minutes of grace.
+- The panel's cookie keys go in `DATA_PROTECTION_KEYS_PATH`, a Railway volume: see `DEPLOY.md`.
+- A therapist who opens `/Settings/Security` is sent to Appointments, as from every owner page. The
+  API answers 403.
+
+**For task 10:** `EndpointAccessTests` has the four new endpoints in its owner-only list.
 
 ---
 
@@ -390,6 +409,7 @@ _Done when:_ findings fixed or consciously accepted; all tests pass.
 - [ ] Set `PHYSIOLINK_SUPPORT_KEY` on Railway (API) — long random value, stored in your password manager.
 - [ ] Release A: merge tasks 1-2.
 - [ ] For each existing clinic: call the support endpoint to create the Owner profile with a temporary password; give it to the owner **by phone**, not WhatsApp text.
+- [ ] Add a volume to the admin panel on Railway and set `DATA_PROTECTION_KEYS_PATH` (DEPLOY.md, Release B).
 - [ ] Release B: merge tasks 3-7, outside clinic hours. Therapists can't work until the next two steps are done.
 - [ ] Owner logs in → Management → sets own password → Security tab → sets a temporary PIN for each therapist.
 - [ ] Each therapist unlocks once and chooses their own PIN.

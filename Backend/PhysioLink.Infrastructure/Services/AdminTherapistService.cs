@@ -12,10 +12,13 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
         private readonly ICurrentClinicService _currentClinicService;
         private readonly PhysioLinkDbContext _dbContext;
 
-        public AdminTherapistService (ICurrentClinicService currentClinicService, PhysioLinkDbContext dbContext)
+        private readonly ISecretHasher _hasher;
+
+        public AdminTherapistService (ICurrentClinicService currentClinicService, PhysioLinkDbContext dbContext, ISecretHasher hasher)
         {
             _dbContext = dbContext;
             _currentClinicService= currentClinicService;
+            _hasher = hasher;
         }
 
         public async Task<PagedResult<TherapistDto>> GetAllAsync(int page, int pageSize)
@@ -96,8 +99,10 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             );
 
             _dbContext.Therapists.Add(therapist);
-            // No PIN yet: the owner sets it.
-            _dbContext.ClinicProfiles.Add(ClinicProfile.ForTherapist(therapist));
+            // The owner chose the first PIN, so the therapist replaces it at first unlock.
+            var profile = ClinicProfile.ForTherapist(therapist);
+            profile.SetSecret(_hasher.Hash(profile, createTherapistDto.TemporaryPin), mustChange: true);
+            _dbContext.ClinicProfiles.Add(profile);
             await _dbContext.SaveChangesAsync();
 
             return new TherapistDto
@@ -145,20 +150,30 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             };
         }
 
-        public async Task<bool> DeleteAsync (Guid id)
+        public async Task<DeleteTherapistResult> DeleteAsync (Guid id)
         {
             var therapist = await _dbContext.Therapists.FirstOrDefaultAsync(t => t.TherapistId == id);
             if (therapist == null)
             {
-                return false;
+                return new DeleteTherapistResult(DeleteTherapistOutcome.NotFound);
             }
+
+            // Their patients would be left with nobody who can see them. Deleted patients
+            // are filtered out; inactive ones are still theirs.
+            var patients = await _dbContext.Patients.CountAsync(p => p.TherapistId == id);
+            if (patients > 0)
+            {
+                return new DeleteTherapistResult(DeleteTherapistOutcome.HasPatients, patients);
+            }
+
             therapist.IsDeleted = true;
 
+            // Never deleted, only deactivated: records keep pointing at it.
             var profile = await GetProfileAsync(id);
             profile?.Deactivate();
 
             await _dbContext.SaveChangesAsync();
-            return true;
+            return new DeleteTherapistResult(DeleteTherapistOutcome.Removed);
         }
 
         private Task<ClinicProfile?> GetProfileAsync(Guid therapistId) =>

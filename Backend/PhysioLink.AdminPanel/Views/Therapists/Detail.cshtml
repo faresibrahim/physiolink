@@ -167,6 +167,19 @@
             </button>
         </div>
 
+        @if (Model.AssignedPatients.Count > 0)
+        {
+            <div class="modal-form">
+                <div class="alert alert-danger" role="alert">
+                    @L["Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate.", Model.AssignedPatients.Count]
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeDeactivateTherapistModal()">@L["Close"]</button>
+                </div>
+            </div>
+        }
+        else
+        {
         <form method="post" asp-action="Deactivate" asp-controller="Therapists" asp-route-id="@Model.Therapist.Id" class="modal-form" id="deactivateTherapistForm">
             @Html.AntiForgeryToken()
 
@@ -186,6 +199,7 @@
                 <button type="submit" class="btn btn-danger">@L["Deactivate Account"]</button>
             </div>
         </form>
+        }
 
     </div>
 </div>
@@ -196,17 +210,19 @@
         var form          = document.getElementById('deactivateTherapistForm');
         var passwordInput = document.getElementById('deactivateTherapistPassword');
         var passwordError = document.getElementById('deactivateTherapistPasswordError');
-        if (!modal || !form) return;
+        if (!modal) return;
 
+        // There is no form while the therapist still has patients.
         function openDeactivateTherapistModal() {
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
-            passwordInput.focus();
+            if (passwordInput) passwordInput.focus();
         }
 
         function closeDeactivateTherapistModal() {
             modal.classList.remove('modal-visible');
             window.plModal.closed(modal);
+            if (!form) return;
             // Never leave the password sitting in the DOM after the dialog closes
             passwordInput.value = '';
             passwordError.style.display = 'none';
@@ -221,17 +237,19 @@
             }
         });
 
-        form.addEventListener('submit', function (e) {
-            if (!passwordInput.value) {
-                e.preventDefault();
-                passwordError.style.display = 'block';
-                passwordInput.focus();
-            }
-        });
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (!passwordInput.value) {
+                    e.preventDefault();
+                    passwordError.style.display = 'block';
+                    passwordInput.focus();
+                }
+            });
 
-        passwordInput.addEventListener('input', function () {
-            passwordError.style.display = 'none';
-        });
+            passwordInput.addEventListener('input', function () {
+                passwordError.style.display = 'none';
+            });
+        }
 
         window.openDeactivateTherapistModal  = openDeactivateTherapistModal;
         window.closeDeactivateTherapistModal = closeDeactivateTherapistModal;

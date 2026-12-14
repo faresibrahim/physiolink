@@ -48,6 +48,16 @@
             <span asp-validation-for="Email" class="field-error"></span>
         </div>
 
+        @if (!Model.IsEdit)
+        {
+            <div class="form-group">
+                <label class="form-label" asp-for="InitialPin">@L["Initial PIN"]</label>
+                <input asp-for="InitialPin" type="text" class="form-input" dir="ltr" inputmode="numeric" maxlength="6" required
+                       autocomplete="off" data-pin-input data-1p-ignore data-lpignore="true" />
+                <span class="form-hint">@L["6 digits. Give it to them in person: they choose their own at the first unlock."]</span>
+            </div>
+        }
+
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 @(Model.IsEdit ? L["Save Changes"] : L["Add therapist"])

@@ -1,0 +1,146 @@
+@model SettingsViewModel
+@* The therapists' PINs on the Security tab: whose is set, temporary or missing, who is
+   locked out, and the two things the owner can do about it. A PIN is never shown here. *@
+<section class="st-card st-pins" aria-labelledby="pinsTitle">
+    <h2 class="st-card-header" id="pinsTitle">@L["Therapist PINs"]</h2>
+    <div class="st-card-body">
+        <p class="cs-text">@L["A temporary PIN is for handing over in person. The therapist chooses their own at the next unlock."]</p>
+
+        @if (Model.TherapistPins == null)
+        {
+            <div class="st-alert st-alert-danger st-alert-flush" role="alert">@L["Could not load the therapists. Reload the page to try again."]</div>
+        }
+        else if (Model.TherapistPins.Count == 0)
+        {
+            <p class="cs-text">@L["No therapists yet"]</p>
+        }
+    </div>
+
+    @if (Model.TherapistPins is { Count: > 0 })
+    {
+        <div class="dt-scroll">
+            <table class="dt-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Therapist"]</th>
+                        <th scope="col">@L["PIN"]</th>
+                        <th scope="col" class="dt-col-actions"><span class="visually-hidden">@L["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var therapist in Model.TherapistPins)
+                    {
+                        var action = therapist.HasSecret ? L["Reset PIN"] : L["Set PIN"];
+                        <tr>
+                            <td><bdi>@therapist.DisplayName</bdi></td>
+                            <td>
+                                @if (!therapist.HasSecret)
+                                {
+                                    <span class="dt-badge dt-badge-secondary">@L["Not set"]</span>
+                                }
+                                else if (therapist.MustChangeSecret)
+                                {
+                                    <span class="dt-badge dt-badge-warning">@L["Temporary"]</span>
+                                }
+                                else
+                                {
+                                    <span class="dt-badge dt-badge-success">@L["Set"]</span>
+                                }
+                                @if (therapist.IsLocked)
+                                {
+                                    <span class="dt-badge dt-badge-danger">@L["Locked"]</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="st-pin-actions">
+                                    @if (therapist.IsLocked)
+                                    {
+                                        <form method="post" asp-controller="Settings" asp-action="UnlockTherapist">
+                                            <input type="hidden" name="profileId" value="@therapist.ProfileId" />
+                                            <button type="submit" class="st-btn st-btn-primary">@L["Unlock"]</button>
+                                        </form>
+                                    }
+                                    <button type="button" class="st-btn st-btn-outline-secondary" data-reset-pin="@therapist.ProfileId"
+                                            data-name="@therapist.DisplayName" data-title="@action">
+                                        @action
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="modal-overlay" id="resetPinModal" role="dialog" aria-modal="true" aria-labelledby="resetPinTitle">
+    <div class="modal">
+        <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="resetPinTitle">@L["Reset PIN"]</h2>
+                <p class="modal-subtitle"><bdi id="resetPinName"></bdi></p>
+            </div>
+            <button type="button" class="modal-close" data-reset-close aria-label="@L["Close"]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+        </div>
+
+        <form method="post" asp-controller="Settings" asp-action="ResetPin" class="modal-form" id="resetPinForm" novalidate autocomplete="off">
+            <input type="hidden" name="profileId" id="resetPinProfile" />
+            <div class="form-group">
+                <label class="form-label" for="resetPinInput">@L["Temporary PIN"]</label>
+                <input type="text" id="resetPinInput" name="temporaryPin" class="form-input" dir="ltr" inputmode="numeric" maxlength="6"
+                       autocomplete="off" data-pin-input data-1p-ignore data-lpignore="true" aria-describedby="resetPinHint" />
+                <span class="form-hint" id="resetPinHint">@L["6 digits. They are signed out, and choose their own PIN when they next unlock."]</span>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-reset-close>@L["Cancel"]</button>
+                <button type="submit" class="btn btn-primary">@L["Save PIN"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        document.addEventListener('DOMContentLoaded', function () {
+            var modal = document.getElementById('resetPinModal');
+            var form = document.getElementById('resetPinForm');
+            var input = document.getElementById('resetPinInput');
+
+            function close() {
+                modal.classList.remove('modal-visible');
+                form.reset();
+                window.plModal.closed(modal);
+            }
+
+            document.querySelectorAll('[data-reset-pin]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    document.getElementById('resetPinProfile').value = button.getAttribute('data-reset-pin');
+                    document.getElementById('resetPinName').textContent = button.getAttribute('data-name');
+                    document.getElementById('resetPinTitle').textContent = button.getAttribute('data-title');
+                    input.value = '';
+                    modal.classList.add('modal-visible');
+                    window.plModal.opened(modal);
+                    input.focus();
+                });
+            });
+
+            modal.querySelectorAll('[data-reset-close]').forEach(function (button) {
+                button.addEventListener('click', close);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('modal-visible')) close();
+            });
+
+            form.addEventListener('submit', function (e) {
+                window.plForm.clearErrors(form);
+                if (input.value.length === 6) return;
+                e.preventDefault();
+                window.plForm.setFieldError(input, @Json.Serialize(L["The PIN must be 6 digits."].Value));
+                input.focus();
+            });
+        });
+    })();
+</script>

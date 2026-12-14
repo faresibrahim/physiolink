@@ -15,8 +15,12 @@ public sealed class Panel : WebApplicationFactory<Program>
     public FakeApi Api { get; } = new();
     public HttpClient Browser { get; }
 
-    public Panel()
+    private readonly string? _keysPath;
+
+    // keysPath: where the cookie keys are kept, as DATA_PROTECTION_KEYS_PATH in production.
+    public Panel(string? keysPath = null)
     {
+        _keysPath = keysPath;
         Browser = CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
@@ -28,6 +32,8 @@ public sealed class Panel : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ApiBaseUrl", "http://api.test/");
+        if (_keysPath != null)
+            builder.UseSetting("DATA_PROTECTION_KEYS_PATH", _keysPath);
         builder.ConfigureTestServices(services =>
             services.AddHttpClient("PhysioLinkApi").ConfigurePrimaryHttpMessageHandler(() => Api));
     }

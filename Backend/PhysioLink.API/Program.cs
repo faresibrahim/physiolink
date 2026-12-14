@@ -13,6 +13,7 @@ using PhysioLink.API.RateLimiting;
 using PhysioLink.API.Support;
 using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Application.Profiles;
 using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Data;
@@ -143,6 +144,7 @@ builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<Appl
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAuthSessionService, AuthSessionService>();
 builder.Services.AddScoped<IProfileAccessService, ProfileAccessService>();
+builder.Services.AddScoped<IProfileManagementService, ProfileManagementService>();
 builder.Services.AddSingleton<ISecretHasher, SecretHasher>();
 builder.Services.AddScoped<IExerciseRepository,ExerciseRepository>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
@@ -191,6 +193,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = "physiolink-flutter",
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwtSecret))
+        };
+        // .NET accepts a token for 5 minutes after it expires. A profile's lasts 15
+        // minutes and means it: that is how soon a reset PIN or a removed therapist is
+        // out. Patients' tokens keep the 5 minutes, as before.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (context.Principal!.HasClaim(c => c.Type == AuthClaims.ProfileId)
+                    && context.SecurityToken.ValidTo < DateTime.UtcNow)
+                {
+                    context.Fail("The profile token has expired.");
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 

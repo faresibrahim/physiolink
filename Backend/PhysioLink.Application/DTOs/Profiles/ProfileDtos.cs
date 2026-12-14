@@ -14,6 +14,32 @@ namespace PhysioLink.Application.DTOs.Profiles
         public bool IsLocked { get; set; }
     }
 
+    // A therapist's profile as the owner manages it, under Settings > Security.
+    public class TherapistPinDto
+    {
+        public Guid ProfileId { get; set; }
+        public string DisplayName { get; set; } = string.Empty;
+        public bool HasSecret { get; set; }
+
+        // The PIN is one the owner chose, so the therapist still has to replace it.
+        public bool MustChangeSecret { get; set; }
+        public bool IsLocked { get; set; }
+    }
+
+    public class ResetPinDto
+    {
+        public required string TemporaryPin { get; set; }
+    }
+
+    public enum RemoveOwnerOutcome
+    {
+        Ok,
+        // Also a therapist's profile: those end with the therapist.
+        NotFound,
+        Yourself,
+        LastOwner
+    }
+
     public class UnlockProfileDto
     {
         // A therapist's PIN or an owner's password.

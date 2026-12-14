@@ -10,8 +10,8 @@ using PhysioLink.AdminPanel.ViewModels;
 namespace PhysioLink.AdminPanel.Controllers;
 
 // Settings. The owner's tabs: Clinic (details and letterhead logo, both printed on
-// clinical notes), Security (the management password and the clinic's shared login) and
-// Language (posts to LanguageController.Set). A therapist's: My PIN and Language.
+// clinical notes), Security (therapist PINs, the management password and the clinic's
+// shared login) and Language (posts to LanguageController.Set). A therapist's: My PIN and Language.
 // Plain form posts, each redirecting back to its tab, except one's own PIN or password,
 // which posts to ProfilePickerController.ChangeSecret.
 [Authorize]
@@ -44,7 +44,43 @@ public class SettingsController : BaseController
     // GET /Settings/Security
     [Authorize(Roles = PanelUser.Owner)]
     [HttpGet]
-    public IActionResult Security() => View(BuildAccount());
+    public async Task<IActionResult> Security() => View(await BuildSecurityAsync());
+
+    // POST /Settings/ResetPin — a temporary PIN, for a therapist who forgot theirs or has
+    // none yet. It is never put in TempData, a URL or a log.
+    [Authorize(Roles = PanelUser.Owner)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPin(Guid profileId, string? temporaryPin)
+    {
+        var pin = PinDigits.ToAscii(temporaryPin);
+        if (!PinDigits.IsValid(pin))
+        {
+            TempData["ErrorMessage"] = "The PIN must be 6 digits.";
+            return RedirectToAction(nameof(Security));
+        }
+
+        if (await _apiClient.ResetPinAsync(profileId, pin) is { } therapist)
+            TempData["SuccessMessage"] = L["Temporary PIN saved for {0}. They choose their own when they next unlock.", therapist.DisplayName].Value;
+        else
+            TempData["ErrorMessage"] = "Could not save the PIN. Please try again.";
+
+        return RedirectToAction(nameof(Security));
+    }
+
+    // POST /Settings/UnlockTherapist — lets a locked therapist try their PIN again.
+    [Authorize(Roles = PanelUser.Owner)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnlockTherapist(Guid profileId)
+    {
+        if (await _apiClient.UnlockTherapistAsync(profileId) is { } therapist)
+            TempData["SuccessMessage"] = L["{0} can try their PIN again.", therapist.DisplayName].Value;
+        else
+            TempData["ErrorMessage"] = "Could not unlock the profile. Please try again.";
+
+        return RedirectToAction(nameof(Security));
+    }
 
     // GET /Settings/Pin
     [Authorize(Roles = PanelUser.Therapist)]
@@ -154,7 +190,7 @@ public class SettingsController : BaseController
             ModelState.AddModelError("Password.NewPassword", L["The new password must be different from the current one."].Value);
 
         if (!ModelState.IsValid)
-            return View(nameof(Security), BuildAccount());
+            return View(nameof(Security), await BuildSecurityAsync());
 
         var (success, error) = await _apiClient.ChangeAdminPasswordAsync(new ChangeAdminPasswordRequest
         {
@@ -168,7 +204,7 @@ public class SettingsController : BaseController
                 ModelState.AddModelError("Password.CurrentPassword", L["The current password is incorrect."].Value);
             else
                 ModelState.AddModelError(string.Empty, L["Could not change the password. Please try again."].Value);
-            return View(nameof(Security), BuildAccount());
+            return View(nameof(Security), await BuildSecurityAsync());
         }
 
         TempData["SuccessMessage"] = "Password changed. Other devices have been signed out.";
@@ -197,7 +233,14 @@ public class SettingsController : BaseController
         };
     }
 
-    // The Security and Language tabs need no API call.
+    private async Task<SettingsViewModel> BuildSecurityAsync()
+    {
+        var model = BuildAccount();
+        model.TherapistPins = await _apiClient.GetTherapistPinsAsync();
+        return model;
+    }
+
+    // The Language tab needs no API call.
     private SettingsViewModel BuildAccount() => new()
     {
         LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty

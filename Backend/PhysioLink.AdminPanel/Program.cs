@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using PhysioLink.AdminPanel;
 using PhysioLink.AdminPanel.Filters;
@@ -25,6 +26,14 @@ builder.Services.AddControllersWithViews(options =>
     options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource));
 })
 .AddRazorRuntimeCompilation();
+
+// The keys that encrypt the sign-in and anti-forgery cookies. Left alone they live inside
+// the container, so every redeploy signs everyone out, "Keep me signed in" included. In
+// production this is a folder on a Railway volume (docs/profiles-rbac/DEPLOY.md).
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("PhysioLink.AdminPanel");
+var keysPath = builder.Configuration["DATA_PROTECTION_KEYS_PATH"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 // Cookie authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -105,6 +114,9 @@ builder.Services.AddScoped<PanelSession>();
 builder.Services.AddScoped<ApiClient>();
 
 var app = builder.Build();
+
+if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(keysPath))
+    app.Logger.LogWarning("DATA_PROTECTION_KEYS_PATH is not set: the next redeploy signs everyone out.");
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

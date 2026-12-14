@@ -7,6 +7,7 @@ using PhysioLink.API.RateLimiting;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Profiles;
 using PhysioLink.Application.Interfaces;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.API.Controllers
 {
@@ -17,10 +18,12 @@ namespace PhysioLink.API.Controllers
     public class ProfilesController : ControllerBase
     {
         private readonly IProfileAccessService _profiles;
+        private readonly IProfileManagementService _management;
 
-        public ProfilesController(IProfileAccessService profiles)
+        public ProfilesController(IProfileAccessService profiles, IProfileManagementService management)
         {
             _profiles = profiles;
+            _management = management;
         }
 
         [Authorize(Policy = AuthPolicies.ClinicSession)]
@@ -92,6 +95,47 @@ namespace PhysioLink.API.Controllers
 
             await _profiles.SwitchAsync(profileId, request.RefreshToken, ct);
             return NoContent();
+        }
+
+        // ── Management: the owner, on other people's profiles ────────────────
+
+        [Authorize(Policy = AuthPolicies.Profile, Roles = ProfileRoles.Owner)]
+        [HttpGet("therapists")]
+        public async Task<IActionResult> GetTherapistPins(CancellationToken ct) =>
+            Ok(await _management.GetTherapistPinsAsync(ct));
+
+        [Authorize(Policy = AuthPolicies.Profile, Roles = ProfileRoles.Owner)]
+        [HttpPost("{id:guid}/reset-pin")]
+        public async Task<IActionResult> ResetPin(Guid id, [FromBody] ResetPinDto request, CancellationToken ct)
+        {
+            var profile = await _management.ResetPinAsync(id, request.TemporaryPin, ct);
+            return profile == null ? NotFound() : Ok(profile);
+        }
+
+        // "unlock-account", not "unlock": that one is how a profile is opened.
+        [Authorize(Policy = AuthPolicies.Profile, Roles = ProfileRoles.Owner)]
+        [HttpPost("{id:guid}/unlock-account")]
+        public async Task<IActionResult> UnlockAccount(Guid id, CancellationToken ct)
+        {
+            var profile = await _management.UnlockAccountAsync(id, ct);
+            return profile == null ? NotFound() : Ok(profile);
+        }
+
+        // Owner profiles only, and never the last one. A therapist's ends when the
+        // therapist is removed. No panel page calls this yet.
+        [Authorize(Policy = AuthPolicies.Profile, Roles = ProfileRoles.Owner)]
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> RemoveOwner(Guid id, CancellationToken ct)
+        {
+            if (User.GetProfileId() is not { } actingProfileId) return Unauthorized();
+
+            return await _management.RemoveOwnerAsync(actingProfileId, id, ct) switch
+            {
+                RemoveOwnerOutcome.Ok => NoContent(),
+                RemoveOwnerOutcome.Yourself => Conflict(new { message = "You can't remove your own profile.", code = "yourself" }),
+                RemoveOwnerOutcome.LastOwner => Conflict(new { message = "A clinic needs at least one owner.", code = "last_owner" }),
+                _ => NotFound()
+            };
         }
     }
 }

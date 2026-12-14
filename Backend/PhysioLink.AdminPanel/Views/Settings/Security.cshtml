@@ -4,10 +4,12 @@
     ViewData["ActivePage"] = "Settings";
 }
 
-@* Settings → Security: the owner's own management password, and the login all staff
-   share. The current password is always checked by the API. *@
+@* Settings → Security: the therapists' PINs, the owner's own management password, and
+   the login all staff share. The current password is always checked by the API. *@
 <div class="st-page">
     <partial name="_SettingsTabs" model="@("Security")" />
+
+    <partial name="_TherapistPins" />
 
     <section class="st-card" aria-labelledby="managementTitle">
         <h2 class="st-card-header" id="managementTitle">@L["Change my management password"]</h2>
@@ -17,7 +19,7 @@
         </div>
     </section>
 
-    <section class="st-card" aria-labelledby="passwordTitle">
+    <section class="st-card" id="clinicPassword" aria-labelledby="passwordTitle">
         <h2 class="st-card-header" id="passwordTitle">@L["Change the clinic login password"]</h2>
         <div class="st-card-body">
             <form method="post" asp-action="ChangePassword" novalidate>

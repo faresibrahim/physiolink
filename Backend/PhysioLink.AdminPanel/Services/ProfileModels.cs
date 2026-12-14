@@ -12,6 +12,16 @@ public class ProfileSummaryResponse
     [JsonPropertyName("isLocked")]    public bool IsLocked { get; set; }
 }
 
+// A therapist's profile as the owner sees it, under Settings > Security.
+public class TherapistPinResponse
+{
+    [JsonPropertyName("profileId")]        public Guid ProfileId { get; set; }
+    [JsonPropertyName("displayName")]      public string DisplayName { get; set; } = string.Empty;
+    [JsonPropertyName("hasSecret")]        public bool HasSecret { get; set; }
+    [JsonPropertyName("mustChangeSecret")] public bool MustChangeSecret { get; set; }
+    [JsonPropertyName("isLocked")]         public bool IsLocked { get; set; }
+}
+
 // An unlocked profile: its tokens, and who it is.
 public class ProfileSessionResponse
 {
