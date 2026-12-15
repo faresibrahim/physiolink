@@ -8230,12 +8230,6 @@ button.dt-page {
         pointer-events: none;
     }
 
-    /* The lock sits at the end corner and the cross at the start one, so the icon turns round
-       in Arabic. */
-    [dir="rtl"] .pp-avatar-icon {
-        transform: scaleX(-1);
-    }
-
     .pp-avatar img {
         position: absolute;
         inset: 0;
@@ -8427,6 +8421,71 @@ button.dt-page {
 .pin-avatar {
     width: 72px;
     margin-bottom: var(--space-2);
+}
+
+/* Settings > My profile: the crop dialog. The photo moves behind a fixed frame the shape of
+   the avatar; what is outside the frame is dimmed. */
+.crop-modal {
+    max-width: 380px;
+}
+
+.crop-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.crop-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: #1B1F24;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+    .crop-stage:active {
+        cursor: grabbing;
+    }
+
+    .crop-stage img {
+        position: absolute;
+        max-width: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+    }
+
+.crop-frame {
+    position: absolute;
+    inset: 11%;
+    border: 2px solid #fff;
+    border-radius: 30%;
+    box-shadow: 0 0 0 999px rgba(10, 28, 56, 0.55);
+    pointer-events: none;
+}
+
+.crop-zoom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+    .crop-zoom input {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        margin: 0;
+        accent-color: var(--primary);
+    }
+
+.crop-body .modal-actions {
+    padding-top: var(--space-2);
 }
 
 /* Settings > My profile: the same picture, larger, and no rule under the row (nothing follows it) */

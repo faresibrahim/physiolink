@@ -41,13 +41,43 @@
                             </form>
                         }
                     </div>
-                    <div class="st-photo-hint">@L["PNG, JPEG or WebP. It is cropped to a square from the middle."]</div>
+                    <div class="st-photo-hint">@L["PNG, JPEG or WebP. You choose which part of it shows."]</div>
                     <p class="st-photo-hint">@L["It appears on the screen where staff choose who is using PhysioLink."]</p>
                     <p class="st-error" id="photoError" role="alert" hidden></p>
                 </div>
             </div>
         </div>
     </section>
+</div>
+
+@* The crop: the whole picture behind a frame the shape of the avatar. Drag to move, slider or
+   wheel to zoom; profile-photo.js cuts out what is inside the frame. *@
+<div class="modal-overlay" id="cropModal" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+    <div class="modal crop-modal">
+        <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="cropTitle">@L["Adjust your photo"]</h2>
+                <p class="modal-subtitle">@L["Drag the photo to move it. Use the slider to zoom."]</p>
+            </div>
+            <button type="button" class="modal-close" data-crop-cancel aria-label="@L["Close"]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+        </div>
+        <div class="crop-body">
+            <div class="crop-stage" id="cropStage" tabindex="0" role="group" aria-label="@L["Photo position. Use the arrow keys to move it."]">
+                <img id="cropImage" alt="" draggable="false" />
+                <span class="crop-frame" aria-hidden="true"></span>
+            </div>
+            <label class="crop-zoom">
+                <span>@L["Zoom"]</span>
+                <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" />
+            </label>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-crop-cancel>@L["Cancel"]</button>
+                <button type="button" class="btn btn-primary" id="cropSave">@L["Save photo"]</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
