@@ -8066,34 +8066,13 @@ button.dt-page {
 .pp-top {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
     padding: 14px clamp(12px, 3vw, 32px);
 }
 
     .pp-top form {
         margin: 0;
-    }
-
-.pp-clinic {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    margin-inline-end: auto;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-    .pp-clinic img {
-        display: block;
-        flex-shrink: 0;
-        border-radius: 10px;
-    }
-
-    .pp-clinic span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
 /* Language and Log out: quiet, with a full tap target */

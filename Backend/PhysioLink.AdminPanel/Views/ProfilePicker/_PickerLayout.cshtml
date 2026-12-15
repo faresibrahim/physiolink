@@ -20,10 +20,6 @@
 </head>
 <body class="pp-body">
     <header class="pp-top">
-        <div class="pp-clinic">
-            <img src="~/images/physiolink_logo.svg" alt="PhysioLink" width="36" height="36" />
-            <span dir="auto">@User.ClinicName()</span>
-        </div>
         <form asp-action="Set" asp-controller="Language" method="post">
             <input type="hidden" name="culture" value="@(PanelLanguages.IsArabic ? PanelLanguages.English : PanelLanguages.Arabic)" />
             <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
