@@ -2407,9 +2407,6 @@
   <data name="Remove your photo? The physiotherapist icon will be shown instead." xml:space="preserve">
     <value>هل تريد إزالة صورتك؟ ستظهر أيقونة المعالج الفيزيائي بدلًا منها.</value>
   </data>
-  <data name="PNG, JPEG or WebP. It is cropped to a square from the middle." xml:space="preserve">
-    <value>PNG أو JPEG أو WebP. تُقصّ الصورة إلى مربع من المنتصف.</value>
-  </data>
   <data name="It appears on the screen where staff choose who is using PhysioLink." xml:space="preserve">
     <value>تظهر على الشاشة التي يختار فيها الموظفون من يستخدم PhysioLink.</value>
   </data>
@@ -2433,5 +2430,23 @@
   </data>
   <data name="Could not load your profile. Please try again." xml:space="preserve">
     <value>تعذّر تحميل ملفك الشخصي. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="PNG, JPEG or WebP. You choose which part of it shows." xml:space="preserve">
+    <value>PNG أو JPEG أو WebP. أنت تختار الجزء الذي يظهر منها.</value>
+  </data>
+  <data name="Adjust your photo" xml:space="preserve">
+    <value>اضبط صورتك</value>
+  </data>
+  <data name="Drag the photo to move it. Use the slider to zoom." xml:space="preserve">
+    <value>اسحب الصورة لتحريكها. استخدم شريط التمرير للتكبير.</value>
+  </data>
+  <data name="Photo position. Use the arrow keys to move it." xml:space="preserve">
+    <value>موضع الصورة. استخدم مفاتيح الأسهم لتحريكها.</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>التكبير</value>
+  </data>
+  <data name="Save photo" xml:space="preserve">
+    <value>حفظ الصورة</value>
   </data>
 </root>
