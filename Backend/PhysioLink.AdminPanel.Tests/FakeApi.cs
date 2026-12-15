@@ -39,9 +39,6 @@ public class FakeApi : HttpMessageHandler
 
     public static readonly byte[] PhotoBytes = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
 
-    // Above zero, removing a therapist is refused.
-    public int AssignedPatients { get; set; }
-
     // Answers for single paths ("GET /api/v1/admin/patients/…"), over the defaults.
     public Dictionary<string, HttpStatusCode> Status { get; } = [];
 
@@ -175,9 +172,7 @@ public class FakeApi : HttpMessageHandler
                 return Ok(new { displayName = "Tala Therapist" });
 
             if (request.Method == HttpMethod.Delete && path.StartsWith("/api/v1/admin/therapists/"))
-                return AssignedPatients > 0
-                    ? Json(HttpStatusCode.Conflict, new { message = "", code = "has_patients", patients = AssignedPatients })
-                    : new HttpResponseMessage(HttpStatusCode.NoContent);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
 
             if (path == "/api/v1/admin/settings/password") return Ok(ClinicTokens());
             return ListPaths.Contains(path) ? Ok(Array.Empty<object>()) : Ok(new { });

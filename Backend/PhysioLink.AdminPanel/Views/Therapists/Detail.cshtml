@@ -167,25 +167,29 @@
             </button>
         </div>
 
-        @if (Model.AssignedPatients.Count > 0)
-        {
-            <div class="modal-form">
-                <div class="alert alert-danger" role="alert">
-                    @L["Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate.", Model.AssignedPatients.Count]
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-ghost" onclick="closeDeactivateTherapistModal()">@L["Close"]</button>
-                </div>
-            </div>
-        }
-        else
-        {
         <form method="post" asp-action="Deactivate" asp-controller="Therapists" asp-route-id="@Model.Therapist.Id" class="modal-form" id="deactivateTherapistForm">
             @Html.AntiForgeryToken()
 
             <div class="alert alert-danger" role="alert">
                 @L["{0} will immediately lose access to PhysioLink. Records and history are retained.", Model.Therapist.FirstName]
             </div>
+
+            @if (Model.AssignedPatients.Count > 0)
+            {
+                <div class="form-group">
+                    <label class="form-label" for="deactivateTherapistMoveTo">
+                        @L[Model.AssignedPatients.Count == 1 ? "{0} patient will be moved to" : "{0} patients will be moved to", Model.AssignedPatients.Count]
+                    </label>
+                    <select id="deactivateTherapistMoveTo" name="moveTo" class="form-input">
+                        <option value="">@L["— Unassigned —"]</option>
+                        @foreach (var t in Model.Therapists.Where(t => t.Id != Model.Therapist.Id))
+                        {
+                            <option value="@t.Id">@t.FirstName.Trim() @t.LastName.Trim()</option>
+                        }
+                    </select>
+                    <span class="form-hint">@L["Unassigned patients can only be seen by the owner until they are given a therapist. Upcoming appointments stay as booked."]</span>
+                </div>
+            }
 
             <div class="form-group">
                 <label class="form-label" for="deactivateTherapistPassword">@L["Management password"]</label>
@@ -200,7 +204,6 @@
                 <button type="submit" class="btn btn-danger">@L["Deactivate Account"]</button>
             </div>
         </form>
-        }
 
     </div>
 </div>
@@ -213,11 +216,10 @@
         var passwordError = document.getElementById('deactivateTherapistPasswordError');
         if (!modal) return;
 
-        // There is no form while the therapist still has patients.
         function openDeactivateTherapistModal() {
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
-            if (passwordInput) passwordInput.focus();
+            passwordInput.focus();
         }
 
         function closeDeactivateTherapistModal() {

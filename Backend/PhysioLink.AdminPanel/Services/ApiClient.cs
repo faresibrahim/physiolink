@@ -384,15 +384,14 @@ public class ApiClient
         => ExecuteWithRefreshAsync(
                c => c.PutAsJsonAsync($"api/v1/admin/therapists/{id}", request));
 
-    public async Task<RemoveTherapistResponse> DeactivateTherapistAsync(Guid id)
+    // Their patients move to moveToTherapistId, or become unassigned when it is null.
+    public async Task<bool> DeactivateTherapistAsync(Guid id, Guid? moveToTherapistId = null)
     {
-        using var response = await ExecuteRawWithRefreshAsync(c => c.DeleteAsync($"api/v1/admin/therapists/{id}"));
-        if (response.IsSuccessStatusCode) return new RemoveTherapistResponse(true);
-
-        // The only 409 here: they still have patients.
-        if (response.StatusCode != System.Net.HttpStatusCode.Conflict) return new RemoveTherapistResponse(false);
-        var refused = await response.Content.ReadFromJsonAsync<RemoveTherapistResponse>();
-        return new RemoveTherapistResponse(false, refused?.Patients ?? 0);
+        var url = moveToTherapistId is { } target
+            ? $"api/v1/admin/therapists/{id}?moveTo={target}"
+            : $"api/v1/admin/therapists/{id}";
+        using var response = await ExecuteRawWithRefreshAsync(c => c.DeleteAsync(url));
+        return response.IsSuccessStatusCode;
     }
 
     // -------------------------------------------------------------------------
