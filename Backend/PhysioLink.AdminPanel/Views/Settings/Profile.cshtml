@@ -1,0 +1,59 @@
+@using PhysioLink.AdminPanel.Services
+@model ProfileSummaryResponse
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["ActivePage"] = "Settings";
+    var hasPhoto = Model.PhotoUpdatedAt != null;
+}
+
+@* Settings > My profile: the picture on this profile's tile when staff choose who is using
+   PhysioLink. Without one the tile shows the physiotherapist icon. profile-photo.js crops
+   the picture to a square and shrinks it before it is sent. *@
+<div class="st-page">
+    <partial name="_SettingsTabs" model="@("Profile")" />
+
+    <section class="st-card" aria-labelledby="profilePhotoTitle">
+        <h2 class="st-card-header" id="profilePhotoTitle">@L["Profile photo"]</h2>
+        <div class="st-card-body">
+            <div class="st-photo-row st-photo-row-alone">
+                <div class="st-profile-avatar">
+                    <partial name="_ProfileAvatar" model="ProfileAvatar.For(Model)" />
+                </div>
+
+                <div class="st-photo-actions">
+                    <p class="st-photo-name"><bdi>@Model.DisplayName</bdi></p>
+                    <div class="st-photo-buttons">
+                        <form method="post" asp-action="UploadProfilePhoto" enctype="multipart/form-data" id="photoUploadForm"
+                              data-no-loading>
+                            @Html.AntiForgeryToken()
+                            <label for="photoFile" class="st-btn st-btn-primary" tabindex="0" id="photoUploadButton">
+                                <span class="st-btn-label">@L[hasPhoto ? "Upload new photo" : "Upload photo"]</span>
+                                <span class="st-btn-busy">@L["Uploading…"]</span>
+                                <input type="file" name="file" id="photoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
+                            </label>
+                        </form>
+                        @if (hasPhoto)
+                        {
+                            <form method="post" asp-action="RemoveProfilePhoto"
+                                  data-confirm="@L["Remove your photo? The physiotherapist icon will be shown instead."]" onsubmit="return confirm(this.dataset.confirm);">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="st-btn st-btn-outline-secondary">@L["Remove"]</button>
+                            </form>
+                        }
+                    </div>
+                    <div class="st-photo-hint">@L["PNG, JPEG or WebP. It is cropped to a square from the middle."]</div>
+                    <p class="st-photo-hint">@L["It appears on the screen where staff choose who is using PhysioLink."]</p>
+                    <p class="st-error" id="photoError" role="alert" hidden></p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    window.photoConfig = {
+        type: @Json.Serialize(L["The photo must be a PNG, JPEG or WebP image."].Value),
+        failed: @Json.Serialize(L["Could not read the photo. Try another one."].Value)
+    };
+</script>
+<script src="~/js/profile-photo.js" asp-append-version="true" defer></script>

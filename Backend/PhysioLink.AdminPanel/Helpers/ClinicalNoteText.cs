@@ -24,6 +24,23 @@ public static class ClinicalNoteText
         return option == null ? value ?? string.Empty : Pick(option.LabelEn, option.LabelAr);
     }
 
+    // The options of the field a region_tests field takes its groups from
+    // (the body regions), e.g. to label each group of tests.
+    public static IReadOnlyList<ClinicalNoteFieldOptionResponse> GroupSource(
+        ClinicalNoteTemplateResponse? template, ClinicalNoteFieldResponse field) =>
+        template?.Sections.SelectMany(s => s.Fields).FirstOrDefault(f => f.Key == field.GroupBy)?.Options ?? [];
+
+    // Stored { key: value } entries (textgroup and region_tests), in the order of the
+    // field's options, with the label of each. Entries with no value are left out.
+    public static List<(ClinicalNoteFieldOptionResponse Option, string Value)> Entries(
+        ClinicalNoteFieldResponse field, JsonElement value) =>
+        value.ValueKind != JsonValueKind.Object
+            ? []
+            : (field.Options ?? [])
+                .Select(o => (Option: o, Value: value.TryGetProperty(o.Value, out var v) ? AsString(v) : string.Empty))
+                .Where(e => !string.IsNullOrWhiteSpace(e.Value))
+                .ToList();
+
     public static bool IsEmpty(JsonElement value) => value.ValueKind switch
     {
         JsonValueKind.Undefined or JsonValueKind.Null => true,

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace PhysioLink.AdminPanel.Tests;
 
@@ -9,7 +10,7 @@ public class PageAccessTests
         ["/", "/Dashboard", "/Dashboard/Activity", "/Therapists", "/Therapists/Detail/" + Id, "/Settings", "/Settings/Security"];
 
     private static readonly string[] SharedPages =
-        ["/Patients", "/Appointments", "/Appointments/Requests", "/Appointments/History", "/Exercises", "/Settings/Language"];
+        ["/Patients", "/Appointments", "/Appointments/Requests", "/Appointments/History", "/Exercises", "/Settings/Language", "/Settings/Profile"];
 
     private static readonly string[] TherapistPages = ["/Settings/Pin"];
 
@@ -38,21 +39,68 @@ public class PageAccessTests
     }
 
     [Fact]
-    public async Task A_profile_is_drawn_from_its_id_unless_it_has_a_photo()
+    public async Task Every_tile_has_the_physiotherapist_icon_and_only_a_profile_with_a_photo_shows_it()
     {
         using var panel = new Panel();
         await panel.LoginAsync();
-        var drawn = $"data-avatar-seed=\"{FakeApi.TherapistProfileId}\"";
 
         var html = await panel.Browser.GetStringAsync("/profiles");
-        Assert.Contains(drawn, html);
-        Assert.DoesNotContain("dicebear.com", html);
+        Assert.Equal(2, Regex.Matches(html, "class=\"pp-avatar-icon\"").Count);
+        Assert.DoesNotContain($"/profiles/{FakeApi.TherapistProfileId}/photo", html);
 
-        panel.Api.PhotoUrl = "/photos/tala.jpg";
+        panel.Api.HasPhoto = true;
         html = await panel.Browser.GetStringAsync("/profiles");
-        Assert.Contains("<img src=\"/photos/tala.jpg\" alt=\"\" />", html);
-        Assert.DoesNotContain(drawn, html);
-        Assert.Contains($"data-avatar-seed=\"{FakeApi.LockedProfileId}\"", html);
+        Assert.Equal(2, Regex.Matches(html, "class=\"pp-avatar-icon\"").Count);
+        Assert.Matches($"<img src=\"/profiles/{FakeApi.TherapistProfileId}/photo\\?v=\\d+\" alt=\"\" />", html);
+        Assert.DoesNotContain($"/profiles/{FakeApi.LockedProfileId}/photo", html);
+        Assert.DoesNotContain("dicebear", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_photo_is_served_to_the_clinic_login_and_kept_by_the_browser()
+    {
+        using var panel = new Panel();
+        Assert.Equal("/Auth/Login", (await panel.GetAsync($"/profiles/{FakeApi.TherapistProfileId}/photo")).Location());
+        await panel.LoginAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await panel.GetAsync($"/profiles/{FakeApi.TherapistProfileId}/photo")).StatusCode);
+
+        panel.Api.HasPhoto = true;
+        var photo = await panel.GetAsync($"/profiles/{FakeApi.TherapistProfileId}/photo?v=1");
+        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        Assert.Equal("image/jpeg", photo.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(FakeApi.PhotoBytes, await photo.Content.ReadAsByteArrayAsync());
+        Assert.Contains("immutable", photo.Headers.CacheControl?.ToString());
+        Assert.Equal("nosniff", photo.Headers.GetValues("X-Content-Type-Options").Single());
+        // Asked for with the clinic login, not a profile.
+        Assert.StartsWith("access-clinic", panel.Api.Calls($"profiles/{FakeApi.TherapistProfileId}/photo").Last().Token);
+    }
+
+    [Theory]
+    [InlineData("Therapist")]
+    [InlineData("Owner")]
+    public async Task Any_profile_sets_and_removes_its_own_photo_in_settings(string role)
+    {
+        using var panel = await Panel.UnlockedAsync(role);
+
+        var page = await panel.Browser.GetStringAsync("/Settings/Profile");
+        Assert.Contains("Profile photo", page);
+        Assert.Contains("href=\"/Settings/Profile\"", page);
+        Assert.Contains("pp-avatar-icon", page);
+        Assert.DoesNotContain("name=\"RemoveProfilePhoto\"", page);
+
+        var upload = await panel.PostFileAsync("/Settings/Profile", "/Settings/UploadProfilePhoto", FakeApi.PhotoBytes);
+        Assert.Equal("/Settings/Profile", upload.Location());
+        var put = panel.Api.Calls("profiles/me/photo").Single(c => c.Method == "PUT");
+        Assert.StartsWith($"access-profile|{role}", put.Token);
+
+        panel.Api.HasPhoto = role == "Therapist";
+        page = await panel.Browser.GetStringAsync("/Settings/Profile");
+        if (role == "Therapist") Assert.Contains("RemoveProfilePhoto", page);
+
+        var remove = await panel.PostAsync("/Settings/Profile", "/Settings/RemoveProfilePhoto");
+        Assert.Equal("/Settings/Profile", remove.Location());
+        Assert.Single(panel.Api.Calls("profiles/me/photo"), c => c.Method == "DELETE");
     }
 
     [Fact]

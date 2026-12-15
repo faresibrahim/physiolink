@@ -8,7 +8,7 @@
 @foreach (var section in Model.Template.Sections)
 {
     var filled = section.Fields
-        .Select(f => new ClinicalNoteFieldViewModel { SectionKey = section.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key) })
+        .Select(f => new ClinicalNoteFieldViewModel { SectionKey = section.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key), Template = Model.Template })
         .Where(f => f.HasValue)
         .ToList();
     if (filled.Count == 0) { continue; }

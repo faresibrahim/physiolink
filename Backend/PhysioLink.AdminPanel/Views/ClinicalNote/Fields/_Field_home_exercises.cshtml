@@ -1,0 +1,25 @@
+@model ClinicalNoteFieldViewModel
+@* Not an input: the home exercises are the patient's assigned exercises, written into
+   the note by the server whenever it is saved or signed. *@
+<div class="cn-homeex" id="@Model.InputId" role="group" aria-labelledby="@(Model.InputId)_label">
+    @if (Model.Exercises.Count == 0)
+    {
+        <p class="empty-state-subtitle">@L["No exercises assigned yet"]</p>
+    }
+    else
+    {
+        <ul class="cn-homeex-list">
+            @foreach (var exercise in Model.Exercises)
+            {
+                <li>
+                    <span dir="auto">@exercise.ExerciseName</span>
+                    <span class="cn-homeex-dose" dir="ltr">@exercise.Sets × @exercise.Reps</span>
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.PatientId is { } patientId)
+    {
+        <a class="cn-side-link" asp-controller="Patients" asp-action="Detail" asp-route-id="@patientId" target="_blank" rel="noopener">@L["Change them on the patient's page"]</a>
+    }
+</div>

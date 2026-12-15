@@ -22,7 +22,7 @@
         {
             Section = s,
             Fields = s.Fields
-                .Select(f => new ClinicalNoteFieldViewModel { SectionKey = s.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key) })
+                .Select(f => new ClinicalNoteFieldViewModel { SectionKey = s.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key), Template = Model.Template })
                 .Where(f => f.HasValue)
                 .ToList()
         })
@@ -130,6 +130,26 @@
                     <div class="rp-row">
                         <h3 class="rp-label">@field.Label</h3>
                         <div class="rp-text" dir="auto">@ClinicalNoteText.AsString(field.Value)</div>
+                    </div>
+                    break;
+
+                case "textgroup":
+                    var textParts = new ClinicalNoteCompositeViewModel { Field = field.Field, Template = Model.Template, Value = field.Value, Prefix = "rp" };
+                    <div class="rp-row">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <div>
+                            <partial name="~/Views/ClinicalNote/Fields/_Composite.cshtml" model="textParts" />
+                        </div>
+                    </div>
+                    break;
+
+                // Tables: the label above, the table across the full width.
+                case "region_tests":
+                case "home_exercises":
+                    var composite = new ClinicalNoteCompositeViewModel { Field = field.Field, Template = Model.Template, Value = field.Value, Prefix = "rp" };
+                    <div class="rp-block">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <partial name="~/Views/ClinicalNote/Fields/_Composite.cshtml" model="composite" />
                     </div>
                     break;
 

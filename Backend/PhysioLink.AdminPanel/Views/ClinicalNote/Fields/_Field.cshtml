@@ -5,7 +5,7 @@
 @{
     var type = Model.Field.Type;
     // Groups of controls get a heading instead of a <label for>.
-    var isGroup = type is "scale" or "vas" or "multiselect" or "checklist" or "table";
+    var isGroup = type is "scale" or "vas" or "multiselect" or "checklist" or "table" or "textgroup" or "region_tests" or "home_exercises";
     var labelId = Model.InputId + "_label";
 }
 

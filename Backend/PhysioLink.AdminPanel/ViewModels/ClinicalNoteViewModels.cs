@@ -116,6 +116,13 @@ public class ClinicalNoteFieldViewModel
     // The stored value; ValueKind Undefined when the field is empty.
     public System.Text.Json.JsonElement Value { get; init; }
 
+    // The editor sets these for the fields that need to look beyond themselves: the
+    // template (region_tests find their regions in another field) and the patient's
+    // assigned exercises (home_exercises).
+    public ClinicalNoteTemplateResponse? Template { get; init; }
+    public Guid? PatientId { get; init; }
+    public List<AssignmentSummaryResponse> Exercises { get; init; } = [];
+
     public string Key => Field.Key;
     public string ErrorKey => $"{SectionKey}.{Field.Key}";
     public string InputId => $"cnf_{Field.Key}";
@@ -124,6 +131,17 @@ public class ClinicalNoteFieldViewModel
     public string? Unit => ClinicalNoteText.PickOptional(Field.UnitEn, Field.UnitAr);
 
     public bool HasValue => !ClinicalNoteText.IsEmpty(Value);
+}
+
+// One read-only value of the three composite field types (textgroup, region_tests,
+// home_exercises). Prefix picks the style set of the page it is on: "cn-display"
+// (side panel), "nr" (note page) or "rp" (printed report).
+public class ClinicalNoteCompositeViewModel
+{
+    public required ClinicalNoteFieldResponse Field { get; init; }
+    public ClinicalNoteTemplateResponse? Template { get; init; }
+    public System.Text.Json.JsonElement Value { get; init; }
+    public required string Prefix { get; init; }
 }
 
 // Body of POST /ClinicalNote/Save/{id} (JSON, from the editor).

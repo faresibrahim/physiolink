@@ -6783,7 +6783,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     background: #FFFFFF;
     border: 1px solid var(--divider);
     border-radius: var(--radius-sm);
-    font-size: 10pt;
+    font-size: 11pt;
     line-height: 1.5;
 }
 
@@ -6892,11 +6892,19 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
         grid-column: span 3;
     }
 
-    .rp-patient dt,
-    .rp-cell dt {
+    .rp-patient dt {
         color: var(--rp-muted);
-        font-size: 7.5pt;
+        font-size: 8.5pt;
         font-weight: 600;
+    }
+
+    /* Field titles ("Chief complaint", "Pain quality"): heavy and black, so they read
+       first and the answer under them reads as the answer */
+    .rp-cell dt {
+        color: var(--rp-ink);
+        font-size: 10pt;
+        font-weight: 800;
+        line-height: 1.35;
     }
 
     .rp-patient dd {
@@ -6926,10 +6934,10 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     align-items: center;
     gap: 6px;
     padding-bottom: 4px;
-    border-bottom: 1px solid var(--rp-ink);
+    border-bottom: 1.5px solid var(--rp-ink);
     color: var(--rp-ink);
-    font-size: 11.5pt;
-    font-weight: 700;
+    font-size: 14pt;
+    font-weight: 800;
     line-height: 1.3;
 }
 
@@ -6940,23 +6948,23 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 /* Long text and checklists: label beside the answer */
 .rp-row {
     display: grid;
-    grid-template-columns: 42mm minmax(0, 1fr);
+    grid-template-columns: 48mm minmax(0, 1fr);
     gap: 10px;
-    padding: 4px 0;
+    padding: 6px 0;
     border-bottom: 1px solid var(--rp-line);
 }
 
 .rp-value {
     min-width: 0;
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
 }
 
 .cn-print-page .rp-label {
-    color: var(--rp-muted);
-    font-size: 8.5pt;
-    font-weight: 600;
-    line-height: 1.75;
+    color: var(--rp-ink);
+    font-size: 10.5pt;
+    font-weight: 800;
+    line-height: 1.5;
 }
 
 /* Therapists mix Arabic and English: each line takes its own direction but stays
@@ -6983,7 +6991,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 .rp-cell {
     flex: 1 1 28%;
     min-width: 0;
-    padding: 4px 0;
+    padding: 6px 0;
 }
 
 .rp-cell-wide {
@@ -6991,7 +6999,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 }
 
 .rp-cell dd {
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
 }
 
@@ -7018,7 +7026,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 /* A red flag other than "none" */
 .rp-row.rp-alert {
     /* The label gives up the padding, so answers stay in one column */
-    grid-template-columns: calc(42mm - 9px) minmax(0, 1fr);
+    grid-template-columns: calc(48mm - 9px) minmax(0, 1fr);
     padding-inline: 8px;
     border: 1px solid var(--rp-ink);
 }
@@ -7038,7 +7046,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 
 .rp-pain-score {
     flex-shrink: 0;
-    font-size: 11.5pt;
+    font-size: 13pt;
     font-weight: 700;
     line-height: 1.2;
 }
@@ -7082,12 +7090,12 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 .rp-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 9pt;
+    font-size: 10pt;
 }
 
     .rp-table th,
     .rp-table td {
-        padding: 3px 8px;
+        padding: 4px 8px;
         border: 1px solid var(--rp-line);
         text-align: start;
         vertical-align: top;
@@ -7096,9 +7104,9 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 
     .rp-table th {
         background: var(--rp-tint);
-        color: var(--rp-muted);
-        font-size: 8pt;
-        font-weight: 700;
+        color: var(--rp-ink);
+        font-size: 9pt;
+        font-weight: 800;
     }
 
     .rp-table .rp-fit {
@@ -7592,6 +7600,17 @@ button.dt-page {
     color: var(--st-body);
 }
 
+.st-photo-name {
+    margin: 0 0 0.75rem;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--st-heading);
+}
+
+    .st-photo-hint + .st-photo-hint {
+        margin: 0.25rem 0 0;
+    }
+
 /* ---- Therapist PINs (Security tab): a data table inside a settings card ---- */
 .st-pins {
     --dt-heading: var(--st-heading);
@@ -7781,6 +7800,15 @@ button.dt-page {
     margin-top: 0.25rem;
     font-size: 13px;
     color: var(--st-body);
+}
+
+/* Working hours card: the lead-in above the selects and the notes below them. */
+.st-hint-lead {
+    margin: 0 0 1rem;
+}
+
+.st-grid + .st-hint {
+    margin-top: 1rem;
 }
 
 .st-error {
@@ -8180,6 +8208,7 @@ button.dt-page {
 }
 
 .pp-avatar {
+    position: relative;
     display: block;
     aspect-ratio: 1;
     overflow: hidden;
@@ -8192,12 +8221,25 @@ button.dt-page {
     .pp-avatar[data-tone="2"] { background: #FBE7C6; }
     .pp-avatar[data-tone="3"] { background: #F7DCE3; }
 
-    .pp-avatar img {
+    /* The photo covers the icon behind it. */
+    .pp-avatar img,
+    .pp-avatar-icon {
         display: block;
         width: 100%;
         height: 100%;
-        object-fit: cover;
         pointer-events: none;
+    }
+
+    /* The lock sits at the end corner and the cross at the start one, so the icon turns round
+       in Arabic. */
+    [dir="rtl"] .pp-avatar-icon {
+        transform: scaleX(-1);
+    }
+
+    .pp-avatar img {
+        position: absolute;
+        inset: 0;
+        object-fit: cover;
     }
 
 .pp-tile:hover:not(:disabled) .pp-tile-avatar,
@@ -8221,7 +8263,8 @@ button.dt-page {
     background: transparent;
 }
 
-    .pp-tile:disabled .pp-avatar img {
+    .pp-tile:disabled .pp-avatar img,
+    .pp-tile:disabled .pp-avatar-icon {
         filter: grayscale(1);
         opacity: 0.45;
     }
@@ -8384,6 +8427,17 @@ button.dt-page {
 .pin-avatar {
     width: 72px;
     margin-bottom: var(--space-2);
+}
+
+/* Settings > My profile: the same picture, larger, and no rule under the row (nothing follows it) */
+.st-photo-row-alone {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.st-profile-avatar {
+    flex-shrink: 0;
+    width: 120px;
 }
 
 .pin-body {
@@ -8802,8 +8856,8 @@ button.dt-page {
 }
 
 .nr-pain-name {
-    font-size: var(--font-size-sm);
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 800;
 }
 
 .nr-pain {
@@ -8814,7 +8868,7 @@ button.dt-page {
 
 .nr-pain-score {
     flex-shrink: 0;
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     line-height: 1.2;
 }
@@ -8862,7 +8916,7 @@ button.dt-page {
 .nr-contents {
     position: sticky;
     top: var(--space-4);
-    font-size: var(--font-size-sm);
+    font-size: 15px;
 }
 
 .nr-contents-title {
@@ -8919,8 +8973,8 @@ button.dt-page {
     align-items: baseline;
     gap: var(--space-2);
     margin: 0 0 var(--space-3);
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 22px;
+    font-weight: 800;
     color: var(--text-primary);
 }
 
@@ -8946,28 +9000,33 @@ button.dt-page {
     grid-column: 1 / -1;
 }
 
+    /* Field titles ("Chief complaint", "History of present condition"): heavy and
+       black, so they read first and the answer under them reads as the answer */
     .nr-cell dt,
     .nr-label {
-        margin: 0 0 3px;
-        font-size: var(--font-size-xs);
-        font-weight: 600;
-        color: var(--text-secondary);
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1.35;
+        color: var(--text-primary);
     }
 
     .nr-cell dd {
         margin: 0;
-        font-weight: 500;
+        font-size: 17px;
+        font-weight: 400;
         overflow-wrap: anywhere;
     }
 
 .nr-row {
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .nr-text,
 .nr-value {
     max-width: 78ch;
-    line-height: 1.6;
+    font-size: 17px;
+    line-height: 1.65;
     overflow-wrap: anywhere;
 }
 
@@ -9014,7 +9073,7 @@ button.dt-page {
 .nr-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--font-size-sm);
+    font-size: 15px;
 }
 
     .nr-table th,
@@ -9027,7 +9086,7 @@ button.dt-page {
 
     .nr-table th {
         background: var(--surface-sunken);
-        font-weight: 600;
+        font-weight: 700;
         white-space: nowrap;
     }
 
@@ -9071,4 +9130,189 @@ button.dt-page {
 html[lang="en"] .nr-layout,
 html[lang="en"] .nr-meta {
     font-family: 'DM Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ---- Clinical notes, form v3: text groups, special tests, home exercises ---- */
+
+/* Morning / afternoon / evening: one title, a short text for each part */
+.cn-textgroup {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.cn-textpart-label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* Special tests: a group of tests per body region, each answered with one tap */
+.cn-regiontests {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.cn-regiontests-empty[hidden],
+.cn-testgroup[hidden] {
+    display: none;
+}
+
+.cn-testgroup {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cn-testgroup-title {
+    float: none;
+    width: 100%;
+    margin: 0 0 var(--space-2);
+    padding: 0 0 var(--space-1);
+    border-bottom: 1px solid var(--divider);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cn-test {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--divider-soft);
+}
+
+.cn-test-name {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.cn-test-results {
+    display: flex;
+    gap: 6px;
+}
+
+.cn-test-btn {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms, color 120ms;
+}
+
+    .cn-test-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    .cn-test-btn[aria-checked="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #FFFFFF;
+    }
+
+    .cn-test-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+/* Home exercises: the patient's assigned exercises, read-only in the form */
+.cn-homeex {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.cn-homeex-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .cn-homeex-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-sm);
+        background: var(--surface-sunken);
+    }
+
+.cn-homeex-dose {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The same fields read-only (side panel, note page, printed report) */
+.cn-display-sub,
+.nr-sub,
+.rp-sub {
+    margin-bottom: var(--space-3);
+}
+
+.cn-display-sub-label,
+.nr-sub-label,
+.rp-sub-label {
+    margin-bottom: 2px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nr-sub-label {
+    font-size: 15px;
+}
+
+.rp-sub-label {
+    font-size: 10pt;
+}
+
+.nr-sub .nr-text,
+.rp-sub .rp-text {
+    white-space: pre-wrap;
+}
+
+.nr-pos,
+.rp-pos {
+    font-weight: 800;
+}
+
+.cn-display-new,
+.nr-new,
+.rp-new {
+    margin-inline-start: var(--space-2);
+    font-size: 0.8em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+
+[dir="rtl"] .cn-display-new,
+[dir="rtl"] .nr-new,
+[dir="rtl"] .rp-new {
+    letter-spacing: 0;
+}
+
+.rp-sub {
+    break-inside: avoid;
+}
+
+.rp-sub .rp-table {
+    margin-bottom: 4px;
 }

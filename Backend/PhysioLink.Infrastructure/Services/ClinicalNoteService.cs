@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -226,11 +227,11 @@ namespace PhysioLink.Infrastructure.Services
             var handedOver = writer.Id != note.TherapistId;
 
             var promoted = ClinicalNoteContentValidator.ExtractPromoted(template, request.Content);
+            var content = await WithServerFieldsAsync(note, template, request.Content.GetRawText(), ct);
 
             try
             {
-                note.UpdateDraft(writer.Id, writer.Name, request.VisitDate!.Value,
-                    request.Content.GetRawText(), promoted.PainScore);
+                note.UpdateDraft(writer.Id, writer.Name, request.VisitDate!.Value, content, promoted.PainScore);
             }
             catch (ClinicalNoteStateException)
             {
@@ -262,6 +263,60 @@ namespace PhysioLink.Infrastructure.Services
                 PainScore = note.PainScore,
                 UpdatedAt = note.UpdatedAt
             });
+        }
+
+        // The fields the server writes itself. Today that is "home_exercises": the patient's
+        // active assigned exercises, each marked new when it was assigned after the last
+        // signed note of this type. Whatever the request sent for such a field is dropped.
+        // The note's patient was already found through the clinic- and therapist-scoped
+        // query, so the assignments are read for that patient only.
+        private async Task<string> WithServerFieldsAsync(
+            ClinicalNote note, TemplateDefinition template, string contentJson, CancellationToken ct)
+        {
+            var field = template.AllFields().Select(e => e.Field).FirstOrDefault(f => f.Type == FieldTypes.HomeExercises);
+            if (field == null) return contentJson;
+
+            var root = JsonNode.Parse(contentJson) as JsonObject ?? new JsonObject();
+            root.Remove(field.Key);
+
+            var lastSignedAt = await _db.ClinicalNotes
+                .AsNoTracking()
+                .Where(n => n.PatientId == note.PatientId && n.NoteType == note.NoteType &&
+                            n.Status == ClinicalNoteStatus.Signed && n.ClinicalNoteId != note.ClinicalNoteId)
+                .MaxAsync(n => n.SignedAtUtc, ct);
+
+            var assigned = await _db.ExerciseAssignments
+                .AsNoTracking()
+                .Where(a => a.PatientId == note.PatientId && !a.IsDeleted && a.Status == AssignmentStatus.Active)
+                .OrderBy(a => a.AssignedAt)
+                .Take(FieldLimits.TableMaxRows)
+                .Select(a => new
+                {
+                    a.Exercise.Name, a.Sets, a.Reps, a.DurationMinutes,
+                    a.FrequencyPerWeek, a.FrequencyPerDay, a.AssignedAt
+                })
+                .ToListAsync(ct);
+
+            if (assigned.Count > 0)
+            {
+                var rows = new JsonArray();
+                foreach (var a in assigned)
+                {
+                    rows.Add(new JsonObject
+                    {
+                        ["exercise"] = a.Name,
+                        ["sets"] = a.Sets,
+                        ["reps"] = a.Reps,
+                        ["minutes"] = a.DurationMinutes,
+                        ["per_week"] = a.FrequencyPerWeek,
+                        ["per_day"] = a.FrequencyPerDay,
+                        ["is_new"] = lastSignedAt == null || a.AssignedAt > lastSignedAt
+                    });
+                }
+                root[field.Key] = rows;
+            }
+
+            return root.ToJsonString();
         }
 
         public async Task<ClinicalNoteResult<bool>> DeleteDraftAsync(Guid id, uint version, CancellationToken ct = default)
@@ -319,11 +374,15 @@ namespace PhysioLink.Infrastructure.Services
                     return ClinicalNoteResult<ClinicalNoteDto>.Invalid(errors);
             }
 
+            // What the server fills in (home exercises) is taken again at signing, so the
+            // signed note records the program as it stood then.
+            var stamped = await WithServerFieldsAsync(note, template, note.Content, ct);
+
             try
             {
                 // Taken over: the note becomes the writer's, like a save would.
-                if (writer.Id != note.TherapistId)
-                    note.UpdateDraft(writer.Id, writer.Name, note.VisitDate, note.Content, note.PainScore);
+                if (writer.Id != note.TherapistId || stamped != note.Content)
+                    note.UpdateDraft(writer.Id, writer.Name, note.VisitDate, stamped, note.PainScore);
                 note.Sign(writer.Id, writer.Name, DateTime.UtcNow);
             }
             catch (ClinicalNoteStateException)

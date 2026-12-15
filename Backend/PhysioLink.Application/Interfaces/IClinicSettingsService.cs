@@ -12,6 +12,12 @@ namespace PhysioLink.Application.Interfaces
 
         Task<ClinicSettingsDto?> UpdateAsync(UpdateClinicSettingsDto request, CancellationToken ct = default);
 
+        // Sets the working hours (owner only: the API enforces it). Upcoming open slots
+        // outside the new window are withdrawn; upcoming requested or booked ones
+        // can't be, so those refuse the change with WorkingHoursConflictException.
+        // Null when there is no clinic in context.
+        Task<WorkingHoursSavedDto?> SetWorkingHoursAsync(UpdateWorkingHoursDto request, CancellationToken ct = default);
+
         // Adds or replaces the logo. Throws LogoValidationException for an empty,
         // too large or non-image file.
         Task<ClinicSettingsDto?> SetLogoAsync(byte[] content, CancellationToken ct = default);

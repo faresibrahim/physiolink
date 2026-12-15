@@ -165,6 +165,7 @@ builder.Services.AddScoped<IPatientSlotService, PatientSlotService>();
 builder.Services.AddScoped<IAdminExerciseService, AdminExerciseService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
+builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 

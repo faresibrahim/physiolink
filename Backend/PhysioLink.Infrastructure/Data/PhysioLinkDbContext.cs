@@ -54,6 +54,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<TemplateFeedback> TemplateFeedback => Set<TemplateFeedback>();
         public DbSet<ClinicLogo> ClinicLogos => Set<ClinicLogo>();
         public DbSet<ClinicProfile> ClinicProfiles => Set<ClinicProfile>();
+        public DbSet<ProfilePhoto> ProfilePhotos => Set<ProfilePhoto>();
         public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
         public DbSet<PatientAssignmentHistory> PatientAssignmentHistory => Set<PatientAssignmentHistory>();
 

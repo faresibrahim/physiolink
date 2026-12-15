@@ -22,6 +22,7 @@ public class EndpointAccessTests
     [
         "GET api/v1/profiles",
         "POST api/v1/profiles/{id:guid}/unlock",
+        "GET api/v1/profiles/{id:guid}/photo",
     ];
 
     // Open to anyone: no token is looked at. Adding one here is a security decision.
@@ -49,6 +50,7 @@ public class EndpointAccessTests
         "POST api/v1/admin/exercises",
         "DELETE api/v1/admin/patients/{id:guid}",
         "PUT api/v1/admin/settings/clinic",
+        "PUT api/v1/admin/settings/clinic/hours",
         "PUT api/v1/admin/settings/clinic/logo",
         "DELETE api/v1/admin/settings/clinic/logo",
         "POST api/v1/admin/settings/password",

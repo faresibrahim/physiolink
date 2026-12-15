@@ -12,6 +12,24 @@ public class ClinicSettingsResponse
     [JsonPropertyName("email")] public string Email { get; set; } = string.Empty;
     [JsonPropertyName("hasLogo")] public bool HasLogo { get; set; }
     [JsonPropertyName("logoUpdatedAt")] public DateTime? LogoUpdatedAt { get; set; }
+    [JsonPropertyName("openHour")] public int OpenHour { get; set; } = 8;
+    [JsonPropertyName("closeHour")] public int CloseHour { get; set; } = 18;
+}
+
+public class UpdateWorkingHoursRequest
+{
+    [JsonPropertyName("openHour")] public int OpenHour { get; set; }
+    [JsonPropertyName("closeHour")] public int CloseHour { get; set; }
+}
+
+// Saved: how many open slots outside the new hours were withdrawn. Refused (the
+// API's 409): Slots is how many booked or requested ones sit outside them.
+public record WorkingHoursResult(bool Success, int WithdrawnSlots = 0, int Slots = 0, string? Error = null);
+
+public class WorkingHoursSavedResponse
+{
+    [JsonPropertyName("withdrawnSlots")] public int WithdrawnSlots { get; set; }
+    [JsonPropertyName("slots")] public int Slots { get; set; }
 }
 
 public class UpdateClinicSettingsRequest

@@ -55,6 +55,19 @@ public sealed class Panel : WebApplicationFactory<Program>
         return await Browser.PostAsync(url, new FormUrlEncodedContent(form));
     }
 
+    // A file posted from a page's form, as Settings does for a profile photo.
+    public async Task<HttpResponseMessage> PostFileAsync(string pageWithForm, string url, byte[] bytes, string contentType = "image/jpeg")
+    {
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(await AntiForgeryTokenAsync(pageWithForm)), "__RequestVerificationToken" },
+            { file, "file", "photo.jpg" }
+        };
+        return await Browser.PostAsync(url, form);
+    }
+
     public Task<HttpResponseMessage> LoginAsync(bool remember = false) =>
         PostAsync("/Auth/Login", "/Auth/Login", ("Email", "clinic@test"), ("Password", "x"), ("RememberMe", remember ? "true" : "false"));
 

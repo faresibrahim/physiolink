@@ -63,6 +63,10 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         // table.
         public IReadOnlyList<TableColumn>? Columns { get; init; }
 
+        // region_tests: the key of the multiselect field (in the same template) whose
+        // chosen options decide which option groups are shown.
+        public string? GroupBy { get; init; }
+
         // Copies this field's value to a column on the note (PromoteTargets).
         public string? PromoteTo { get; init; }
     }
@@ -73,6 +77,9 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public required string Value { get; init; }
         public required string LabelEn { get; init; }
         public required string LabelAr { get; init; }
+
+        // region_tests only: which choice of the GroupBy field this option belongs to.
+        public string? Group { get; init; }
     }
 
     public sealed record TableColumn
@@ -109,13 +116,28 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public const string Date = "date";
         public const string Table = "table";
 
+        // Several short free-text parts under one title (e.g. morning / afternoon /
+        // evening). The options name the parts; content is { partValue: text }.
+        public const string TextGroup = "textgroup";
+
+        // A list of tests, each answered positive / negative / equivocal. Options carry
+        // a Group (a choice of the GroupBy field), and only the groups chosen there are
+        // shown. Content is { testValue: result }.
+        public const string RegionTests = "region_tests";
+
+        // Filled in by the server from the patient's assigned exercises whenever the
+        // note is saved or signed; the therapist never types it. Content is a list of
+        // { exercise, sets, reps, minutes, per_week, per_day, is_new } rows.
+        public const string HomeExercises = "home_exercises";
+
         public static readonly IReadOnlySet<string> All = new HashSet<string>
         {
-            Text, Textarea, Number, Scale, Vas, Select, MultiSelect, Checklist, Date, Table
+            Text, Textarea, Number, Scale, Vas, Select, MultiSelect, Checklist, Date, Table,
+            TextGroup, RegionTests, HomeExercises
         };
 
         public static bool HasOptions(string type) =>
-            type is Select or MultiSelect or Checklist;
+            type is Select or MultiSelect or Checklist or TextGroup or RegionTests;
     }
 
     // Column types inside a table field. "date" is an addition to the plan's
@@ -131,6 +153,16 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         {
             Text, Number, Select, Date
         };
+    }
+
+    // The answers to one test in a region_tests field.
+    public static class RegionTestResults
+    {
+        public const string Positive = "positive";
+        public const string Negative = "negative";
+        public const string Equivocal = "equivocal";
+
+        public static readonly IReadOnlySet<string> All = new HashSet<string> { Positive, Negative, Equivocal };
     }
 
     public static class PromoteTargets
@@ -158,5 +190,9 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
     {
         public static FieldOption Opt(string value, string labelEn, string labelAr) =>
             new() { Value = value, LabelEn = labelEn, LabelAr = labelAr };
+
+        // An option that belongs to a group (region_tests).
+        public static FieldOption Opt(string group, string value, string labelEn, string labelAr) =>
+            new() { Value = value, LabelEn = labelEn, LabelAr = labelAr, Group = group };
     }
 }

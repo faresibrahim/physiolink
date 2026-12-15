@@ -10,15 +10,20 @@ using PhysioLink.AdminPanel.ViewModels;
 namespace PhysioLink.AdminPanel.Controllers;
 
 // Settings. The owner's tabs: Clinic (details and letterhead logo, both printed on
-// clinical notes), Security (therapist PINs, the management password and the clinic's
+// clinical notes, and the working hours the schedule is built on), Security (therapist PINs, the management password and the clinic's
 // shared login) and Language (posts to LanguageController.Set). A therapist's: My PIN and Language.
+// Every profile also has My profile: the picture on its tile in the picker.
 // Plain form posts, each redirecting back to its tab, except one's own PIN or password,
 // which posts to ProfilePickerController.ChangeSecret.
 [Authorize]
 public class SettingsController : BaseController
 {
-    // The API caps the logo at 2 MB; this leaves room for multipart overhead.
+    // The API caps the logo and profile photos at 2 MB; this leaves room for multipart overhead.
     private const long MaxLogoRequestBytes = 3 * 1024 * 1024;
+
+    // ModelState key of the working-hours card's own error banner (field errors use
+    // "Hours.OpenHour" / "Hours.CloseHour").
+    public const string HoursSummaryKey = "Hours";
 
     private readonly ApiClient _apiClient;
 
@@ -82,6 +87,53 @@ public class SettingsController : BaseController
         return RedirectToAction(nameof(Security));
     }
 
+    // GET /Settings/Profile — the signed-in profile's own picture (owner or therapist).
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var me = await _apiClient.GetMyProfileAsync();
+        if (me == null)
+        {
+            TempData["ErrorMessage"] = "Could not load your profile. Please try again.";
+            return RedirectHome();
+        }
+        return View(me);
+    }
+
+    // POST /Settings/UploadProfilePhoto
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxLogoRequestBytes)]
+    public async Task<IActionResult> UploadProfilePhoto(IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            TempData["ErrorMessage"] = "Choose an image to upload.";
+            return RedirectToAction(nameof(Profile));
+        }
+
+        var (success, error) = await _apiClient.UploadMyPhotoAsync(file);
+        if (success)
+            TempData["SuccessMessage"] = "Photo updated.";
+        else
+            TempData["ErrorMessage"] = error ?? "Could not upload the photo. Please try again.";
+
+        return RedirectToAction(nameof(Profile));
+    }
+
+    // POST /Settings/RemoveProfilePhoto
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveProfilePhoto()
+    {
+        if (await _apiClient.RemoveMyPhotoAsync())
+            TempData["SuccessMessage"] = "Photo removed.";
+        else
+            TempData["ErrorMessage"] = "Could not remove the photo. Please try again.";
+
+        return RedirectToAction(nameof(Profile));
+    }
+
     // GET /Settings/Pin
     [Authorize(Roles = PanelUser.Therapist)]
     [HttpGet]
@@ -100,6 +152,42 @@ public class SettingsController : BaseController
     [Authorize(Roles = PanelUser.Owner)]
     [HttpGet, ActionName("ChangePassword")]
     public IActionResult ChangePasswordGet() => RedirectToAction(nameof(Security));
+
+    [Authorize(Roles = PanelUser.Owner)]
+    [HttpGet, ActionName("UpdateHours")]
+    public IActionResult UpdateHoursGet() => RedirectToAction(nameof(Index));
+
+    // POST /Settings/UpdateHours — the clinic's working hours. They set the schedule grid's
+    // rows and which hours a slot may be opened at, so the API refuses to narrow them
+    // while booked or requested slots would fall outside.
+    [Authorize(Roles = PanelUser.Owner)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateHours([Bind(Prefix = "Hours")] WorkingHoursForm form)
+    {
+        if (ModelState.IsValid && form.CloseHour <= form.OpenHour)
+            ModelState.AddModelError("Hours.CloseHour", L["The clinic must close after it opens."].Value);
+        if (!ModelState.IsValid)
+            return await RedisplayAsync(hours: form);
+
+        var result = await _apiClient.UpdateWorkingHoursAsync(new UpdateWorkingHoursRequest
+        {
+            OpenHour = form.OpenHour,
+            CloseHour = form.CloseHour
+        });
+        if (!result.Success)
+        {
+            ModelState.AddModelError(HoursSummaryKey, result.Slots > 0
+                ? L["Booked or requested appointments fall outside these hours ({0}). Move or cancel them first, then try again.", result.Slots].Value
+                : result.Error ?? "Could not save the working hours. Please try again.");
+            return await RedisplayAsync(hours: form);
+        }
+
+        TempData["SuccessMessage"] = result.WithdrawnSlots > 0
+            ? L["Working hours saved. Open slots outside the new hours were withdrawn ({0}).", result.WithdrawnSlots].Value
+            : "Working hours saved.";
+        return RedirectToAction(nameof(Index));
+    }
 
     // POST /Settings/UpdateClinic
     [Authorize(Roles = PanelUser.Owner)]
@@ -213,7 +301,7 @@ public class SettingsController : BaseController
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private async Task<SettingsViewModel?> BuildAsync(ClinicSettingsForm? clinicForm = null)
+    private async Task<SettingsViewModel?> BuildAsync(ClinicSettingsForm? clinicForm = null, WorkingHoursForm? hoursForm = null)
     {
         var settings = await _apiClient.GetClinicSettingsAsync();
         if (settings == null) return null;
@@ -226,6 +314,11 @@ public class SettingsController : BaseController
                 Address = settings.Address,
                 PhoneNumber = settings.PhoneNumber,
                 Email = settings.Email
+            },
+            Hours = hoursForm ?? new WorkingHoursForm
+            {
+                OpenHour = settings.OpenHour,
+                CloseHour = settings.CloseHour
             },
             LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
             HasLogo = settings.HasLogo,
@@ -247,9 +340,9 @@ public class SettingsController : BaseController
     };
 
     // Shows the Clinic tab again with the posted values and their errors.
-    private async Task<IActionResult> RedisplayAsync(ClinicSettingsForm? clinic = null)
+    private async Task<IActionResult> RedisplayAsync(ClinicSettingsForm? clinic = null, WorkingHoursForm? hours = null)
     {
-        var model = await BuildAsync(clinic);
+        var model = await BuildAsync(clinic, hours);
         if (model == null)
         {
             TempData["ErrorMessage"] = "Could not load the clinic settings. Please try again.";

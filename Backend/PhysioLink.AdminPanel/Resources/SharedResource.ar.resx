@@ -1849,6 +1849,48 @@
   <data name="Clinic details saved." xml:space="preserve">
     <value>تم حفظ بيانات العيادة.</value>
   </data>
+  <data name="Working hours" xml:space="preserve">
+    <value>ساعات العمل</value>
+  </data>
+  <data name="The schedule grid and the times therapists can open for patients follow these hours. They apply to every day of the week." xml:space="preserve">
+    <value>يتبع جدول المواعيد والأوقات التي يمكن للأخصائيين فتحها للمرضى هذه الساعات، وتسري على جميع أيام الأسبوع.</value>
+  </data>
+  <data name="Opens at" xml:space="preserve">
+    <value>وقت الافتتاح</value>
+  </data>
+  <data name="Closes at" xml:space="preserve">
+    <value>وقت الإغلاق</value>
+  </data>
+  <data name="Open slots outside the new hours are withdrawn. Hours can't be narrowed while booked or requested appointments fall outside them." xml:space="preserve">
+    <value>تُسحب الأوقات المتاحة خارج الساعات الجديدة. لا يمكن تضييق ساعات العمل ما دامت هناك مواعيد محجوزة أو مطلوبة خارجها.</value>
+  </data>
+  <data name="Save hours" xml:space="preserve">
+    <value>حفظ الساعات</value>
+  </data>
+  <data name="Appointments can start from {0} until {1}." xml:space="preserve">
+    <value>يمكن أن تبدأ المواعيد من {0} حتى {1}.</value>
+  </data>
+  <data name="The clinic must close after it opens." xml:space="preserve">
+    <value>يجب أن يكون وقت الإغلاق بعد وقت الافتتاح.</value>
+  </data>
+  <data name="Choose an opening time." xml:space="preserve">
+    <value>اختر وقت الافتتاح.</value>
+  </data>
+  <data name="Choose a closing time." xml:space="preserve">
+    <value>اختر وقت الإغلاق.</value>
+  </data>
+  <data name="Booked or requested appointments fall outside these hours ({0}). Move or cancel them first, then try again." xml:space="preserve">
+    <value>هناك مواعيد محجوزة أو مطلوبة خارج هذه الساعات ({0}). انقلها أو ألغها أولاً ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Working hours saved." xml:space="preserve">
+    <value>تم حفظ ساعات العمل.</value>
+  </data>
+  <data name="Working hours saved. Open slots outside the new hours were withdrawn ({0})." xml:space="preserve">
+    <value>تم حفظ ساعات العمل. سُحبت الأوقات المتاحة خارج الساعات الجديدة ({0}).</value>
+  </data>
+  <data name="Could not save the working hours. Please try again." xml:space="preserve">
+    <value>تعذّر حفظ ساعات العمل. يرجى المحاولة مرة أخرى.</value>
+  </data>
   <data name="Choose an image to upload." xml:space="preserve">
     <value>اختر صورة لرفعها.</value>
   </data>
@@ -2310,5 +2352,80 @@
   </data>
   <data name="Contents" xml:space="preserve">
     <value>المحتويات</value>
+  </data>
+  <data name="Positive" xml:space="preserve">
+    <value>إيجابي</value>
+  </data>
+  <data name="Negative" xml:space="preserve">
+    <value>سلبي</value>
+  </data>
+  <data name="Equivocal" xml:space="preserve">
+    <value>غير حاسم</value>
+  </data>
+  <data name="Test" xml:space="preserve">
+    <value>الاختبار</value>
+  </data>
+  <data name="Result" xml:space="preserve">
+    <value>النتيجة</value>
+  </data>
+  <data name="Minutes" xml:space="preserve">
+    <value>الدقائق</value>
+  </data>
+  <data name="Per week" xml:space="preserve">
+    <value>في الأسبوع</value>
+  </data>
+  <data name="Per day" xml:space="preserve">
+    <value>في اليوم</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Choose a body region under Referral &amp; diagnosis to see its tests." xml:space="preserve">
+    <value>اختر منطقة الجسم في قسم «الإحالة والتشخيص» لعرض اختباراتها.</value>
+  </data>
+  <data name="Change them on the patient's page" xml:space="preserve">
+    <value>عدّلها من صفحة المريض</value>
+  </data>
+  <data name="My profile" xml:space="preserve">
+    <value>ملفي الشخصي</value>
+  </data>
+  <data name="Profile photo" xml:space="preserve">
+    <value>صورة الملف الشخصي</value>
+  </data>
+  <data name="Upload photo" xml:space="preserve">
+    <value>رفع صورة</value>
+  </data>
+  <data name="Upload new photo" xml:space="preserve">
+    <value>رفع صورة جديدة</value>
+  </data>
+  <data name="Remove your photo? The physiotherapist icon will be shown instead." xml:space="preserve">
+    <value>هل تريد إزالة صورتك؟ ستظهر أيقونة المعالج الفيزيائي بدلًا منها.</value>
+  </data>
+  <data name="PNG, JPEG or WebP. It is cropped to a square from the middle." xml:space="preserve">
+    <value>PNG أو JPEG أو WebP. تُقصّ الصورة إلى مربع من المنتصف.</value>
+  </data>
+  <data name="It appears on the screen where staff choose who is using PhysioLink." xml:space="preserve">
+    <value>تظهر على الشاشة التي يختار فيها الموظفون من يستخدم PhysioLink.</value>
+  </data>
+  <data name="The photo must be a PNG, JPEG or WebP image." xml:space="preserve">
+    <value>يجب أن تكون الصورة بصيغة PNG أو JPEG أو WebP.</value>
+  </data>
+  <data name="Could not read the photo. Try another one." xml:space="preserve">
+    <value>تعذّرت قراءة الصورة. جرّب صورة أخرى.</value>
+  </data>
+  <data name="Photo updated." xml:space="preserve">
+    <value>تم تحديث الصورة.</value>
+  </data>
+  <data name="Photo removed." xml:space="preserve">
+    <value>تمت إزالة الصورة.</value>
+  </data>
+  <data name="Could not upload the photo. Please try again." xml:space="preserve">
+    <value>تعذّر رفع الصورة. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Could not remove the photo. Please try again." xml:space="preserve">
+    <value>تعذّرت إزالة الصورة. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Could not load your profile. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل ملفك الشخصي. يرجى المحاولة مرة أخرى.</value>
   </data>
 </root>

@@ -46,6 +46,29 @@ namespace PhysioLink.API.Controllers.Admin
             return Ok(result);
         }
 
+        // The clinic's working hours, in clinic-local hours. A 409 means booked or requested
+        // slots sit outside the new window; it carries how many, nothing about whose.
+        [Authorize(Roles = ProfileRoles.Owner)]
+        [HttpPut("clinic/hours")]
+        public async Task<IActionResult> SetWorkingHours([FromBody] UpdateWorkingHoursDto request, CancellationToken ct)
+        {
+            try
+            {
+                var result = await _settings.SetWorkingHoursAsync(request, ct);
+                if (result == null) return NotFound();
+                return Ok(result);
+            }
+            catch (WorkingHoursConflictException ex)
+            {
+                return Conflict(new
+                {
+                    message = "Move or cancel the upcoming appointments outside these hours first.",
+                    code = "slots_outside_hours",
+                    slots = ex.Slots
+                });
+            }
+        }
+
         [HttpGet("clinic/logo")]
         public async Task<IActionResult> GetLogo(CancellationToken ct)
         {

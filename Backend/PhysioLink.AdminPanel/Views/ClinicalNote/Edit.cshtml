@@ -105,7 +105,7 @@
                     <div class="cn-section-body">
                         @foreach (var field in templateSection.Fields)
                         {
-                            <partial name="~/Views/ClinicalNote/Fields/_Field.cshtml" model="new ClinicalNoteFieldViewModel { SectionKey = templateSection.Key, Field = field, Value = ClinicalNoteText.ValueOf(note.Content, field.Key) }" />
+                            <partial name="~/Views/ClinicalNote/Fields/_Field.cshtml" model="new ClinicalNoteFieldViewModel { SectionKey = templateSection.Key, Field = field, Value = ClinicalNoteText.ValueOf(note.Content, field.Key), Template = Model.Template, PatientId = Model.PatientId, Exercises = Model.Exercises }" />
                         }
                         <div class="cn-section-foot">
                             <button type="button" class="cn-feedback-link" data-cn-feedback="@templateSection.Key" data-cn-feedback-title="@sectionTitle">

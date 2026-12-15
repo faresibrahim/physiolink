@@ -61,6 +61,9 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
 
         public List<ClinicalNoteTableColumnDto>? Columns { get; set; }
 
+        // region_tests: the key of the multiselect field whose choices pick the option groups.
+        public string? GroupBy { get; set; }
+
         public static ClinicalNoteFieldDto From(Field f) => new()
         {
             Key = f.Key,
@@ -82,7 +85,8 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
                 FieldTypes.Textarea => FieldLimits.TextareaMaxLength,
                 _ => null
             },
-            Columns = f.Columns?.Select(ClinicalNoteTableColumnDto.From).ToList()
+            Columns = f.Columns?.Select(ClinicalNoteTableColumnDto.From).ToList(),
+            GroupBy = f.GroupBy
         };
     }
 
@@ -92,11 +96,15 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public required string LabelEn { get; set; }
         public required string LabelAr { get; set; }
 
+        // region_tests: the choice of the GroupBy field this option belongs to.
+        public string? Group { get; set; }
+
         public static ClinicalNoteFieldOptionDto From(FieldOption o) => new()
         {
             Value = o.Value,
             LabelEn = o.LabelEn,
-            LabelAr = o.LabelAr
+            LabelAr = o.LabelAr,
+            Group = o.Group
         };
     }
 

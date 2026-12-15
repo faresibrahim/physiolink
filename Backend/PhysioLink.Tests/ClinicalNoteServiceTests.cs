@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -118,6 +119,8 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         // Raw SQL so soft-deleted rows (hidden by the query filter) go too.
         await using var db = Context(_clinicA);
         var ids = new object[] { _clinicA, _clinicB };
+        await db.Database.ExecuteSqlRawAsync(
+            "DELETE FROM \"ExerciseAssignments\" WHERE \"PatientId\" IN (SELECT \"PatientId\" FROM \"Patients\" WHERE \"ClinicId\" IN ({0}, {1}))", ids);
         foreach (var table in new[] { "ClinicalNoteAddenda", "ClinicalNotes", "Appointments", "Patients", "Users", "Therapists" })
             await db.Database.ExecuteSqlRawAsync($"DELETE FROM \"{table}\" WHERE \"ClinicId\" IN ({{0}}, {{1}})", ids);
         await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Clinics\" WHERE \"ClinicId\" IN ({0}, {1})", ids);
@@ -259,7 +262,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         Assert.NotNull(note);
         Assert.Equal(ClinicalNoteStatus.Draft, note!.Status);
         Assert.Equal("soap_note", note.TemplateKey);
-        Assert.Equal(SoapNoteV2.Version, note.TemplateVersion);
+        Assert.Equal(SoapNoteV3.Version, note.TemplateVersion);
         Assert.Equal("Dana Saleh", note.TherapistName);
         Assert.Equal(JsonValueKind.Object, note.Content.ValueKind);
         Assert.Empty(note.Content.EnumerateObject());
@@ -704,10 +707,84 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
 
         await using var db = Context(_clinicA);
         var result = await Service(db, _clinicA).SaveDraftAsync(created.ClinicalNoteId,
-            SaveRequest(created.Version, """{"hep_changes":"none"}"""));
+            SaveRequest(created.Version, """{"treatment_details":"none"}"""));
 
         Assert.Equal(ClinicalNoteOutcome.Success, result.Outcome);
     }
+
+    // ── home exercises (soap_note v3) ────────────────────────────────────────
+
+    // The home exercises are never typed: the server writes the patient's active assigned
+    // exercises into the note whenever it is saved or signed, and marks the ones assigned
+    // since the patient's last signed SOAP note as new.
+    [Fact]
+    public async Task Home_Exercises_Are_Written_By_The_Server_And_Marked_New_Since_The_Last_Signed_Note()
+    {
+        var oldName = $"Test old exercise {Guid.NewGuid():N}";
+        var newName = $"Test new exercise {Guid.NewGuid():N}";
+        var oldExercise = new Exercise(oldName, 10, 3, 5, "Test", DifficultyLevel.Easy, ExerciseCategory.Knee);
+        var newExercise = new Exercise(newName, 12, 2, 4, "Test", DifficultyLevel.Easy, ExerciseCategory.Knee);
+
+        try
+        {
+            await using (var db = Context(_clinicA))
+            {
+                db.Exercises.AddRange(oldExercise, newExercise);
+                db.ExerciseAssignments.Add(new ExerciseAssignment("Dana Saleh", _patientA, oldExercise.ExerciseId,
+                    3, 10, 5, 7, 2, DateTime.UtcNow.AddDays(-2)));
+                await db.SaveChangesAsync();
+            }
+
+            // First note: nothing was signed before, so everything is new. The client sends a
+            // made-up home_exercises list and it is replaced.
+            var withForged = JsonNode.Parse(CompleteSoap)!.AsObject();
+            withForged["home_exercises"] = new JsonArray(new JsonObject { ["exercise"] = "forged" });
+            var first = await SignedSoapAsync(withForged.ToJsonString(), Today.AddDays(-1));
+
+            await using (var db = Context(_clinicA))
+            {
+                var row = Assert.Single(HomeExercisesOf((await Service(db, _clinicA).GetByIdAsync(first.ClinicalNoteId))!));
+                Assert.Equal(oldName, row.GetProperty("exercise").GetString());
+                Assert.Equal(3, row.GetProperty("sets").GetInt32());
+                Assert.Equal(10, row.GetProperty("reps").GetInt32());
+                Assert.Equal(5, row.GetProperty("minutes").GetInt32());
+                Assert.Equal(7, row.GetProperty("per_week").GetInt32());
+                Assert.Equal(2, row.GetProperty("per_day").GetInt32());
+                Assert.True(row.GetProperty("is_new").GetBoolean());
+            }
+
+            // A second exercise is assigned after that note was signed.
+            await using (var db = Context(_clinicA))
+            {
+                db.ExerciseAssignments.Add(new ExerciseAssignment("Dana Saleh", _patientA, newExercise.ExerciseId,
+                    2, 12, 4, 5, null, DateTime.UtcNow));
+                await db.SaveChangesAsync();
+            }
+
+            var second = await CreateDraftAsync();
+            await using (var db = Context(_clinicA))
+            {
+                var service = Service(db, _clinicA);
+                var saved = await service.SaveDraftAsync(second.ClinicalNoteId, SaveRequest(second.Version, """{"patient_report":"y"}"""));
+                Assert.Equal(ClinicalNoteOutcome.Success, saved.Outcome);
+
+                var rows = HomeExercisesOf((await service.GetByIdAsync(second.ClinicalNoteId))!);
+                Assert.Equal([oldName, newName], rows.Select(r => r.GetProperty("exercise").GetString()));
+                Assert.Equal([false, true], rows.Select(r => r.GetProperty("is_new").GetBoolean()));
+                Assert.Equal(JsonValueKind.Null, rows[1].GetProperty("per_day").ValueKind);
+            }
+        }
+        finally
+        {
+            await using var db = Context(_clinicA);
+            await db.Database.ExecuteSqlRawAsync("DELETE FROM \"ExerciseAssignments\" WHERE \"PatientId\" = {0}", _patientA);
+            await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Exercises\" WHERE \"ExerciseId\" IN ({0}, {1})",
+                oldExercise.ExerciseId, newExercise.ExerciseId);
+        }
+    }
+
+    private static List<JsonElement> HomeExercisesOf(ClinicalNoteDto note) =>
+        note.Content.TryGetProperty("home_exercises", out var rows) ? rows.EnumerateArray().ToList() : [];
 
     // ── signed notes ─────────────────────────────────────────────────────────
 
@@ -740,9 +817,9 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
     // ── sign (task 4) ────────────────────────────────────────────────────────
 
     private const string CompleteSoap = """
-        {"patient_report":"less pain on stairs","pain_vas":40,"assessment":"improving",
+        {"patient_report":"less pain on stairs","pain_vas":40,"response_to_treatment":"tolerated well",
          "next_session_plan":"progress loading","treatment_details":"STM quads, 3x10 squats",
-         "interventions_provided":["manual_therapy","therapeutic_exercise"],"hep_changes":"add step-ups"}
+         "interventions_provided":["manual_therapy","therapeutic_exercise"]}
         """;
 
     private async Task<ClinicalNoteDto> SignedSoapAsync(
@@ -780,7 +857,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
             new SignClinicalNoteDto { Version = saved.Value!.Version });
 
         Assert.Equal(ClinicalNoteOutcome.ValidationFailed, result.Outcome);
-        Assert.Equal(["assessment.assessment", "plan.next_session_plan"], result.Errors!.Keys.Order());
+        Assert.Equal(["assessment.response_to_treatment", "plan.next_session_plan"], result.Errors!.Keys.Order());
         Assert.Equal(ClinicalNoteStatus.Draft, (await service.GetByIdAsync(created.ClinicalNoteId))!.Status);
     }
 
