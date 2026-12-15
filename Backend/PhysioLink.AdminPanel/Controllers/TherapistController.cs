@@ -257,7 +257,7 @@ public class TherapistsController : BaseController
     [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(Guid id, string? password)
+    public async Task<IActionResult> Deactivate(Guid id, string? password, Guid? moveTo)
     {
         if (string.IsNullOrWhiteSpace(password))
         {
@@ -271,12 +271,10 @@ public class TherapistsController : BaseController
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await _apiClient.DeactivateTherapistAsync(id);
-        if (!result.Success)
+        // Their patients move to the chosen therapist, or become unassigned (moveTo empty).
+        if (!await _apiClient.DeactivateTherapistAsync(id, moveTo))
         {
-            TempData["ErrorMessage"] = result.Patients > 0
-                ? L["Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate.", result.Patients].Value
-                : "Failed to deactivate therapist. Please try again.";
+            TempData["ErrorMessage"] = "Failed to deactivate therapist. Please try again.";
             return RedirectToAction(nameof(Detail), new { id });
         }
 
