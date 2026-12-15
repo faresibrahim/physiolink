@@ -22,6 +22,10 @@ namespace PhysioLink.Infrastructure.Data
         // this field, never a captured value.
         private readonly Guid? _therapistScope;
 
+        // The unlocked profile, for IProfileAttributed records. Read once per request like
+        // the two above; it is only used when saving, never in a query filter.
+        private readonly Guid? _currentProfileId;
+
         // Cached FieldInfo for _currentClinicId, used to build a context-rooted member
         // access in the query filter (Expression.Field needs the non-public field).
         private static readonly FieldInfo CurrentClinicIdField =
@@ -32,6 +36,7 @@ namespace PhysioLink.Infrastructure.Data
         {
             _currentClinicId = currentClinicService.GetCurrentClinicId();
             _therapistScope = currentClinicService.GetTherapistScope();
+            _currentProfileId = currentClinicService.GetCurrentProfileId();
         }
 
         public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
@@ -50,6 +55,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<ClinicLogo> ClinicLogos => Set<ClinicLogo>();
         public DbSet<ClinicProfile> ClinicProfiles => Set<ClinicProfile>();
         public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+        public DbSet<PatientAssignmentHistory> PatientAssignmentHistory => Set<PatientAssignmentHistory>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -97,6 +103,8 @@ namespace PhysioLink.Infrastructure.Data
                 For<ClinicalNoteAddendum>(a => _therapistScope == null
                     || ClinicalNotes.Any(n => n.ClinicalNoteId == a.ClinicalNoteId
                         && Patients.Any(p => p.PatientId == n.PatientId && p.TherapistId == _therapistScope))),
+                For<PatientAssignmentHistory>(h => _therapistScope == null
+                    || Patients.Any(p => p.PatientId == h.PatientId && p.TherapistId == _therapistScope)),
                 For<PatientAttachment>(a => _therapistScope == null
                     || Patients.Any(p => p.PatientId == a.PatientId && p.TherapistId == _therapistScope)),
                 For<ExerciseAssignment>(a => _therapistScope == null
@@ -162,6 +170,25 @@ namespace PhysioLink.Infrastructure.Data
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
+
+            // Who made it: the unlocked profile, from the token. Patients, background jobs
+            // and the support endpoint have none, so they leave the columns as they were.
+            var profileId = _currentProfileId;
+            if (profileId != null)
+            {
+                foreach (var entry in ChangeTracker.Entries<IProfileAttributed>())
+                {
+                    if (entry.State == EntityState.Added)
+                    {
+                        entry.Property(nameof(IProfileAttributed.CreatedByProfileId)).CurrentValue = profileId;
+                        entry.Property(nameof(IProfileAttributed.UpdatedByProfileId)).CurrentValue = profileId;
+                    }
+                    else if (entry.State == EntityState.Modified)
+                    {
+                        entry.Property(nameof(IProfileAttributed.UpdatedByProfileId)).CurrentValue = profileId;
+                    }
+                }
+            }
 
             foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
             {

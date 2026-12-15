@@ -251,6 +251,8 @@ public class PatientsController : BaseController
             Email       = patient.Email,
             PhoneNumber = patient.PhoneNumber,
             Diagnosis   = patient.Diagnosis,
+            DateOfBirth = patient.DateOfBirth,
+            Gender      = patient.Gender,
             IsActive    = patient.IsActive,
             TherapistId = patient.TherapistId,
             IsEdit      = true,
@@ -280,6 +282,8 @@ public class PatientsController : BaseController
             email       = patient.Email,
             phoneNumber = patient.PhoneNumber,
             diagnosis   = patient.Diagnosis,
+            dateOfBirth = patient.DateOfBirth,
+            gender      = patient.Gender,
             therapistId = patient.TherapistId,
             isActive    = patient.IsActive,
             upcomingVisits = UpcomingVisits(patient)
@@ -300,6 +304,12 @@ public class PatientsController : BaseController
             return RedirectToAction(nameof(Detail), new { id });
         }
 
+        if (!PatientDemographics.IsPlausibleBirthDate(model.DateOfBirth))
+        {
+            TempData["ErrorMessage"] = PatientDemographics.BirthDateError;
+            return RedirectToAction(nameof(Detail), new { id });
+        }
+
         var request = new UpdatePatientRequest
         {
             FirstName   = model.FirstName,
@@ -308,6 +318,8 @@ public class PatientsController : BaseController
             Email       = model.Email,
             PhoneNumber = model.PhoneNumber,
             Diagnosis   = model.Diagnosis,
+            DateOfBirth = model.DateOfBirth,
+            Gender      = model.Gender,
             IsActive    = model.IsActive,
             TherapistId = model.TherapistId
         };
@@ -389,6 +401,12 @@ public class PatientsController : BaseController
             return RedirectToAction(nameof(Index));
         }
 
+        if (!PatientDemographics.IsPlausibleBirthDate(model.DateOfBirth))
+        {
+            TempData["ErrorMessage"] = PatientDemographics.BirthDateError;
+            return RedirectToAction(nameof(Index));
+        }
+
         var patient = new CreatePatientRequest
         {
             FirstName   = model.FirstName,
@@ -397,7 +415,9 @@ public class PatientsController : BaseController
             Diagnosis   = model.Diagnosis,
             Username    = model.Username,
             Email       = model.Email,
-            TherapistId = model.TherapistId
+            TherapistId = model.TherapistId,
+            DateOfBirth = model.DateOfBirth,
+            Gender      = model.Gender
         };
 
         var (result, error) = await _apiClient.CreatePatientAsync(patient);

@@ -12,5 +12,8 @@ namespace PhysioLink.Application.DTOs.Patients
         public int DurationMinutes { get; set; }
         public int? Feedback { get; set; }
         public AssignmentStatus Status { get; set; }
+
+        // The profile that assigned it. Null for older assignments.
+        public string? AssignedByName { get; set; }
     }
 }

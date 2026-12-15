@@ -1,0 +1,211 @@
+@model ClinicalNoteDisplayViewModel
+@using System.Globalization
+@using System.Text.Json
+@* The body of the printed report, laid out from the note's own template version, so it
+   works for every version. Sections are lettered (SOAP) or numbered (assessment).
+   Inside one, short answers sit side by side in cells, long text gets its own row with
+   the label beside it, and tables run the full width. Field order is the template's.
+   Empty fields and sections are left out. *@
+@{
+    var content = Model.Note.Content;
+    var isSoap = Model.Note.NoteType == ClinicalNoteTypes.SoapNote;
+    var letters = new Dictionary<string, string>
+    {
+        ["subjective"] = "S", ["objective"] = "O", ["assessment"] = "A", ["plan"] = "P"
+    };
+
+    static bool IsShort(ClinicalNoteFieldViewModel f) =>
+        f.Field.Type is "number" or "date" or "select" or "text" or "scale" or "vas" or "multiselect";
+
+    var sections = Model.Template.Sections
+        .Select(s => new
+        {
+            Section = s,
+            Fields = s.Fields
+                .Select(f => new ClinicalNoteFieldViewModel { SectionKey = s.Key, Field = f, Value = ClinicalNoteText.ValueOf(content, f.Key) })
+                .Where(f => f.HasValue)
+                .ToList()
+        })
+        .Where(s => s.Fields.Count > 0)
+        .ToList();
+
+    var number = 0;
+}
+
+@foreach (var group in sections)
+{
+    number++;
+    var badge = isSoap && letters.TryGetValue(group.Section.Key, out var letter)
+        ? letter
+        : number.ToString(CultureInfo.InvariantCulture);
+
+    // Consecutive short answers share one block of cells.
+    var blocks = new List<List<ClinicalNoteFieldViewModel>>();
+    foreach (var f in group.Fields)
+    {
+        if (IsShort(f) && blocks.Count > 0 && IsShort(blocks[^1][0])) { blocks[^1].Add(f); }
+        else { blocks.Add([f]); }
+    }
+
+    <section class="rp-section">
+        <h2 class="rp-section-title">
+            <span class="rp-badge" aria-hidden="true">@badge</span>
+            <span>@ClinicalNoteText.Pick(group.Section.TitleEn, group.Section.TitleAr)</span>
+        </h2>
+
+        @foreach (var block in blocks)
+        {
+            // A short answer with no neighbour reads as a row, like the long ones.
+            if (IsShort(block[0]) && block.Count > 1)
+            {
+                <dl class="rp-cells">
+                    @foreach (var f in block)
+                    {
+                        <div class="rp-cell @(f.Field.Type is "multiselect" or "vas" or "scale" ? "rp-cell-wide" : "")">
+                            <dt>@f.Label</dt>
+                            <dd>
+                                @{ ShortValue(f); }
+                            </dd>
+                        </div>
+                    }
+                </dl>
+                continue;
+            }
+
+            var field = block[0];
+            switch (field.Field.Type)
+            {
+                case "table":
+                    var columns = field.Field.Columns ?? [];
+                    <div class="rp-block">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <table class="rp-table">
+                            <thead>
+                                <tr>
+                                    @foreach (var column in columns)
+                                    {
+                                        var unit = ClinicalNoteText.PickOptional(column.UnitEn, column.UnitAr);
+                                        <th scope="col" class="@(column.Type == "text" ? "" : "rp-fit")">@ClinicalNoteText.Pick(column.LabelEn, column.LabelAr)@(unit != null ? $" ({unit})" : "")</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in ClinicalNoteText.Rows(field.Value))
+                                {
+                                    <tr>
+                                        @foreach (var column in columns)
+                                        {
+                                            var cell = ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(row, column.Key));
+                                            var shown = column.Type switch
+                                            {
+                                                "select" => cell == "" ? "" : ClinicalNoteText.OptionLabel(column.Options, cell),
+                                                "date" => ClinicalNoteText.FormatDate(cell),
+                                                _ => cell
+                                            };
+                                            <td class="@(column.Type == "text" ? "" : "rp-fit")"><bdi>@(shown == "" ? "–" : shown)</bdi></td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    break;
+
+                // The red-flag screen: anything other than "none" must stand out.
+                case "checklist":
+                    var picked = ClinicalNoteText.AsSet(field.Value);
+                    var alert = picked.Any(v => v != "none");
+                    <div class="rp-row @(alert ? "rp-alert" : "")">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <ul class="rp-chips">
+                            @foreach (var item in picked)
+                            {
+                                <li>@ClinicalNoteText.OptionLabel(field.Field.Options, item)</li>
+                            }
+                        </ul>
+                    </div>
+                    break;
+
+                case "textarea":
+                    <div class="rp-row">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <div class="rp-text" dir="auto">@ClinicalNoteText.AsString(field.Value)</div>
+                    </div>
+                    break;
+
+                default:
+                    <div class="rp-row">
+                        <h3 class="rp-label">@field.Label</h3>
+                        <div class="rp-value">@{ ShortValue(field); }</div>
+                    </div>
+                    break;
+            }
+        }
+    </section>
+}
+@if (sections.Count == 0)
+{
+    <p class="rp-empty">@L["This note has no content."]</p>
+}
+
+@{
+    void ShortValue(ClinicalNoteFieldViewModel f)
+    {
+        switch (f.Field.Type)
+        {
+            case "vas":
+                {
+                    var mm = Math.Clamp(ClinicalNoteText.AsInt(f.Value) ?? 0, 0, 100);
+                    PainBar(mm, ClinicalNoteText.FormatVas(f.Value));
+                }
+                break;
+
+            case "scale":
+                {
+                    var max = (int)(f.Field.Max ?? 10);
+                    var score = ClinicalNoteText.AsInt(f.Value) ?? 0;
+                    PainBar(max > 0 ? Math.Clamp(score * 100 / max, 0, 100) : 0, $"{score} / {max}");
+                }
+                break;
+
+            case "multiselect":
+                <ul class="rp-chips">
+                    @foreach (var item in ClinicalNoteText.AsSet(f.Value))
+                    {
+                        <li>@ClinicalNoteText.OptionLabel(f.Field.Options, item)</li>
+                    }
+                </ul>
+                break;
+
+            case "select":
+                @ClinicalNoteText.OptionLabel(f.Field.Options, ClinicalNoteText.AsString(f.Value))
+                break;
+
+            case "date":
+                <bdi dir="ltr">@ClinicalNoteText.FormatDate(ClinicalNoteText.AsString(f.Value))</bdi>
+                break;
+
+            case "number":
+                <bdi dir="ltr">@ClinicalNoteText.AsString(f.Value)</bdi>
+                @if (f.Unit != null) { <span class="rp-unit">@f.Unit</span> }
+                break;
+
+            default:
+                <div class="rp-text" dir="auto">@ClinicalNoteText.AsString(f.Value)</div>
+                break;
+        }
+    }
+
+    // A pain score as a marked line. It runs from the reading side, so "no pain" is on
+    // the right in Arabic.
+    void PainBar(int percent, string text)
+    {
+        <div class="rp-pain">
+            <bdi dir="ltr" class="rp-pain-score">@text</bdi>
+            <div class="rp-pain-scale">
+                <div class="rp-pain-track"><span class="rp-pain-fill" style="width:@(percent)%"></span></div>
+                <div class="rp-pain-ends"><span>@L["No pain"]</span><span>@L["Worst pain imaginable"]</span></div>
+            </div>
+        </div>
+    }
+}

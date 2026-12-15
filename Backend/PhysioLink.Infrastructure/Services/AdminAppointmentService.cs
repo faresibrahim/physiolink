@@ -151,7 +151,11 @@ namespace PhysioLink.Infrastructure.Services
                 AppointmentTime = a.AppointmentTime,
                 Status = a.Status,
                 ClinicalNoteId = n == null ? null : n.ClinicalNoteId,
-                ClinicalNoteStatus = n == null ? null : n.Status
+                ClinicalNoteStatus = n == null ? null : n.Status,
+                DecidedByName = _dbContext.ClinicProfiles
+                    .Where(cp => cp.ClinicProfileId == a.DecidedByProfileId)
+                    .Select(cp => cp.DisplayName)
+                    .FirstOrDefault()
             };
 
         private const string InactiveTherapistMessage =
@@ -231,7 +235,10 @@ namespace PhysioLink.Infrastructure.Services
                     AppointmentSlotId = slotId,
                     ClinicId = clinicId,
                     Notes = dto.Notes,
-                    Title = dto.Title
+                    Title = dto.Title,
+                    // Booked straight to Confirmed: whoever booked it decided it.
+                    DecidedByProfileId = _currentClinicService.GetCurrentProfileId(),
+                    DecidedAtUtc = DateTime.UtcNow
                 };
 
                 _dbContext.Appointments.Add(booked);
@@ -508,6 +515,9 @@ namespace PhysioLink.Infrastructure.Services
             if (appointment.Status != required) return (AppointmentActionOutcome.InvalidState, null);
 
             appointment.Status = next;
+            // Accepted, declined or cancelled: who, and when.
+            appointment.DecidedByProfileId = _currentClinicService.GetCurrentProfileId();
+            appointment.DecidedAtUtc = DateTime.UtcNow;
             if (appointment.AppointmentSlot != null)
                 appointment.AppointmentSlot.Status = slotNext;
 

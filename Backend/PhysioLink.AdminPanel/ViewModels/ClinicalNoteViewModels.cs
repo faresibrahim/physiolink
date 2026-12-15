@@ -81,6 +81,8 @@ public class ClinicalNoteDetailsViewModel : ClinicalNoteDisplayViewModel
 public class ClinicalNotePrintViewModel : ClinicalNoteDisplayViewModel
 {
     public string PatientPhone { get; set; } = string.Empty;
+    public DateOnly? PatientDateOfBirth { get; set; }
+    public string? PatientGender { get; set; }
     public string ClinicName { get; set; } = string.Empty;
     public string ClinicAddress { get; set; } = string.Empty;
     public string ClinicPhone { get; set; } = string.Empty;

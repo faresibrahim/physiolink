@@ -12,5 +12,10 @@ namespace PhysioLink.Application.DTOs.Patients
         public Guid PatientId { get; set; }
         public string TherapistName { get; set; } = string.Empty;
         public string PatientName { get; set; } = string.Empty;
+
+        // The profile that accepted, declined or cancelled it, and when. Null when the
+        // patient or an expiry decided it, and for older appointments.
+        public string? DecidedByName { get; set; }
+        public DateTime? DecidedAtUtc { get; set; }
     }
 }

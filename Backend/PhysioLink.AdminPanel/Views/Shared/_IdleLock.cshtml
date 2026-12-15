@@ -1,0 +1,40 @@
+@* Locks a shared device: after a few idle minutes the profile closes and the picker
+   comes back. Only rendered for an unlocked profile that did not tick "Keep me signed
+   in". The timer is wwwroot/js/idle.js; the API ends the session on its own after 12
+   minutes without a refresh, for a browser that blocks the script.
+   Session:IdleLockMinutes sets the idle time. Keep it under 12. *@
+@using PhysioLink.AdminPanel.Helpers
+@inject IConfiguration Configuration
+@{
+    var idleMinutes = Math.Clamp(Configuration.GetValue("Session:IdleLockMinutes", 10), 1, 11);
+    var profileId = User.FindFirst(PanelUser.ProfileIdClaim)?.Value ?? string.Empty;
+}
+<div id="plIdle"
+     class="idle-lock"
+     hidden
+     data-profile="@profileId"
+     data-idle-seconds="@(idleMinutes * 60)"
+     data-warn-seconds="30"
+     data-keepalive-url="@Url.Action("KeepAlive", "ProfilePicker")"
+     data-switch-url="@Url.Action("Switch", "ProfilePicker")"
+     data-picker-url="@Url.Action("Index", "ProfilePicker")"
+     data-restore-text="@L["Your unsaved changes were restored."]"
+     data-resume-text="@L["You have unsaved changes from before the lock."]"
+     data-resume-link="@L["Go back to them"]"
+     data-dismiss-text="@L["Dismiss"]">
+    @Html.AntiForgeryToken()
+    <div class="idle-lock-card" role="alertdialog" aria-modal="true" aria-labelledby="plIdleTitle" aria-describedby="plIdleText" tabindex="-1">
+        <h2 id="plIdleTitle" class="idle-lock-title">@L["Still there?"]</h2>
+        <p id="plIdleText" class="idle-lock-text">
+            @L["For privacy this device will lock in"]
+            <strong id="plIdleCount">30</strong>
+            @L["seconds."]
+            <span id="plIdleUnsaved" hidden>@L["Your unsaved changes will be kept for when you unlock again."]</span>
+        </p>
+        <div class="idle-lock-actions">
+            <button type="button" class="btn btn-primary" id="plIdleStay">@L["I'm still here"]</button>
+            <button type="button" class="btn btn-secondary" id="plIdleNow">@L["Lock now"]</button>
+        </div>
+    </div>
+</div>
+<script src="~/js/idle.js" asp-append-version="true" defer></script>

@@ -22,44 +22,33 @@ else if (Model.Profiles.Count == 0)
 }
 else
 {
-    <ul class="pp-tiles" data-count="@Model.Profiles.Count">
+    <ul class="pp-tiles">
         @foreach (var profile in Model.Profiles)
         {
             <li>
                 <button type="button" class="pp-tile" data-pin-profile="@profile.ProfileId" data-name="@profile.DisplayName"
                         data-locked="@(profile.IsLocked ? "true" : "false")" disabled="@(!profile.HasSecret)">
-                    <span class="pp-tile-text">
-                        <span class="pp-tile-name"><bdi>@profile.DisplayName</bdi></span>
-                        @if (!string.IsNullOrWhiteSpace(profile.Speciality))
-                        {
-                            <span class="pp-tile-meta"><bdi>@profile.Speciality</bdi></span>
-                        }
-                        @if (!profile.HasSecret)
-                        {
-                            <span class="pp-tile-note">@L["PIN not set — ask your manager"]</span>
-                        }
-                    </span>
-                    @if (profile.HasSecret)
-                    {
-                        <span class="pp-lock" hidden="@(!profile.IsLocked)">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-                            @L["Locked"]
-                        </span>
-                        <svg class="pp-tile-go pp-flip" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-                    }
+                    <partial name="_ProfileTile" model='new ProfileTileViewModel(profile, profile.Speciality, L["PIN not set — ask your manager"])' />
                 </button>
             </li>
         }
     </ul>
 }
 
+<a class="pp-pill" asp-action="Management">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>
+    @L["Management"]
+</a>
+
 @* ── PIN pad ── *@
-<div class="modal-overlay" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinName">
+<div class="modal-overlay pin-overlay" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinName">
     <div class="modal pin-modal" tabindex="-1">
         <div class="pin-head">
             <button type="button" class="modal-close" data-pin-close aria-label="@L["Close"]">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
             </button>
+            @* A copy of the chosen tile's avatar. *@
+            <span class="pin-avatar" id="pinAvatar"></span>
             <h2 class="modal-title" id="pinName" dir="auto"></h2>
             <p class="modal-subtitle">@L["Enter your 6-digit PIN"]</p>
         </div>
@@ -68,8 +57,9 @@ else
 
             <label class="pp-keep">
                 <input type="checkbox" id="pinKeep" autocomplete="off" />
-                <span>@L["Keep me signed in"]</span>
+                <span>@L["Keep me signed in on this device"]</span>
             </label>
+            <button type="button" class="pin-other" data-pin-close>@L["Not you? Choose another profile"]</button>
         </div>
     </div>
 </div>
@@ -80,6 +70,7 @@ else
         i18n: {
             wrong: @Json.Serialize(L["Wrong PIN. Try again."].Value),
             locked: @Json.Serialize(L["Locked — ask your manager"].Value),
+            lockedHint: @Json.Serialize(L["This profile is locked. Enter your PIN to unlock it."].Value),
             not_set: @Json.Serialize(L["PIN not set — ask your manager"].Value),
             malformed: @Json.Serialize(L["The PIN must be 6 digits."].Value),
             failed: @Json.Serialize(L["Something went wrong. Please try again."].Value),
@@ -87,12 +78,3 @@ else
         }
     };
 </script>
-
-@section Footer {
-    <footer class="pp-foot">
-        <a class="pp-link" asp-action="Management">
-            @L["Management"]
-            <svg class="pp-flip" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
-        </a>
-    </footer>
-}

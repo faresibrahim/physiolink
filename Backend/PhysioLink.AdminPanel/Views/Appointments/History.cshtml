@@ -116,6 +116,10 @@
                         <td>@appt.Title</td>
                         <td>
                             @await Html.PartialAsync("_DataTableBadge", appt.Status)
+                            @if (!string.IsNullOrEmpty(appt.DecidedByName))
+                            {
+                                <div class="by-line">@L["by {0}", appt.DecidedByName]</div>
+                            }
                         </td>
                         <td>
                             <partial name="_AppointmentNoteCell" model="appt" />

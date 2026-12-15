@@ -38,6 +38,24 @@ public class PageAccessTests
     }
 
     [Fact]
+    public async Task A_profile_is_drawn_from_its_id_unless_it_has_a_photo()
+    {
+        using var panel = new Panel();
+        await panel.LoginAsync();
+        var drawn = $"data-avatar-seed=\"{FakeApi.TherapistProfileId}\"";
+
+        var html = await panel.Browser.GetStringAsync("/profiles");
+        Assert.Contains(drawn, html);
+        Assert.DoesNotContain("dicebear.com", html);
+
+        panel.Api.PhotoUrl = "/photos/tala.jpg";
+        html = await panel.Browser.GetStringAsync("/profiles");
+        Assert.Contains("<img src=\"/photos/tala.jpg\" alt=\"\" />", html);
+        Assert.DoesNotContain(drawn, html);
+        Assert.Contains($"data-avatar-seed=\"{FakeApi.LockedProfileId}\"", html);
+    }
+
+    [Fact]
     public async Task Logged_in_without_a_profile_goes_to_the_picker()
     {
         using var panel = new Panel();

@@ -30,6 +30,12 @@ namespace PhysioLink.Domain.Entities
         // request, which then marks the original Rescheduled and frees its slot.
         public Guid? RescheduleOfAppointmentId { get; set; }
 
+        // The profile that accepted, declined or cancelled it in the admin panel, and
+        // when. Null for anything decided by the patient, by expiry, or before this was
+        // recorded.
+        public Guid? DecidedByProfileId { get; set; }
+        public DateTime? DecidedAtUtc { get; set; }
+
         // EF + object-initializer construction (the slot-based request flow).
         public Appointment()
         {

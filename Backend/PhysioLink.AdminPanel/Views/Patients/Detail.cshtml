@@ -63,6 +63,26 @@
                     <p class="info-label">@L["Phone"]</p>
                     <p class="info-value" dir="ltr">@Model.Patient.PhoneNumber</p>
                 </div>
+                @if (Model.Patient.DateOfBirth is { } born)
+                {
+                    <div class="info-item">
+                        <p class="info-label">@L["Date of birth"]</p>
+                        <p class="info-value">
+                            <bdi dir="ltr">@PatientDemographics.Format(born)</bdi>
+                            @if (PatientDemographics.AgeOn(born, DateOnly.FromDateTime(ClinicTime.Today)) is { } age)
+                            {
+                                <span>(@L["Age {0}", age])</span>
+                            }
+                        </p>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Patient.Gender))
+                {
+                    <div class="info-item">
+                        <p class="info-label">@L["Gender"]</p>
+                        <p class="info-value">@L[Model.Patient.Gender]</p>
+                    </div>
+                }
                 <div class="info-item">
                     <p class="info-label">@L["Username"]</p>
                     <p class="info-value">@Model.Patient.Username</p>
@@ -140,6 +160,10 @@
                                         else
                                         {
                                             <span class="dt-name">@exercise.ExerciseName</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(exercise.AssignedByName))
+                                        {
+                                            <div class="by-line">@L["by {0}", exercise.AssignedByName]</div>
                                         }
                                     </td>
                                     <td>@exercise.Sets × @exercise.Reps</td>
@@ -277,6 +301,38 @@
             </div>
         </section>
 
+        @* --- Who has treated this patient ------------------------------- *@
+        @if (Model.Patient.TherapistHistory.Count > 0)
+        {
+            <section class="dt-card">
+                <div class="dt-header">
+                    <div>
+                        <h2 class="dt-title">@L["Therapist history"]</h2>
+                        <p class="dt-subtitle">@L["Who the patient was assigned to, and who changed it"]</p>
+                    </div>
+                </div>
+                <ul class="pd-history">
+                    @foreach (var change in Model.Patient.TherapistHistory)
+                    {
+                        <li>
+                            <div>
+                                <bdi>@(string.IsNullOrEmpty(change.FromTherapistName) ? L["No therapist"].Value : change.FromTherapistName)</bdi>
+                                <span aria-hidden="true">→</span>
+                                <bdi>@(string.IsNullOrEmpty(change.ToTherapistName) ? L["No therapist"].Value : change.ToTherapistName)</bdi>
+                            </div>
+                            <div class="by-line">
+                                @PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(change.ChangedAtUtc).ToString(DatePatterns.MonthDayYear)
+                                @if (!string.IsNullOrEmpty(change.ChangedByName))
+                                {
+                                    <text> · </text>@L["by {0}", change.ChangedByName]
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
         @if (User.IsOwner())
         {
             @* --- Danger zone ------------------------------------------------ *@
@@ -311,6 +367,8 @@
     Email       = Model.Patient.Email,
     PhoneNumber = Model.Patient.PhoneNumber,
     Diagnosis   = Model.Patient.Diagnosis,
+    DateOfBirth = Model.Patient.DateOfBirth,
+    Gender      = Model.Patient.Gender,
     IsActive    = Model.Patient.IsActive,
     TherapistId = Model.Patient.TherapistId,
     IsEdit      = true,

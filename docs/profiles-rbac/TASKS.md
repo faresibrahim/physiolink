@@ -357,7 +357,7 @@ _Done when:_ as owner you can create a therapist with a temp PIN, reset and unlo
 
 ---
 
-- [ ] **8. Auto-lock on shared devices.** Sessions without "keep me signed in" return to the picker after 10 minutes of inactivity. _Modifies: layout JS, profile token handling. Depends on: 5._
+- [x] **8. Auto-lock on shared devices.** Sessions without "keep me signed in" return to the picker after 10 minutes of inactivity. _Modifies: layout JS, profile token handling. Depends on: 5._
 
 > **Prompt:**
 > Implement task 8 from docs/profiles-rbac/TASKS.md.
@@ -370,7 +370,7 @@ _Done when:_ on a shared device a therapist is returned to the picker after ~10 
 
 ---
 
-- [ ] **9. Audit attribution.** Clinical actions record which profile did them. _Modifies: SOAP notes (if present), exercise assignments, appointment approve/decline, patient reassignment. Depends on: 4._
+- [x] **9. Audit attribution.** Clinical actions record which profile did them. _Modifies: SOAP notes (if present), exercise assignments, appointment approve/decline, patient reassignment. Depends on: 4._
 
 > **Prompt:**
 > Implement task 9 from docs/profiles-rbac/TASKS.md.
@@ -385,7 +385,7 @@ _Done when:_ creating a note/assignment and approving an appointment as therapis
 
 ## Review
 
-- [ ] **10. Hardening pass.** Review the whole feature for authorization holes and leaks.
+- [x] **10. Hardening pass.** Review the whole feature for authorization holes and leaks.
 
 > **Prompt:**
 > Review all changes on branch feature/profiles-rbac against docs/profiles-rbac/DECISIONS.md and TASKS.md. Check specifically:
@@ -402,7 +402,7 @@ _Done when:_ creating a note/assignment and approving an appointment as therapis
 
 _Done when:_ findings fixed or consciously accepted; all tests pass.
 
-**Tasks 3-7 reviewed 2026-12-14** (8 and 9 weren't built yet, so run this again after them).
+**Tasks 3-7 reviewed 2026-12-14. Tasks 8-9 reviewed 2026-12-15** (see "Tasks 8-10 notes" below).
 Fixed:
 - Changing the clinic password now ends every other session, open profiles included. The panel names
   its own profile session (`refreshToken` on `admin/settings/password`), which stays. The picker also
@@ -414,6 +414,39 @@ Fixed:
 Left open, both low:
 - A temporary PIN may be an easy one (123456): a colleague could use it before the therapist does.
 - Five wrong management passwords lock the owner for 15 minutes and stop their open session refreshing.
+
+---
+
+## Tasks 8-10 notes (2026-12-15)
+
+**Task 8, idle lock.** `Views/Shared/_IdleLock.cshtml` + `wwwroot/js/idle.js`, rendered by both layouts for an unlocked
+profile without "keep me signed in". Idle time is `Session:IdleLockMinutes` in the panel's appsettings (default 10,
+clamped 1-11), with a 30-second "Still there?" prompt. The timer pings `POST /profiles/keepalive` (at most every 90
+seconds while somebody works), which refreshes the profile session; any other tab of the browser counts through
+localStorage. Server backstop: `AuthSession.IdleLimit` = 12 minutes without a refresh ends a non-keep profile session
+(keep-signed-in stays 30 days). The 2 extra minutes cover someone answering the prompt late. The 15-minute access token
+can still work for a few minutes after the session ends in a browser that blocks the script; accepted.
+Unsaved work: the note editor saves itself first (`window.plIdleHook`); other forms with typed changes are kept in
+`sessionStorage` (`pl-draft:<profileId>`, no passwords or tokens, dropped after 8 hours), put back when the same profile
+opens that page again, offered as a link from any other page, and removed on restore and on log out (`site.js`).
+Restoring into the note editor's dynamic tables is not attempted: its own autosave covers it. The script was checked
+in a browser with a stand-in page, not against a real clinic session.
+
+**Task 9, attribution.** `IProfileAttributed` (`CreatedByProfileId`, `UpdatedByProfileId`) on `ClinicalNote` and
+`ExerciseAssignment`, stamped by `PhysioLinkDbContext.SaveChangesAsync` from the token; patients and background code
+leave them alone. `Appointment.DecidedByProfileId` + `DecidedAtUtc` are set explicitly where the clinic accepts,
+declines, cancels or books. `PatientAssignmentHistory` records each therapist change (names are snapshots) and is
+filtered through the patient's therapist like the rest. Migration `AddProfileAttribution` (additive, nullable; existing
+rows stay null). The panel shows "by <name>" under assigned exercises, in the appointment history outcome, and a
+"Therapist history" card on the patient page. Notes keep their therapist's name as before; their profile id is stored
+but not shown separately.
+
+**Task 10, review.** Ran the checklist again after tasks 8-9 and the demographics work. No `IgnoreQueryFilters` was
+added to admin paths (remaining uses: seeder, patient-app repositories, background code, the support endpoint, the
+profile refresh, and explicitly clinic- and id-filtered lookups). The new history table is in the therapist filters. No
+new API endpoint was added, so `EndpointAccessTests` is unchanged and passes; the one new panel endpoint
+(`/profiles/keepalive`) needs an unlocked profile and an anti-forgery token. Nothing new is logged: ids only.
+Still accepted from before: an easy temporary PIN, and the owner's 15-minute lockout also stopping their open session.
 
 ---
 

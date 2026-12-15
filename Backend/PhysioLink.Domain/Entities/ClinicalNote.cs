@@ -11,8 +11,13 @@ namespace PhysioLink.Domain.Entities
     // and deleted, signed notes are locked, and corrections are addenda.
     //
     // Sensitive health data: never log Content or addendum text.
-    public class ClinicalNote : ClinicScopedEntity
+    public class ClinicalNote : ClinicScopedEntity, IProfileAttributed
     {
+        // The profile that started and last changed the note (see IProfileAttributed).
+        // The author is TherapistId; this is who was unlocked at the time.
+        public Guid? CreatedByProfileId { get; private set; }
+        public Guid? UpdatedByProfileId { get; private set; }
+
         public Guid ClinicalNoteId { get; private set; }
 
         public Guid PatientId { get; private set; }

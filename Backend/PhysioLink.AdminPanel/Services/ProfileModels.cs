@@ -11,6 +11,8 @@ public class ProfileSummaryResponse
     [JsonPropertyName("hasSecret")]   public bool HasSecret { get; set; }
     [JsonPropertyName("isLocked")]    public bool IsLocked { get; set; }
     [JsonPropertyName("speciality")]  public string? Speciality { get; set; }
+    // Not sent by the API yet: photos can't be uploaded. ProfileAvatar shows it once it is.
+    [JsonPropertyName("photoUrl")]    public string? PhotoUrl { get; set; }
 }
 
 // A therapist's profile as the owner sees it, under Settings > Security.

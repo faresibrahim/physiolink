@@ -72,6 +72,16 @@ public sealed class Panel : WebApplicationFactory<Program>
         return await Browser.SendAsync(request);
     }
 
+    // As idle.js does it, from a page of the panel.
+    public async Task<HttpResponseMessage> KeepAliveAsync(string page = "/Patients", Action? afterPage = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/profiles/keepalive");
+        request.Headers.Add("RequestVerificationToken", await AntiForgeryTokenAsync(page));
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        afterPage?.Invoke();
+        return await Browser.SendAsync(request);
+    }
+
     // As change-secret.js does it, from the page that shows the pad or the form.
     public async Task<HttpResponseMessage> ChangeSecretAsync(string page, string current = FakeApi.Secret, string next = "135791", Action? afterPage = null)
     {

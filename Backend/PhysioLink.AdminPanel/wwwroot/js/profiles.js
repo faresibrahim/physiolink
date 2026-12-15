@@ -35,8 +35,7 @@
 
     function markLocked(tile) {
         tile.setAttribute('data-locked', 'true');
-        var badge = tile.querySelector('.pp-lock');
-        if (badge) badge.hidden = false;
+        Array.prototype.forEach.call(tile.querySelectorAll('[data-lock-mark]'), function (m) { m.hidden = false; });
     }
 
     // ── Therapists: PIN pad ──────────────────────────────────────────────────
@@ -56,10 +55,14 @@
         function open(target) {
             tile = target;
             document.getElementById('pinName').textContent = tile.getAttribute('data-name');
+            document.getElementById('pinAvatar').replaceChildren(tile.querySelector('.pp-avatar').cloneNode(true));
             // Locked when this page loaded. The PIN can be tried anyway: a manager may
             // have unlocked it since.
-            pad.reset(tile.getAttribute('data-locked') === 'true' ? cfg.i18n.locked : '');
+            pad.reset();
+            if (tile.getAttribute('data-locked') === 'true') pad.hint(cfg.i18n.lockedHint);
             keep.checked = false;
+            // Safari doesn't focus a button that is clicked; closing returns the focus here.
+            tile.focus();
             modal.classList.add('modal-visible');
             window.plModal.opened(modal);
             window.requestAnimationFrame(function () { panel.focus(); });

@@ -40,11 +40,18 @@
             pin = '';
             render();
             message.textContent = text || '';
+            message.classList.remove('is-hint');
             dots.classList.remove('is-wrong');
             if (shake) {
                 void dots.offsetWidth; // restart the animation
                 dots.classList.add('is-wrong');
             }
+        }
+
+        // Something to know before typing, not an error.
+        function hint(text) {
+            message.textContent = text;
+            message.classList.add('is-hint');
         }
 
         function setBusy(on) {
@@ -79,7 +86,7 @@
             if (digit !== null) { e.preventDefault(); if (!e.repeat) press(digit); }
         });
 
-        return { reset: reset, setBusy: setBusy, isBusy: function () { return busy; } };
+        return { reset: reset, hint: hint, setBusy: setBusy, isBusy: function () { return busy; } };
     }
 
     window.plPinPad = { create: create };

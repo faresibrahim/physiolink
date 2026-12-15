@@ -1,20 +1,33 @@
 @model ClinicalNotePrintViewModel
 @using System.Globalization
 @using PhysioLink.AdminPanel.Localization
-@* A clinical note as a printable report: letterhead, patient, the note's non-empty
-   fields by section, addenda, and a signature footer. Its own minimal page (no
-   navigation); the browser's Print → Save as PDF makes the PDF, which keeps
-   Arabic and RTL right without a PDF library. Drafts carry a watermark. *@
+@* A clinical note as a printable report, the same layout for every clinic: letterhead,
+   title and status, patient box, the note by section (_PrintContent), addenda and the
+   signature block. Its own minimal page (no navigation); the browser's Print → Save as
+   PDF makes the PDF, which keeps Arabic and RTL right without a PDF library. Every
+   printed page carries the patient's name and a page number. Drafts carry a watermark. *@
 @{
     Layout = null;
     var note = Model.Note;
     var isArabic = PanelLanguages.IsArabic;
-    var title = L[ClinicalNoteText.TypeTitle(note.NoteType)].Value;
+    var isSoap = note.NoteType == ClinicalNoteTypes.SoapNote;
+    var title = L[isSoap ? "Physiotherapy treatment note (SOAP)" : "Physiotherapy initial assessment"].Value;
     string Local(DateTime utc) => PhysioLink.AdminPanel.Helpers.ClinicTime
         .ToLocal(DateTime.SpecifyKind(utc, DateTimeKind.Utc))
         .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    var visitDate = note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     var addenda = note.Addenda.OrderBy(a => a.CreatedAt).ToList();
     var printedAt = Local(DateTime.UtcNow);
+    var reference = note.ClinicalNoteId.ToString("N")[..8].ToUpperInvariant();
+
+    // Text for CSS "content": every character escaped, so no name can end the string
+    // or the style block.
+    string CssString(string text) =>
+        "\"" + string.Concat(text.EnumerateRunes().Select(r => $"\\{r.Value:X} ")) + "\"";
+    var runningHead = CssString($"{Model.PatientName}  ·  {visitDate}  ·  {reference}");
+    var pageOf = CssString(L["Page"].Value + " ");
+    var of = CssString(" " + L["of"].Value + " ");
+    var confidential = CssString(L["Confidential patient health information"].Value);
 }
 <!DOCTYPE html>
 <html lang="@(isArabic ? "ar" : "en")" dir="@(isArabic ? "rtl" : "ltr")">
@@ -22,12 +35,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <title>@title · @Model.PatientName</title>
+    <title>@title · @Model.PatientName · @visitDate</title>
     <link rel="icon" type="image/svg+xml" href="~/images/physiolink_logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/physiolink.css" asp-append-version="true" />
+    <style>
+        @@page {
+            @@top-right { content: @Html.Raw(runningHead); font: 8pt 'DM Sans', 'IBM Plex Sans Arabic', sans-serif; color: #555555; }
+            @@bottom-left { content: @Html.Raw(confidential); font: 8pt 'DM Sans', 'IBM Plex Sans Arabic', sans-serif; color: #555555; }
+            @@bottom-right { content: @Html.Raw(pageOf) counter(page) @Html.Raw(of) counter(pages); font: 8pt 'DM Sans', 'IBM Plex Sans Arabic', sans-serif; color: #555555; }
+        }
+        /* The first page has the letterhead and patient box already */
+        @@page :first { @@top-right { content: none; } }
+    </style>
 </head>
 <body class="cn-print-body">
     @* On screen only *@
@@ -48,72 +70,94 @@
             {
                 <img src="@logo" alt="@Model.ClinicName" class="cn-letterhead-logo" />
             }
+            <div class="cn-letterhead-name" dir="auto">@Model.ClinicName</div>
             <div class="cn-letterhead-text">
-                <div class="cn-letterhead-name" dir="auto">@Model.ClinicName</div>
                 @if (!string.IsNullOrWhiteSpace(Model.ClinicAddress))
                 {
                     <div dir="auto">@Model.ClinicAddress</div>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model.ClinicPhone))
                 {
-                    <div dir="ltr" class="cn-ltr-inline">@Model.ClinicPhone</div>
+                    <div><bdi dir="ltr">@Model.ClinicPhone</bdi></div>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model.ClinicEmail))
                 {
-                    <div dir="ltr" class="cn-ltr-inline">@Model.ClinicEmail</div>
+                    <div><bdi dir="ltr">@Model.ClinicEmail</bdi></div>
                 }
             </div>
         </header>
 
-        <h1 class="cn-print-title">
-            @title
-            @if (!note.IsSigned)
-            {
-                <span class="cn-print-draft">@L["Draft"]</span>
-            }
-        </h1>
+        <div class="rp-title-row">
+            <h1 class="cn-print-title">@title</h1>
+            <span class="rp-status @(note.IsSigned ? "rp-status-signed" : "rp-status-draft")">@L[note.IsSigned ? "Signed" : "Draft"]</span>
+        </div>
 
-        <dl class="cn-print-meta">
-            <div><dt>@L["Patient"]</dt><dd dir="auto">@Model.PatientName</dd></div>
-            @if (!string.IsNullOrWhiteSpace(Model.PatientPhone))
+        <dl class="rp-patient">
+            <div class="rp-patient-name"><dt>@L["Patient"]</dt><dd><bdi>@Model.PatientName</bdi></dd></div>
+            @if (Model.PatientDateOfBirth is { } born)
             {
-                <div><dt>@L["Phone"]</dt><dd dir="ltr" class="cn-ltr-inline">@Model.PatientPhone</dd></div>
+                @* The age the patient was at this visit, not on the day of printing *@
+                <div>
+                    <dt>@L["Date of birth"]</dt>
+                    <dd>
+                        <bdi dir="ltr">@PhysioLink.AdminPanel.Helpers.PatientDemographics.Format(born)</bdi>
+                        @if (PhysioLink.AdminPanel.Helpers.PatientDemographics.AgeOn(born, note.VisitDate) is { } age)
+                        {
+                            <span>(@L["Age {0}", age])</span>
+                        }
+                    </dd>
+                </div>
             }
-            <div><dt>@L["Visit date"]</dt><dd dir="ltr" class="cn-ltr-inline">@note.VisitDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</dd></div>
-            <div><dt>@L["Therapist"]</dt><dd dir="auto">@note.TherapistName</dd></div>
+            @if (!string.IsNullOrEmpty(Model.PatientGender))
+            {
+                <div><dt>@L["Gender"]</dt><dd>@L[Model.PatientGender]</dd></div>
+            }
+            <div><dt>@L["Phone"]</dt><dd><bdi dir="ltr">@(string.IsNullOrWhiteSpace(Model.PatientPhone) ? "–" : Model.PatientPhone)</bdi></dd></div>
+            <div><dt>@L["Visit date"]</dt><dd><bdi dir="ltr">@visitDate</bdi></dd></div>
+            <div><dt>@L["Therapist"]</dt><dd><bdi>@note.TherapistName</bdi></dd></div>
+            <div><dt>@L["Report reference"]</dt><dd><bdi dir="ltr">@reference</bdi></dd></div>
         </dl>
 
-        @if (note.IsSigned && note.SignedAtUtc is { } signed)
+        @if (!note.IsSigned)
         {
-            <p class="cn-print-signed">@L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", Local(signed)]</p>
-        }
-        else
-        {
-            <p class="cn-print-signed cn-print-unsigned">@L["Draft: not signed. This note can still change."]</p>
+            <p class="rp-warning">@L["Draft: not signed. This note can still change."]</p>
         }
 
-        <div class="cn-print-body-content">
-            <partial name="~/Views/ClinicalNote/_NoteDisplay.cshtml" model="Model" />
-        </div>
+        <partial name="~/Views/ClinicalNote/_PrintContent.cshtml" model="Model" />
 
         @if (addenda.Count > 0)
         {
-            <section class="cn-display-section cn-print-addenda">
-                <h3 class="cn-display-section-title">@L["Addenda"]</h3>
+            <section class="rp-section">
+                <h2 class="rp-section-title"><span>@L["Addenda"]</span></h2>
                 @foreach (var addendum in addenda)
                 {
-                    <div class="cn-addendum">
-                        <p class="cn-addendum-meta"><span dir="auto">@addendum.TherapistName</span> · <span dir="ltr">@Local(addendum.CreatedAt)</span></p>
-                        <div class="cn-display-text" dir="auto">@addendum.Text</div>
+                    <div class="rp-row">
+                        <div class="rp-label"><bdi>@addendum.TherapistName</bdi><br /><bdi dir="ltr">@Local(addendum.CreatedAt)</bdi></div>
+                        <div class="rp-text" dir="auto">@addendum.Text</div>
                     </div>
                 }
             </section>
         }
 
-        <footer class="cn-print-footer">
-            <div class="cn-sign-line"><span>@L["Therapist"]:</span><span class="cn-sign-blank"></span></div>
-            <div class="cn-sign-line"><span>@L["Signature"]:</span><span class="cn-sign-blank"></span></div>
-            <p class="cn-print-printed">@L["Printed {0}", printedAt]</p>
+        <footer class="rp-signature">
+            @if (note.IsSigned && note.SignedAtUtc is { } signed)
+            {
+                <p class="rp-signed-line">@L["Signed by {0} on {1}", note.SignedByTherapistName ?? "", Local(signed)]</p>
+            }
+            <div class="rp-sign-grid">
+                <div>
+                    <div class="rp-sign-space"><bdi>@(note.IsSigned ? note.SignedByTherapistName : "")</bdi></div>
+                    <div class="rp-sign-caption">@L["Therapist"]</div>
+                </div>
+                <div>
+                    <div class="rp-sign-space"></div>
+                    <div class="rp-sign-caption">@L["Signature"]</div>
+                </div>
+                <div class="rp-stamp">
+                    <div class="rp-sign-caption">@L["Clinic stamp"]</div>
+                </div>
+            </div>
+            <p class="rp-footnote">@L["Printed {0}", printedAt]</p>
         </footer>
     </main>
 

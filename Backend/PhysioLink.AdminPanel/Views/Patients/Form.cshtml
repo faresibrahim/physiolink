@@ -31,6 +31,8 @@
             </div>
         </div>
 
+        @await Html.PartialAsync("_PatientDemographics", new PatientDemographicsViewModel { DateOfBirth = Model.DateOfBirth, Gender = Model.Gender })
+
         <div class="form-group">
             <label class="form-label" asp-for="Username">@L["Username"]</label>
             <input asp-for="Username" class="form-input" autocomplete="off" />

@@ -36,6 +36,8 @@
                 </div>
             </div>
 
+            @await Html.PartialAsync("_PatientDemographics", new PhysioLink.AdminPanel.ViewModels.PatientDemographicsViewModel { IdPrefix = "pat-" })
+
             <div class="form-group">
                 <label class="form-label" for="pat-Username">@L["Username"]</label>
                 <input type="text" id="pat-Username" name="Username" class="form-input" placeholder="@L["e.g. john.smith"]" autocomplete="off" />
