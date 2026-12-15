@@ -1819,9 +1819,6 @@
   <data name="Report letterhead" xml:space="preserve">
     <value>ترويسة التقارير</value>
   </data>
-  <data name="How the top of a printed report looks." xml:space="preserve">
-    <value>شكل أعلى التقرير عند طباعته.</value>
-  </data>
   <data name="Clinic logo" xml:space="preserve">
     <value>شعار العيادة</value>
   </data>
