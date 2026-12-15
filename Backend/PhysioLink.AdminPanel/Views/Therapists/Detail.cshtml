@@ -10,89 +10,77 @@
     @L["Back to Therapists"]
 </a>
 
+@* Same layout as the patient page: data-table cards (dt-card) with the title and
+   subtitle on one side of the header and the actions on the other. Profile and
+   assigned patients on the left, deactivation on the right. *@
+<div class="detail-grid pd-page">
+
 <div class="detail-main">
 
-    <div class="card">
-
-        <div class="profile-header">
-
-            <div class="profile-id">
-
-                <div>
-                    <h2 class="profile-name">
-                        @Model.Therapist.FirstName @Model.Therapist.LastName
-                    </h2>
-
-                    <p class="profile-meta">
-                        @Model.Therapist.Specialty
-                    </p>
-
-                    @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
-                    {
-                        Controller = "Therapists",
-                        Id = Model.Therapist.Id,
-                        Name = $"{Model.Therapist.FirstName} {Model.Therapist.LastName}",
-                        IsActive = Model.Therapist.IsActive
-                    })
-                </div>
-
+    @* --- Profile ---------------------------------------------------- *@
+    <section class="dt-card">
+        <div class="dt-header">
+            <div class="pd-heading">
+                <h1 class="dt-title">@Model.Therapist.FirstName @Model.Therapist.LastName</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Therapist.Specialty))
+                {
+                    <p class="dt-subtitle" dir="auto">@Model.Therapist.Specialty</p>
+                }
             </div>
 
-            <div class="profile-actions">
-
-                <a asp-action="Schedule"
-                   asp-route-id="@Model.Therapist.Id"
-                   class="btn btn-ghost btn-sm">
+            <div class="dt-tools">
+                @await Html.PartialAsync("_ActiveSwitch", new PhysioLink.AdminPanel.ViewModels.Shared.ActiveSwitchViewModel
+                {
+                    Controller = "Therapists",
+                    Id = Model.Therapist.Id,
+                    Name = $"{Model.Therapist.FirstName} {Model.Therapist.LastName}",
+                    IsActive = Model.Therapist.IsActive
+                })
+                <a asp-action="Schedule" asp-route-id="@Model.Therapist.Id" class="dt-btn dt-btn-outline">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
                     @L["Manage schedule"]
                 </a>
-
-                <button type="button" class="btn btn-ghost btn-sm edit-therapist-btn"
+                <button type="button" class="dt-btn dt-btn-outline edit-therapist-btn"
                         data-id="@Model.Therapist.Id"
                         data-first-name="@Model.Therapist.FirstName"
                         data-last-name="@Model.Therapist.LastName"
                         data-specialty="@Model.Therapist.Specialty"
                         data-phone-number="@Model.Therapist.PhoneNumber"
                         data-email="@Model.Therapist.Email">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></svg>
                     @L["Edit"]
                 </button>
-
-                <button type="button" class="btn btn-danger-outline btn-sm" onclick="openDeactivateTherapistModal()">
-                    @L["Deactivate"]
-                </button>
-
             </div>
-
         </div>
 
-        <div class="profile-divider"></div>
-
-        <div class="profile-info-row">
+        <div class="pd-info">
             <div class="info-item">
                 <p class="info-label">@L["Phone"]</p>
-                <p class="info-value">@Model.Therapist.PhoneNumber</p>
+                <p class="info-value" dir="ltr">@Model.Therapist.PhoneNumber</p>
             </div>
             <div class="info-item">
                 <p class="info-label">@L["Email"]</p>
                 <p class="info-value">@Model.Therapist.Email</p>
             </div>
         </div>
-
-    </div>
+    </section>
 
     @* Assigned patients — the shared data-table card (datatable-export design).
        Every assigned patient is listed, so there is no pagination footer. *@
-    <div class="dt-card">
+    <section class="dt-card">
 
         <div class="dt-header">
             <div>
-                <h3 class="dt-title">@L["Assigned Patients"]</h3>
+                <h2 class="dt-title">@L["Assigned Patients"]</h2>
                 <p class="dt-subtitle">@L[Model.AssignedPatients.Count == 1 ? "{0} patient under this therapist's care" : "{0} patients under this therapist's care", Model.AssignedPatients.Count]</p>
             </div>
 
-            <button type="button" onclick="openPatientModal()" class="dt-btn dt-btn-primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-                @L["Add Patient"]
-            </button>
+            <div class="dt-tools">
+                <button type="button" onclick="openPatientModal()" class="dt-btn dt-btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                    @L["Add Patient"]
+                </button>
+            </div>
         </div>
 
         <div class="dt-scroll">
@@ -132,7 +120,31 @@
             </table>
         </div>
 
-    </div>
+    </section>
+
+</div>
+
+<aside class="detail-sidebar">
+
+    @* --- Danger zone ------------------------------------------------ *@
+    <section class="dt-card pd-danger">
+        <div class="dt-header">
+            <div>
+                <h2 class="dt-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    @L["Deactivate Therapist"]
+                </h2>
+                <p class="dt-subtitle">@L["{0} will immediately lose access to PhysioLink. Records and history are retained.", Model.Therapist.FirstName]</p>
+            </div>
+        </div>
+        <div class="pd-body">
+            <button type="button" class="dt-btn dt-btn-danger-outline" onclick="openDeactivateTherapistModal()">
+                @L["Deactivate Account"]
+            </button>
+        </div>
+    </section>
+
+</aside>
 
 </div>
 
