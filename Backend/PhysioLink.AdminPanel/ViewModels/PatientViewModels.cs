@@ -81,6 +81,9 @@ public class PatientFormViewModel
     [StringLength(500, ErrorMessage = "Diagnosis cannot exceed 500 characters.")]
     public string Diagnosis { get; set; } = string.Empty;
 
+    public DateOnly? DateOfBirth { get; set; }
+    public string? Gender { get; set; }
+
     public Guid? PatientId { get; set; }
     public Guid? TherapistId { get; set; }
     public bool IsActive { get; set; } = true;
@@ -94,6 +97,15 @@ public class CreatePatientResultViewModel
     public string FullName { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
     public string TemporaryPassword { get; set; } = string.Empty;
+}
+
+// The optional date of birth and gender fields, shared by every patient form.
+// IdPrefix keeps the element ids apart where a page has two dialogs.
+public class PatientDemographicsViewModel
+{
+    public string IdPrefix { get; set; } = string.Empty;
+    public DateOnly? DateOfBirth { get; set; }
+    public string? Gender { get; set; }
 }
 
 // The warning under the therapist field when the owner picks another therapist.

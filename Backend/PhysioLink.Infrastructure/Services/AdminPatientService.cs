@@ -62,6 +62,8 @@ namespace PhysioLink.Infrastructure.Services
                 Email       = p.Email,
                 PhoneNumber = p.PhoneNumber,
                 Diagnosis   = p.Diagnosis,
+                DateOfBirth = p.DateOfBirth,
+                Gender      = p.Gender,
                 IsActive    = p.IsActive,
                 TherapistId = p.TherapistId,
                 TherapistName = p.TherapistId != null
@@ -103,6 +105,8 @@ namespace PhysioLink.Infrastructure.Services
                     Email = p.Email,
                     PhoneNumber = p.PhoneNumber,
                     Diagnosis = p.Diagnosis,
+                    DateOfBirth = p.DateOfBirth,
+                    Gender = p.Gender,
                     IsActive = p.IsActive,
                     TherapistName = p.TherapistId != null
                         ? _dbContext.Therapists
@@ -203,6 +207,8 @@ namespace PhysioLink.Infrastructure.Services
             );
             patient.ClinicId = clinicId;
             patient.TherapistId = therapistId;
+            patient.DateOfBirth = createPatientDto.DateOfBirth;
+            patient.Gender = createPatientDto.Gender;
 
             _dbContext.Users.Add(user);
             _dbContext.Patients.Add(patient);
@@ -217,6 +223,8 @@ namespace PhysioLink.Infrastructure.Services
                 Email = patient.Email,
                 PhoneNumber = patient.PhoneNumber,
                 Diagnosis = patient.Diagnosis,
+                DateOfBirth = patient.DateOfBirth,
+                Gender = patient.Gender,
                 IsActive = patient.IsActive,
                 TemporaryPassword = temporaryPassword
             };
@@ -268,6 +276,8 @@ namespace PhysioLink.Infrastructure.Services
             patient.Email = email;
             patient.PhoneNumber = updatePatientDto.PhoneNumber;
             patient.Diagnosis = updatePatientDto.Diagnosis;
+            patient.DateOfBirth = updatePatientDto.DateOfBirth;
+            patient.Gender = updatePatientDto.Gender;
             patient.IsActive = updatePatientDto.IsActive;
             patient.TherapistId = therapistId;
 
@@ -282,6 +292,8 @@ namespace PhysioLink.Infrastructure.Services
                 Email = patient.Email,
                 PhoneNumber = patient.PhoneNumber,
                 Diagnosis = patient.Diagnosis,
+                DateOfBirth = patient.DateOfBirth,
+                Gender = patient.Gender,
                 TherapistId = patient.TherapistId,
                 IsActive = patient.IsActive
             };

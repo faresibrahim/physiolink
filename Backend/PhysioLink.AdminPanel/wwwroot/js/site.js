@@ -32,7 +32,8 @@
         var first = items[0];
         var last = items[items.length - 1];
 
-        if (e.shiftKey && document.activeElement === first) {
+        // The PIN pad puts the focus on the dialog itself, which comes before its first button.
+        if (e.shiftKey && (document.activeElement === first || items.indexOf(document.activeElement) === -1)) {
             e.preventDefault();
             last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -131,6 +132,14 @@
             if (!field) return;
             if (!field.value.trim()) {
                 setFieldError(field, requiredMessage(pair[1]));
+                if (!firstBad) firstBad = field;
+            }
+        });
+
+        // Optional fields the browser finds wrong (a date of birth in the future).
+        Array.prototype.forEach.call(scope.querySelectorAll('[data-invalid-message]'), function (field) {
+            if (!field.validity.valid) {
+                setFieldError(field, field.getAttribute('data-invalid-message'));
                 if (!firstBad) firstBad = field;
             }
         });

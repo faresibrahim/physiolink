@@ -1,0 +1,12 @@
+@model ProfileAvatar
+@* Decorative: the name is always beside it. Needs avatars.js; the size comes from the parent. *@
+<span class="pp-avatar" data-tone="@Model.Tone" aria-hidden="true">
+    @if (!string.IsNullOrEmpty(Model.PhotoUrl))
+    {
+        <img src="@Model.PhotoUrl" alt="" />
+    }
+    else
+    {
+        <img alt="" data-avatar-seed="@Model.Seed" />
+    }
+</span>

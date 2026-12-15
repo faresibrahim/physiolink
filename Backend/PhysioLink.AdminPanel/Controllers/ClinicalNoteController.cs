@@ -249,6 +249,8 @@ public class ClinicalNoteController : BaseController
             PatientId     = note.PatientId,
             PatientName   = patient == null ? string.Empty : $"{patient.FirstName} {patient.LastName}".Trim(),
             PatientPhone  = patient?.PhoneNumber ?? string.Empty,
+            PatientDateOfBirth = patient?.DateOfBirth,
+            PatientGender = patient?.Gender,
             // The letterhead call failing shouldn't stop a print: fall back to the
             // clinic name from the login.
             ClinicName    = letterhead?.Name ?? User.ClinicName(),

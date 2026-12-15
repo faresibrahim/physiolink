@@ -1,3 +1,5 @@
+using PhysioLink.Domain.Enums;
+
 namespace PhysioLink.Application.DTOs.Patients
 {
     public class PatientDetailDto
@@ -12,6 +14,8 @@ namespace PhysioLink.Application.DTOs.Patients
         public string? TherapistName { get; set; }
         public string ClinicName { get; set; } = string.Empty;
         public required string Diagnosis { get; set; }
+        public DateOnly? DateOfBirth { get; set; }
+        public Gender? Gender { get; set; }
         public required List<AssignmentSummaryDto> Exercises { get; set; }
         public required List<AppointmentSummaryDto> Appointments { get; set; }
         public bool IsActive { get; set; }

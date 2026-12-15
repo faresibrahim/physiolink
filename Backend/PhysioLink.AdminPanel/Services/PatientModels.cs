@@ -22,6 +22,10 @@ namespace PhysioLink.AdminPanel.Services;
         public string? Email { get; set; }
         [JsonPropertyName("temporaryPassword")]
         public string? TemporaryPassword { get; set; }
+        [JsonPropertyName("dateOfBirth")]
+        public DateOnly? DateOfBirth { get; set; }
+        [JsonPropertyName("gender")]
+        public string? Gender { get; set; }
         [JsonPropertyName("isActive")]
         public bool IsActive { get; set; }
         [JsonPropertyName("therapistName")]
@@ -42,6 +46,8 @@ public class CreatePatientRequest
         public required string Username { get; set; }
         public string? Email { get; set; }
         public Guid? TherapistId { get; set; }
+        public DateOnly? DateOfBirth { get; set; }
+        public string? Gender { get; set; }
     }
 
     public class UpdatePatientRequest
@@ -54,6 +60,8 @@ public class CreatePatientRequest
         public required string Diagnosis { get; set; }
         public Guid? TherapistId { get; set; }
         public bool IsActive { get; set; }
+        public DateOnly? DateOfBirth { get; set; }
+        public string? Gender { get; set; }
     }
 
     // Shape of the API's `{ "message": "..." }` error bodies (BadRequest/Conflict).
@@ -105,6 +113,10 @@ public class CreatePatientRequest
         public string ClinicName { get; set; } = string.Empty;
         [JsonPropertyName("diagnosis")]
         public string Diagnosis { get; set; } = string.Empty;
+        [JsonPropertyName("dateOfBirth")]
+        public DateOnly? DateOfBirth { get; set; }
+        [JsonPropertyName("gender")]
+        public string? Gender { get; set; }
         [JsonPropertyName("exercises")]
         public List<AssignmentSummaryResponse> Exercises { get; set; } = [];
         [JsonPropertyName("appointments")]

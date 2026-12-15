@@ -34,6 +34,13 @@ namespace PhysioLink.Infrastructure.Data.Configurations
             .IsRequired()
             .HasMaxLength(500);
 
+            builder.Property(p => p.DateOfBirth)
+            .HasColumnType("date");
+
+            builder.Property(p => p.Gender)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
             builder.HasOne(p => p.Therapist)
                 .WithMany()
                 .HasForeignKey(p=>p.TherapistId)

@@ -2008,6 +2008,15 @@
   <data name="Delete the last digit" xml:space="preserve">
     <value>حذف آخر رقم</value>
   </data>
+  <data name="Keep me signed in on this device" xml:space="preserve">
+    <value>إبقائي مسجّل الدخول على هذا الجهاز</value>
+  </data>
+  <data name="Not you? Choose another profile" xml:space="preserve">
+    <value>لست أنت؟ اختر ملفًا آخر</value>
+  </data>
+  <data name="This profile is locked. Enter your PIN to unlock it." xml:space="preserve">
+    <value>هذا الملف مقفل. أدخل رقمك السري لإلغاء قفله.</value>
+  </data>
   <data name="Keep me signed in" xml:space="preserve">
     <value>إبقائي مسجّل الدخول</value>
   </data>
@@ -2214,5 +2223,47 @@
   </data>
   <data name="Not now" xml:space="preserve">
     <value>ليس الآن</value>
+  </data>
+  <data name="Physiotherapy initial assessment" xml:space="preserve">
+    <value>تقرير التقييم الأولي للعلاج الطبيعي</value>
+  </data>
+  <data name="Physiotherapy treatment note (SOAP)" xml:space="preserve">
+    <value>ملاحظة جلسة العلاج الطبيعي (SOAP)</value>
+  </data>
+  <data name="Report reference" xml:space="preserve">
+    <value>مرجع التقرير</value>
+  </data>
+  <data name="Clinic stamp" xml:space="preserve">
+    <value>ختم العيادة</value>
+  </data>
+  <data name="Confidential patient health information" xml:space="preserve">
+    <value>معلومات صحية سرية خاصة بالمريض</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>صفحة</value>
+  </data>
+  <data name="of" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="Date of birth" xml:space="preserve">
+    <value>تاريخ الميلاد</value>
+  </data>
+  <data name="Gender" xml:space="preserve">
+    <value>الجنس</value>
+  </data>
+  <data name="Female" xml:space="preserve">
+    <value>أنثى</value>
+  </data>
+  <data name="Male" xml:space="preserve">
+    <value>ذكر</value>
+  </data>
+  <data name="Not specified" xml:space="preserve">
+    <value>غير محدد</value>
+  </data>
+  <data name="Age {0}" xml:space="preserve">
+    <value>العمر {0}</value>
+  </data>
+  <data name="Date of birth must be between 1900 and today." xml:space="preserve">
+    <value>يجب أن يكون تاريخ الميلاد بين سنة 1900 واليوم.</value>
   </data>
 </root>

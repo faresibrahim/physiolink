@@ -34,11 +34,17 @@ public class FakeApi : HttpMessageHandler
     // Why the next new PIN or password is refused ("weak_secret"…); null accepts it.
     public string? ChangeRefusal { get; set; }
 
+    // Tala Therapist's photo.
+    public string? PhotoUrl { get; set; }
+
     // Above zero, removing a therapist is refused.
     public int AssignedPatients { get; set; }
 
     // Answers for single paths ("GET /api/v1/admin/patients/…"), over the defaults.
     public Dictionary<string, HttpStatusCode> Status { get; } = [];
+
+    // Bodies for single paths, same keys as Status.
+    public Dictionary<string, object> Bodies { get; } = [];
 
     public List<Call> Calls(string path)
     {
@@ -95,13 +101,15 @@ public class FakeApi : HttpMessageHandler
 
             if (Status.TryGetValue($"{request.Method} {path}", out var status))
                 return new HttpResponseMessage(status);
+            if (Bodies.TryGetValue($"{request.Method} {path}", out var canned))
+                return Ok(canned);
 
             if (path == "/api/v1/profiles")
                 return Ok(new[]
                 {
-                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false, speciality = (string?)null },
-                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false, speciality = (string?)"Sports rehab" },
-                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true, speciality = (string?)null }
+                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false, speciality = (string?)null, photoUrl = (string?)null },
+                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false, speciality = (string?)"Sports rehab", photoUrl = PhotoUrl },
+                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true, speciality = (string?)null, photoUrl = (string?)null }
                 });
 
             if (path.EndsWith("/unlock"))

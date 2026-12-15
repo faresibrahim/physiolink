@@ -11,6 +11,10 @@ public class ProfilePickerViewModel
     public bool LoadFailed { get; set; }
 }
 
+// The inside of one tile: the profile, the line under the name, and what to say when it has
+// no PIN or password yet.
+public record ProfileTileViewModel(ProfileSummaryResponse Profile, string? Detail, string NotSetNote);
+
 // Body of POST /profiles/change-secret (JSON, from the PIN pad or the password form).
 public class ChangeSecretForm
 {

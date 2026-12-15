@@ -63,6 +63,26 @@
                     <p class="info-label">@L["Phone"]</p>
                     <p class="info-value" dir="ltr">@Model.Patient.PhoneNumber</p>
                 </div>
+                @if (Model.Patient.DateOfBirth is { } born)
+                {
+                    <div class="info-item">
+                        <p class="info-label">@L["Date of birth"]</p>
+                        <p class="info-value">
+                            <bdi dir="ltr">@PatientDemographics.Format(born)</bdi>
+                            @if (PatientDemographics.AgeOn(born, DateOnly.FromDateTime(ClinicTime.Today)) is { } age)
+                            {
+                                <span>(@L["Age {0}", age])</span>
+                            }
+                        </p>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Patient.Gender))
+                {
+                    <div class="info-item">
+                        <p class="info-label">@L["Gender"]</p>
+                        <p class="info-value">@L[Model.Patient.Gender]</p>
+                    </div>
+                }
                 <div class="info-item">
                     <p class="info-label">@L["Username"]</p>
                     <p class="info-value">@Model.Patient.Username</p>
@@ -311,6 +331,8 @@
     Email       = Model.Patient.Email,
     PhoneNumber = Model.Patient.PhoneNumber,
     Diagnosis   = Model.Patient.Diagnosis,
+    DateOfBirth = Model.Patient.DateOfBirth,
+    Gender      = Model.Patient.Gender,
     IsActive    = Model.Patient.IsActive,
     TherapistId = Model.Patient.TherapistId,
     IsEdit      = true,

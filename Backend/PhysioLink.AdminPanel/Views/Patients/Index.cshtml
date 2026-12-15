@@ -227,6 +227,8 @@
                 </div>
             </div>
 
+            @await Html.PartialAsync("_PatientDemographics", new PhysioLink.AdminPanel.ViewModels.PatientDemographicsViewModel { IdPrefix = "edit-" })
+
             <div class="form-group">
                 <label class="form-label" for="edit-Username">@L["Username"]</label>
                 <input type="text" id="edit-Username" name="Username" class="form-input" autocomplete="off" />
@@ -302,6 +304,8 @@
                 document.getElementById('edit-FirstName').value     = data.firstName || '';
                 document.getElementById('edit-LastName').value      = data.lastName  || '';
                 document.getElementById('edit-Username').value      = data.username  || '';
+                document.getElementById('edit-DateOfBirth').value   = data.dateOfBirth || '';
+                document.getElementById('edit-Gender').value        = data.gender    || '';
                 document.getElementById('edit-Email').value         = data.email     || '';
                 document.getElementById('edit-PhoneNumber').value   = data.phoneNumber || '';
                 document.getElementById('edit-Diagnosis').value     = data.diagnosis || '';

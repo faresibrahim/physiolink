@@ -1,5 +1,7 @@
 
 
+using PhysioLink.Domain.Enums;
+
 namespace PhysioLink.Domain.Entities{
 public class Patient : ClinicScopedEntity
 {
@@ -18,6 +20,10 @@ public class Patient : ClinicScopedEntity
        public string? Email { get; set;}
     public string Username { get; set; }
     public string Diagnosis { get; set;}
+
+    // Optional: identifies the patient on clinical reports. Personal data, never logged.
+    public DateOnly? DateOfBirth { get; set; }
+    public Gender? Gender { get; set; }
 
     public bool IsActive { get; set; }
 
