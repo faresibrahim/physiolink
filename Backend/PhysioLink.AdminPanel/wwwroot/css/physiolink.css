@@ -7796,6 +7796,12 @@ button.dt-page {
     background-position: left 0.9375rem center;
 }
 
+/* A select forced to LTR (the hour pickers) keeps its text and padding on the
+   left/right of an LTR control, so its arrow goes back to the right edge. */
+[dir="rtl"] .st-select[dir="ltr"] {
+    background-position: right 0.9375rem center;
+}
+
 .st-hint {
     margin-top: 0.25rem;
     font-size: 13px;
