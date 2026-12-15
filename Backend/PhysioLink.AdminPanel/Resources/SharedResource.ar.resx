@@ -819,6 +819,9 @@
   <data name="{0} — weekly schedule" xml:space="preserve">
     <value>{0} — الجدول الأسبوعي</value>
   </data>
+  <data name="Operating hours {0}:00–{1}:00" xml:space="preserve">
+    <value>ساعات العمل {0}:00–{1}:00</value>
+  </data>
   <data name="Week of {0} · operating hours {1}:00–{2}:00" xml:space="preserve">
     <value>أسبوع {0} · ساعات العمل {1}:00–{2}:00</value>
   </data>

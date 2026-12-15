@@ -2976,6 +2976,14 @@ textarea.input {
 .schedule-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.schedule-hint {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-3);
+    font-size: 13px;
+    color: var(--dt-body);
 }
 
 .schedule-grid {
@@ -3038,7 +3046,8 @@ textarea.input {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin: 0 0 var(--space-3);
+    margin: 0;
+    margin-inline-start: auto;
     font-size: var(--font-size-xs);
     color: var(--text-secondary);
 }
@@ -4294,6 +4303,18 @@ textarea.input {
         min-width: 0;
     }
 
+    .schedule-hint {
+        padding: 0 var(--space-3) var(--space-3);
+    }
+
+    .schedule-scroll {
+        padding: 0 var(--space-3) var(--space-3);
+    }
+
+    .schedule-legend {
+        margin-inline-start: 0;
+    }
+
     .dt-tools,
     .dt-filters,
     .dt-search {
@@ -4424,6 +4445,7 @@ textarea.input {
 
 /* Icons with a direction ("back", "previous", "next", "open", "log out") */
 [dir="rtl"] .back-link svg,
+[dir="rtl"] .dt-tools > .dt-btn-outline svg,
 [dir="rtl"] .page-btn-nav svg,
 [dir="rtl"] .profile-actions .btn svg,
 [dir="rtl"] .layout-menu-close svg,
