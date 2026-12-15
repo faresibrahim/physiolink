@@ -2305,4 +2305,7 @@
   <data name="No therapist" xml:space="preserve">
     <value>بدون معالج</value>
   </data>
+  <data name="Contents" xml:space="preserve">
+    <value>المحتويات</value>
+  </data>
 </root>

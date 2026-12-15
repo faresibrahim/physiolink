@@ -8719,3 +8719,334 @@ button.dt-page {
     flex-direction: column;
     gap: var(--space-3);
 }
+
+/* ---- Clinical note on screen (Views/ClinicalNote/Details + _NoteReport) ----
+   Plain and neutral like the printed report: black and grey, no coloured badges. */
+.nr-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3) var(--space-4);
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-sunken);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+}
+
+    .nr-meta > div {
+        min-width: 0;
+    }
+
+    .nr-meta dt {
+        margin: 0 0 2px;
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .nr-meta dd {
+        margin: 0;
+        font-weight: 600;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+    }
+
+    .nr-meta a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .nr-meta .nr-meta-signed dd {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-weight: 500;
+    }
+
+    .nr-meta .nr-meta-signed svg {
+        flex-shrink: 0;
+    }
+
+.nr-pain-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+}
+
+.nr-pain-name {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+}
+
+.nr-pain {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.nr-pain-score {
+    flex-shrink: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.nr-pain-scale {
+    flex: 1;
+    min-width: 160px;
+    max-width: 320px;
+}
+
+.nr-pain-track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--divider);
+}
+
+.nr-pain-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--text-primary);
+}
+
+.nr-pain-ends {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.nr-layout {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: var(--space-5, 32px);
+    align-items: start;
+}
+
+    .nr-layout:not(:has(.nr-contents)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+.nr-contents {
+    position: sticky;
+    top: var(--space-4);
+    font-size: var(--font-size-sm);
+}
+
+.nr-contents-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.nr-contents ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-inline-start: 1px solid var(--divider);
+}
+
+.nr-contents a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 6px var(--space-3);
+    margin-inline-start: -1px;
+    border-inline-start: 2px solid transparent;
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+    .nr-contents a:hover,
+    .nr-contents a:focus-visible {
+        color: var(--text-primary);
+        border-inline-start-color: var(--text-primary);
+    }
+
+.nr-contents-mark {
+    min-width: 1.1em;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nr-section {
+    scroll-margin-top: var(--space-4);
+    padding-bottom: var(--space-4);
+}
+
+    .nr-section + .nr-section {
+        padding-top: var(--space-4);
+        border-top: 1px solid var(--divider);
+    }
+
+.nr-section-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nr-mark {
+    min-width: 1.1em;
+    color: var(--text-secondary);
+}
+
+.nr-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: var(--space-3) var(--space-4);
+    margin: 0 0 var(--space-3);
+}
+
+.nr-cell {
+    min-width: 0;
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--divider-soft);
+}
+
+.nr-cell-wide {
+    grid-column: 1 / -1;
+}
+
+    .nr-cell dt,
+    .nr-label {
+        margin: 0 0 3px;
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+
+    .nr-cell dd {
+        margin: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+.nr-row {
+    margin-bottom: var(--space-3);
+}
+
+.nr-text,
+.nr-value {
+    max-width: 78ch;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.nr-text {
+    white-space: pre-wrap;
+}
+
+.nr-cell .nr-text {
+    white-space: normal;
+}
+
+.nr-unit {
+    margin-inline-start: 4px;
+    color: var(--text-secondary);
+}
+
+/* A list of choices reads as one comma-separated line. */
+.nr-list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+    .nr-list li:not(:last-child)::after {
+        content: ",\00a0";
+    }
+
+[dir="rtl"] .nr-list li:not(:last-child)::after {
+    content: "\060C\00a0";
+}
+
+.nr-alert {
+    padding: var(--space-3);
+    border: 1px solid var(--text-primary);
+    border-radius: var(--radius-md);
+}
+
+    .nr-alert .nr-list {
+        font-weight: 700;
+    }
+
+.nr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+}
+
+    .nr-table th,
+    .nr-table td {
+        padding: 8px var(--space-3);
+        border: 1px solid var(--divider);
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .nr-table th {
+        background: var(--surface-sunken);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+.cn-addenda-card .cn-addenda-list {
+    border-inline-start: 2px solid var(--divider);
+    padding-inline-start: var(--space-4);
+}
+
+@media (max-width: 1000px) {
+    .nr-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nr-contents {
+        display: none;
+    }
+}
+
+/* Values keep their own text direction (dir="auto") but line up with their labels on
+   the page's side; each line of mixed Arabic/English text gets its own direction. */
+.nr-text {
+    unicode-bidi: plaintext;
+}
+
+.nr-text,
+.nr-value,
+.nr-cell dd,
+.nr-table td,
+.cn-addendum [dir="auto"] {
+    text-align: left;
+}
+
+[dir="rtl"] .nr-text,
+[dir="rtl"] .nr-value,
+[dir="rtl"] .nr-cell dd,
+[dir="rtl"] .nr-table td,
+[dir="rtl"] .cn-addendum [dir="auto"] {
+    text-align: right;
+}
+
+html[lang="en"] .nr-layout,
+html[lang="en"] .nr-meta {
+    font-family: 'DM Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
