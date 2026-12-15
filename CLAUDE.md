@@ -2,6 +2,21 @@
 
 Project instructions for Claude Code. Private, per-machine notes live in CLAUDE.local.md (not checked in).
 
+## UI: avoid the AI-generated look
+
+The user rejects UI that looks machine-made. Before adding or restyling any screen, look at how
+mature products do the same thing (Stripe, Linear, Notion, GitHub settings, Apple Settings) and copy
+their restraint. Rules:
+- No tinted "info" callout boxes with a bold heading and a paragraph to explain a section. If a card
+  needs context, use one plain grey sentence under the card title (see the Working hours card).
+  Alerts are for real errors and warnings only.
+- Never restate the card title in a heading inside the card. Don't add a heading plus a sentence
+  where one sentence will do.
+- No decorative blue/purple tints, gradients, glows, emoji, or icon-in-a-colored-square for
+  decoration. Neutral surfaces, one accent colour, real hierarchy from size and weight.
+- Write copy the way a person on the team would: short, specific, no filler like "Here's how...".
+- Reuse existing components in physiolink.css before inventing a new one.
+
 ## Clinical notes feature, context and rules
 
 Plan: docs/clinical-notes/TASKS.md. Read it at the start of every clinical-notes session.
