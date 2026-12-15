@@ -11,57 +11,72 @@
     var weekStartStr = Model.WeekStart.ToString("yyyy-MM-dd");
 }
 
-@if (User.IsOwner())
-{
-    <a asp-action="Detail" asp-route-id="@Model.TherapistId" class="back-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-        @L["Back to {0}", Model.TherapistName]
-    </a>
-}
+@* Weekly schedule — same data-table card as Appointments (header: title +
+   actions; second row: week navigator, Today, legend), with the slot grid as
+   the body instead of table rows. *@
+<div class="dt-card">
 
-<div class="card">
-    <div class="profile-header">
+    <div class="dt-header">
         <div>
-            <h1 class="profile-name">@(User.IsOwner() ? L["{0} — weekly schedule", Model.TherapistName] : L["My schedule"])</h1>
-            <p class="profile-meta">
-                @L["Week of {0} · operating hours {1}:00–{2}:00", Model.WeekStart.ToString(DatePatterns.MonthDayYear), Model.OpenHour, Model.CloseHour]
-            </p>
+            <h1 class="dt-title">@(User.IsOwner() ? L["{0} — weekly schedule", Model.TherapistName] : L["My schedule"])</h1>
+            <p class="dt-subtitle">@L["Operating hours {0}:00–{1}:00", Model.OpenHour, Model.CloseHour]</p>
         </div>
-        <div class="profile-actions">
-            <a asp-action="Schedule" asp-route-id="@Model.TherapistId" asp-route-weekStart="@prevWeek" class="btn btn-ghost btn-sm">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                @L["Previous week"]
-            </a>
-            <a asp-action="Schedule" asp-route-id="@Model.TherapistId" asp-route-weekStart="@nextWeek" class="btn btn-ghost btn-sm">
-                @L["Next week"]
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-            </a>
+
+        <div class="dt-tools">
+            @if (User.IsOwner())
+            {
+                <a asp-action="Detail" asp-route-id="@Model.TherapistId" class="dt-btn dt-btn-outline">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                    @L["Back to {0}", Model.TherapistName]
+                </a>
+            }
+            <a asp-action="Requests" asp-controller="Appointments" class="dt-btn dt-btn-outline">@L["Requests"]</a>
         </div>
     </div>
 
-    <div class="profile-divider"></div>
+    <div class="dt-subbar">
 
-    <p class="form-hint">
+        @* Week navigator *@
+        <div class="dt-week">
+            <a asp-action="Schedule" asp-route-id="@Model.TherapistId" asp-route-weekStart="@prevWeek"
+               class="dt-page dt-page-icon" aria-label="@L["Previous week"]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </a>
+
+            <span class="dt-week-label">
+                @Model.WeekStart.ToString(DatePatterns.MonthDay) – @Model.WeekStart.AddDays(6).ToString(DatePatterns.MonthDayYear)
+            </span>
+
+            <a asp-action="Schedule" asp-route-id="@Model.TherapistId" asp-route-weekStart="@nextWeek"
+               class="dt-page dt-page-icon" aria-label="@L["Next week"]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </a>
+        </div>
+
+        <a asp-action="Schedule" asp-route-id="@Model.TherapistId" class="dt-btn dt-btn-outline">@L["Today"]</a>
+
+        @* Legend — the fills carry meaning, so name them once rather than
+           relying on colour alone. *@
+        <div class="schedule-legend">
+            <span class="schedule-legend-item">
+                <span class="schedule-legend-swatch slot-empty"></span> @L["Free to open"]
+            </span>
+            <span class="schedule-legend-item">
+                <span class="schedule-legend-swatch slot-available"></span> @L["Open to patients"]
+            </span>
+            <span class="schedule-legend-item">
+                <span class="schedule-legend-swatch slot-requested"></span> @L["Requested"]
+            </span>
+            <span class="schedule-legend-item">
+                <span class="schedule-legend-swatch slot-booked"></span> @L["Booked"]
+            </span>
+        </div>
+    </div>
+
+    <p class="schedule-hint">
         @L["Click an empty cell to open a slot, or an open cell to withdraw it. Requested and booked cells are locked — decide or cancel them from the"]
         <a asp-action="Requests" asp-controller="Appointments" class="card-link">@L["requests queue"]</a> @L["first."]
     </p>
-
-    @* Legend — the fills carry meaning, so name them once rather than
-       relying on colour alone. *@
-    <div class="schedule-legend">
-        <span class="schedule-legend-item">
-            <span class="schedule-legend-swatch slot-empty"></span> @L["Free to open"]
-        </span>
-        <span class="schedule-legend-item">
-            <span class="schedule-legend-swatch slot-available"></span> @L["Open to patients"]
-        </span>
-        <span class="schedule-legend-item">
-            <span class="schedule-legend-swatch slot-requested"></span> @L["Requested"]
-        </span>
-        <span class="schedule-legend-item">
-            <span class="schedule-legend-swatch slot-booked"></span> @L["Booked"]
-        </span>
-    </div>
 
     <div class="schedule-scroll">
         <table class="schedule-grid">
