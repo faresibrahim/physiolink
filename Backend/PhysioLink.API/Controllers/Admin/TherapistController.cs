@@ -53,17 +53,17 @@ namespace PhysioLink.API.Controllers
 
         [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("admin/therapists/{id}")]
-        public async Task<IActionResult> DeleteAsync(Guid id)
+        // ?moveTo=<therapistId> hands their patients to that therapist; without it they become unassigned.
+        public async Task<IActionResult> DeleteAsync(Guid id, [FromQuery] Guid? moveTo = null)
         {
-            var result = await _adminTherapistService.DeleteAsync(id);
+            var result = await _adminTherapistService.DeleteAsync(id, moveTo);
             return result.Outcome switch
             {
                 DeleteTherapistOutcome.Removed => NoContent(),
-                DeleteTherapistOutcome.HasPatients => Conflict(new
+                DeleteTherapistOutcome.TargetNotFound => NotFound(new
                 {
-                    message = "Move this therapist's patients to another therapist first.",
-                    code = "has_patients",
-                    patients = result.Patients
+                    message = "The therapist to move the patients to was not found.",
+                    code = "target_not_found"
                 }),
                 _ => NotFound()
             };

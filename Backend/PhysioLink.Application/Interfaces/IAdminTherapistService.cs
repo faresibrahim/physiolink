@@ -9,8 +9,9 @@ namespace PhysioLink.Application.Interfaces
         Task<TherapistDto?> GetByIdAsync(Guid id);
         Task<TherapistDto> CreateAsync(CreateTherapistDto createTherapistDto);
         Task<TherapistDto?> UpdateAsync(Guid id, UpdateTherapistDto updateTherapistDto);
-        // Refused while the therapist still has patients.
-        Task<DeleteTherapistResult> DeleteAsync(Guid id);
+        // Removes the therapist. Their patients move to moveToTherapistId, or become
+        // unassigned (owner-only) when it is null; each change is written to the assignment history.
+        Task<DeleteTherapistResult> DeleteAsync(Guid id, Guid? moveToTherapistId = null);
  
     }
 }

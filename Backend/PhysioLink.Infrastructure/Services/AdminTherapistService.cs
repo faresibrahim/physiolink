@@ -150,7 +150,7 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             };
         }
 
-        public async Task<DeleteTherapistResult> DeleteAsync (Guid id)
+        public async Task<DeleteTherapistResult> DeleteAsync (Guid id, Guid? moveToTherapistId = null)
         {
             var therapist = await _dbContext.Therapists.FirstOrDefaultAsync(t => t.TherapistId == id);
             if (therapist == null)
@@ -158,12 +158,48 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
                 return new DeleteTherapistResult(DeleteTherapistOutcome.NotFound);
             }
 
-            // Their patients would be left with nobody who can see them. Deleted patients
-            // are filtered out; inactive ones are still theirs.
-            var patients = await _dbContext.Patients.CountAsync(p => p.TherapistId == id);
-            if (patients > 0)
+            // A filtered lookup, so another clinic's therapist is simply not found.
+            string? targetName = null;
+            if (moveToTherapistId is { } targetId)
             {
-                return new DeleteTherapistResult(DeleteTherapistOutcome.HasPatients, patients);
+                var target = targetId == id
+                    ? null
+                    : await _dbContext.Therapists.AsNoTracking()
+                        .Where(t => t.TherapistId == targetId)
+                        .Select(t => new { Name = t.FirstName + " " + t.LastName })
+                        .FirstOrDefaultAsync();
+                if (target == null)
+                {
+                    return new DeleteTherapistResult(DeleteTherapistOutcome.TargetNotFound);
+                }
+                targetName = target.Name;
+            }
+
+            // Their patients are handed over, or left unassigned (only the owner sees those).
+            // Deleted patients are filtered out; inactive ones are still theirs. Saved in the
+            // same transaction as the removal.
+            var patients = await _dbContext.Patients.Where(p => p.TherapistId == id).ToListAsync();
+            if (patients.Count > 0)
+            {
+                var fromName = therapist.FirstName + " " + therapist.LastName;
+                var byProfile = _currentClinicService.GetCurrentProfileId();
+                var now = DateTime.UtcNow;
+                foreach (var patient in patients)
+                {
+                    _dbContext.PatientAssignmentHistory.Add(new PatientAssignmentHistory
+                    {
+                        PatientAssignmentHistoryId = Guid.NewGuid(),
+                        ClinicId = patient.ClinicId,
+                        PatientId = patient.PatientId,
+                        FromTherapistId = id,
+                        FromTherapistName = fromName,
+                        ToTherapistId = moveToTherapistId,
+                        ToTherapistName = targetName,
+                        ReassignedByProfileId = byProfile,
+                        ReassignedAtUtc = now
+                    });
+                    patient.TherapistId = moveToTherapistId;
+                }
             }
 
             therapist.IsDeleted = true;
@@ -173,7 +209,7 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
             profile?.Deactivate();
 
             await _dbContext.SaveChangesAsync();
-            return new DeleteTherapistResult(DeleteTherapistOutcome.Removed);
+            return new DeleteTherapistResult(DeleteTherapistOutcome.Removed, patients.Count);
         }
 
         private Task<ClinicProfile?> GetProfileAsync(Guid therapistId) =>

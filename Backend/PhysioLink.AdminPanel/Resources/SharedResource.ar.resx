@@ -2257,8 +2257,14 @@
   <data name="6 digits. Give it to them in person: they choose their own at the first unlock." xml:space="preserve">
     <value>6 أرقام. سلّمه للمعالج شخصيًا، وسيختار رقمه الخاص عند فتح ملفه لأول مرة.</value>
   </data>
-  <data name="Patients still assigned to this therapist: {0}. Move them to another therapist, then deactivate." xml:space="preserve">
-    <value>عدد المرضى المعيّنين لهذا المعالج: {0}. انقلهم إلى معالج آخر ثم ألغِ تفعيله.</value>
+  <data name="{0} patient will be moved to" xml:space="preserve">
+    <value>سيُنقل {0} مريض إلى</value>
+  </data>
+  <data name="{0} patients will be moved to" xml:space="preserve">
+    <value>سيُنقل {0} مرضى إلى</value>
+  </data>
+  <data name="Unassigned patients can only be seen by the owner until they are given a therapist. Upcoming appointments stay as booked." xml:space="preserve">
+    <value>لا يرى المرضى غير المعيَّنين إلا المالك إلى أن يُعيَّن لهم معالج. تبقى المواعيد القادمة كما هي.</value>
   </data>
   <data name="Change the clinic login password?" xml:space="preserve">
     <value>هل تريد تغيير كلمة مرور دخول العيادة؟</value>

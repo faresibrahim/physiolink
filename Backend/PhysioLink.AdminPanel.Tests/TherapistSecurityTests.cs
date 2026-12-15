@@ -133,16 +133,25 @@ public class TherapistSecurityTests
     }
 
     [Fact]
-    public async Task A_therapist_with_patients_stays_and_the_owner_is_told_why()
+    public async Task A_therapist_with_patients_can_be_removed_and_the_owner_picks_where_they_go()
     {
         using var panel = await Panel.UnlockedAsync("Owner");
-        panel.Api.AssignedPatients = 3;
+        panel.Api.Bodies["GET /api/v1/admin/patients"] = new
+        {
+            items = Enumerable.Range(1, 3).Select(i => new { patientId = Guid.NewGuid(), firstName = $"Patient{i}", lastName = "Test", isActive = true }).ToArray(),
+            totalRecordCount = 3,
+            page = 1
+        };
         var detail = $"/Therapists/Detail/{FakeApi.TherapistId}";
+
+        // The dialog says how many move and offers "unassigned" as the default.
+        var html = await panel.Browser.GetStringAsync(detail);
+        Assert.Contains("3 patients will be moved to", html);
+        Assert.Contains("name=\"moveTo\"", html);
 
         var response = await panel.PostAsync(Security, $"/Therapists/Deactivate/{FakeApi.TherapistId}", ("password", "x"));
 
-        Assert.Equal(detail, response.Location());
-        Assert.Contains("Patients still assigned to this therapist: 3.", await panel.Browser.GetStringAsync(detail));
+        Assert.Equal("/Therapists", response.Location());
     }
 
     [Fact]
