@@ -1,4 +1,5 @@
 using FluentValidation;
+using PhysioLink.Application.Common;
 using PhysioLink.Application.DTOs.Clinics;
 
 namespace PhysioLink.Application.Validators.Clinics
@@ -15,7 +16,21 @@ namespace PhysioLink.Application.Validators.Clinics
         }
     }
 
-    public class ChangeAdminPasswordValidator : AbstractValidator<ChangeAdminPasswordDto>
+    public class UpdateWorkingHoursValidator : AbstractValidator<UpdateWorkingHoursDto>
+    {
+        public UpdateWorkingHoursValidator()
+        {
+            RuleFor(x => x.OpenHour)
+                .InclusiveBetween(ClinicOperatingHours.MinOpenHour, ClinicOperatingHours.MaxCloseHour - 1);
+            RuleFor(x => x.CloseHour)
+                .InclusiveBetween(ClinicOperatingHours.MinOpenHour + 1, ClinicOperatingHours.MaxCloseHour);
+            RuleFor(x => x.CloseHour)
+                .GreaterThan(x => x.OpenHour)
+                .WithMessage("The clinic must close after it opens.");
+        }
+    }
+
+    public class ChangeAdminPasswordValidator: AbstractValidator<ChangeAdminPasswordDto>
     {
         public const int MinLength = 8;
 

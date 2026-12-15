@@ -12,6 +12,11 @@ namespace PhysioLink.Application.DTOs.Clinics
 
         // When the logo last changed, so the panel can cache-bust its <img> URL.
         public DateTime? LogoUpdatedAt { get; set; }
+
+        // Working hours in clinic-local time: appointments start at each whole hour
+        // in [OpenHour, CloseHour).
+        public int OpenHour { get; set; } = PhysioLink.Application.Common.ClinicOperatingHours.DefaultOpenHour;
+        public int CloseHour { get; set; } = PhysioLink.Application.Common.ClinicOperatingHours.DefaultCloseHour;
     }
 
     public class UpdateClinicSettingsDto
@@ -20,6 +25,23 @@ namespace PhysioLink.Application.DTOs.Clinics
         public string Address { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+    }
+
+    // The owner's working hours, in clinic-local hours (0-23 to open, 1-24 to close).
+    public class UpdateWorkingHoursDto
+    {
+        public int OpenHour { get; set; }
+        public int CloseHour { get; set; }
+    }
+
+    public class WorkingHoursSavedDto
+    {
+        public int OpenHour { get; set; }
+        public int CloseHour { get; set; }
+
+        // Upcoming open (unrequested) slots outside the new hours, withdrawn so
+        // patients can no longer see them.
+        public int WithdrawnSlots { get; set; }
     }
 
     public class ClinicLogoContentDto

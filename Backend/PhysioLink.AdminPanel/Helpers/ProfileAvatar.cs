@@ -2,15 +2,17 @@ using PhysioLink.AdminPanel.Services;
 
 namespace PhysioLink.AdminPanel.Helpers;
 
-// The picture of a profile, shown by Views/Shared/_ProfileAvatar.cshtml: the uploaded photo
-// if there is one, otherwise a face js/avatars.js draws from the profile's id. The id never
-// changes and says nothing about the person, so neither does what is drawn from it.
-public record ProfileAvatar(Guid Seed, string? PhotoUrl)
+// The picture of a profile, shown by Views/Shared/_ProfileAvatar.cshtml: the profile's own
+// photo (set in Settings > My profile) if it has one, otherwise a physiotherapist icon.
+// Use that partial wherever a profile's picture appears.
+public record ProfileAvatar(Guid ProfileId, long? PhotoVersion)
 {
     private const int Tones = 4;
 
-    // Which background goes behind it (.pp-avatar[data-tone]): always the same for one profile.
-    public int Tone => Seed.ToByteArray().Sum(b => b) % Tones;
+    // Which pastel goes behind it (.pp-avatar[data-tone]): always the same for one profile.
+    public int Tone => ProfileId.ToByteArray().Sum(b => b) % Tones;
 
-    public static ProfileAvatar For(ProfileSummaryResponse profile) => new(profile.ProfileId, profile.PhotoUrl);
+    // The photo's last change, in ticks: it goes in the URL, so a new photo is a new URL.
+    public static ProfileAvatar For(ProfileSummaryResponse profile) =>
+        new(profile.ProfileId, profile.PhotoUpdatedAt?.Ticks);
 }

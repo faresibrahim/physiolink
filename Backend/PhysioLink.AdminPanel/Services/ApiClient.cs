@@ -219,6 +219,50 @@ public class ApiClient
         return await response.Content.ReadFromJsonAsync<List<ProfileSummaryResponse>>();
     }
 
+    // A profile's picture for the picker's tiles, with the clinic login like the list.
+    // Null when it has none.
+    public async Task<(byte[] Bytes, string ContentType)?> GetProfilePhotoAsync(Guid profileId)
+    {
+        using var response = await SendAsync(_clinic, c => c.GetAsync($"api/v1/profiles/{profileId}/photo"), IsUnauthorized);
+        if (!response.IsSuccessStatusCode) return null;
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        return (bytes, response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+    }
+
+    // The unlocked profile as the picker lists it. Null when the API couldn't answer.
+    public Task<ProfileSummaryResponse?> GetMyProfileAsync()
+        => ExecuteWithRefreshAsync<ProfileSummaryResponse>(c => c.GetAsync("api/v1/profiles/me"));
+
+    // The unlocked profile's own photo. Buffered once so a 401-then-refresh retry can build
+    // fresh content (HttpContent can't be replayed).
+    public async Task<(bool Success, string? Error)> UploadMyPhotoAsync(IFormFile file)
+    {
+        byte[] bytes;
+        using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms);
+            bytes = ms.ToArray();
+        }
+        var fileName = file.FileName;
+        var contentType = file.ContentType;
+
+        using var response = await ExecuteRawWithRefreshAsync(c =>
+        {
+            var form = new MultipartFormDataContent();
+            var fileContent = new ByteArrayContent(bytes);
+            if (!string.IsNullOrEmpty(contentType))
+                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+            form.Add(fileContent, "file", fileName);
+            return c.PutAsync("api/v1/profiles/me/photo", form);
+        });
+
+        return response.IsSuccessStatusCode ? (true, null) : (false, await ReadMessageAsync(response));
+    }
+
+    public Task<bool> RemoveMyPhotoAsync()
+        => ExecuteWithRefreshAsync(c => c.DeleteAsync("api/v1/profiles/me/photo"));
+
     public async Task<UnlockResponse> UnlockProfileAsync(Guid profileId, string secret, bool keepSignedIn)
     {
         // A wrong PIN and an expired clinic token are both a 401. Only a rejected token
@@ -507,6 +551,34 @@ public class ApiClient
         using var response = await ExecuteRawWithRefreshAsync(
             c => c.PutAsJsonAsync("api/v1/admin/settings/clinic", request));
         return response.IsSuccessStatusCode ? (true, null) : (false, await ReadMessageAsync(response));
+    }
+
+    public async Task<WorkingHoursResult> UpdateWorkingHoursAsync(UpdateWorkingHoursRequest request)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PutAsJsonAsync("api/v1/admin/settings/clinic/hours", request));
+
+        if (response.IsSuccessStatusCode)
+        {
+            var saved = await response.Content.ReadFromJsonAsync<WorkingHoursSavedResponse>();
+            return new WorkingHoursResult(true, WithdrawnSlots: saved?.WithdrawnSlots ?? 0);
+        }
+
+        // The only 409 here: booked or requested slots fall outside the new hours.
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            try
+            {
+                var refused = await response.Content.ReadFromJsonAsync<WorkingHoursSavedResponse>();
+                return new WorkingHoursResult(false, Slots: refused?.Slots ?? 0);
+            }
+            catch
+            {
+                return new WorkingHoursResult(false);
+            }
+        }
+
+        return new WorkingHoursResult(false, Error: await ReadMessageAsync(response));
     }
 
     // Forwards the image to the API. Buffered once so a 401-then-refresh retry can

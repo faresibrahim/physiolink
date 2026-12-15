@@ -1,4 +1,5 @@
 @model SettingsViewModel
+@using PhysioLink.AdminPanel.Controllers
 @{
     ViewData["Title"] = "Settings";
     ViewData["ActivePage"] = "Settings";
@@ -98,6 +99,62 @@
         </div>
     </section>
 
+    @* --- Working hours -------------------------------------------------- *@
+    @{
+        string HourLabel(int h) => h.ToString("00") + ":00";
+        var hoursSummary = ViewData.ModelState[SettingsController.HoursSummaryKey]?.Errors;
+    }
+    <section class="st-card" aria-labelledby="workingHoursTitle">
+        <h2 class="st-card-header" id="workingHoursTitle">@L["Working hours"]</h2>
+        <div class="st-card-body">
+            <form method="post" asp-action="UpdateHours" id="hoursForm" novalidate>
+                @Html.AntiForgeryToken()
+                <p class="st-hint st-hint-lead">@L["The schedule grid and the times therapists can open for patients follow these hours. They apply to every day of the week."]</p>
+
+                @if (hoursSummary is { Count: > 0 })
+                {
+                    <div class="st-alert st-alert-danger" role="alert">
+                        @foreach (var e in hoursSummary)
+                        {
+                            <div>@L[e.ErrorMessage]</div>
+                        }
+                    </div>
+                }
+
+                <div class="st-grid">
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Hours.OpenHour">@L["Opens at"]</label>
+                        <select asp-for="Hours.OpenHour" class="st-select" dir="ltr" id="hoursOpen">
+                            @for (var h = WorkingHoursForm.MinOpenHour; h < WorkingHoursForm.MaxCloseHour; h++)
+                            {
+                                <option value="@h">@HourLabel(h)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Hours.OpenHour" class="st-error"></span>
+                    </div>
+                    <div class="st-field">
+                        <label class="st-label" asp-for="Hours.CloseHour">@L["Closes at"]</label>
+                        <select asp-for="Hours.CloseHour" class="st-select" dir="ltr" id="hoursClose">
+                            @for (var h = WorkingHoursForm.MinOpenHour + 1; h <= WorkingHoursForm.MaxCloseHour; h++)
+                            {
+                                <option value="@h">@HourLabel(h)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Hours.CloseHour" class="st-error" id="hoursCloseError"></span>
+                    </div>
+                </div>
+
+                <p class="st-hint" id="hoursSummary" aria-live="polite"></p>
+                <p class="st-hint">@L["Open slots outside the new hours are withdrawn. Hours can't be narrowed while booked or requested appointments fall outside them."]</p>
+
+                <div class="st-actions">
+                    <button type="submit" class="st-btn st-btn-primary">@L["Save hours"]</button>
+                    <button type="reset" class="st-btn st-btn-outline-secondary">@L["Cancel"]</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
     @* --- Letterhead preview (the export's second, titled card) --------- *@
     <section class="st-card" aria-labelledby="letterheadTitle">
         <h2 class="st-card-header" id="letterheadTitle">@L["Report letterhead"]</h2>
@@ -139,6 +196,44 @@
             Array.prototype.forEach.call(inputs, function (input) { input.addEventListener('input', sync); });
             var clinicForm = document.getElementById('clinicForm');
             if (clinicForm) clinicForm.addEventListener('reset', function () { window.setTimeout(sync, 0); });
+
+            // Working hours: say what the chosen window means (the last appointment starts
+            // an hour before closing) and stop a close that is not after the open.
+            var hoursForm = document.getElementById('hoursForm');
+            if (hoursForm) {
+                var openSelect = document.getElementById('hoursOpen');
+                var closeSelect = document.getElementById('hoursClose');
+                var summary = document.getElementById('hoursSummary');
+                var closeError = document.getElementById('hoursCloseError');
+                var hoursText = @Json.Serialize(new
+                {
+                    summary = L["Appointments can start from {0} until {1}."].Value,
+                    invalid = L["The clinic must close after it opens."].Value
+                });
+                var pad = function (h) { return (h < 10 ? '0' : '') + h + ':00'; };
+
+                var syncHours = function () {
+                    var open = parseInt(openSelect.value, 10);
+                    var close = parseInt(closeSelect.value, 10);
+                    var valid = close > open;
+                    summary.textContent = valid
+                        ? hoursText.summary.replace('{0}', pad(open)).replace('{1}', pad(close - 1))
+                        : '';
+                    closeError.textContent = valid ? '' : hoursText.invalid;
+                    closeSelect.setAttribute('aria-invalid', valid ? 'false' : 'true');
+                };
+                openSelect.addEventListener('change', syncHours);
+                closeSelect.addEventListener('change', syncHours);
+                hoursForm.addEventListener('reset', function () { window.setTimeout(syncHours, 0); });
+                hoursForm.addEventListener('submit', function (e) {
+                    if (parseInt(closeSelect.value, 10) <= parseInt(openSelect.value, 10)) {
+                        e.preventDefault();
+                        syncHours();
+                        closeSelect.focus();
+                    }
+                });
+                syncHours();
+            }
 
             // Logo: choosing an image uploads it straight away, after a quick
             // type and size check (the server checks again).

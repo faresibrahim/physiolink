@@ -115,7 +115,26 @@
                 case 'checklist':
                     var values = Array.prototype.map.call(el.querySelectorAll('input[type="checkbox"]:checked'), function (c) { return c.value; });
                     return values.length ? values : undefined;
+                case 'textgroup':
+                    // { part: text } for the parts that have text.
+                    var parts = {};
+                    var anyPart = false;
+                    Array.prototype.forEach.call(el.querySelectorAll('[data-cn-part]'), function (box) {
+                        var text = textValue(box.value);
+                        if (text !== undefined) { parts[box.getAttribute('data-cn-part')] = text; anyPart = true; }
+                    });
+                    return anyPart ? parts : undefined;
+                case 'region_tests':
+                    // { test: result } for every answered test, shown or not.
+                    var tests = {};
+                    var anyTest = false;
+                    Array.prototype.forEach.call(el.querySelectorAll('.cn-test-btn[aria-checked="true"]'), function (btn) {
+                        tests[btn.closest('[data-cn-test]').getAttribute('data-cn-test')] = btn.getAttribute('data-result');
+                        anyTest = true;
+                    });
+                    return anyTest ? tests : undefined;
                 default:
+                    // home_exercises is filled in by the server and never sent.
                     return undefined;
             }
         }
@@ -359,6 +378,8 @@
 
                 var match = /^(.+?)\[(\d+)\](?:\.(.+))?$/.exec(key);
                 var holder = holderFor(match ? match[1] : key);
+                // "section.field.part": a part of a textgroup, a test of region_tests.
+                if (!holder && !match) holder = holderFor(key.replace(/\.[^.]+$/, ''));
                 if (!holder) { unplaced.push(message); return; }
 
                 var entry = perHolder.filter(function (e) { return e.holder === holder; })[0];
@@ -432,6 +453,29 @@
         }
         updateAddButtons();
 
+        // Special tests: show the tests of the body regions that are ticked (and of any
+        // region that already has an answer, so nothing recorded is hidden).
+        function refreshRegionTests() {
+            fields.forEach(function (el) {
+                if (el.getAttribute('data-cn-type') !== 'region_tests') return;
+                var source = fields.filter(function (f) {
+                    return f.getAttribute('data-cn-field') === el.querySelector('[data-cn-group-by]').getAttribute('data-cn-group-by');
+                })[0];
+                var ticked = source
+                    ? Array.prototype.map.call(source.querySelectorAll('input[type="checkbox"]:checked'), function (c) { return c.value; })
+                    : [];
+                var anyShown = false;
+                Array.prototype.forEach.call(el.querySelectorAll('[data-cn-group]'), function (group) {
+                    var show = ticked.indexOf(group.getAttribute('data-cn-group')) >= 0 ||
+                        !!group.querySelector('.cn-test-btn[aria-checked="true"]');
+                    group.hidden = !show;
+                    anyShown = anyShown || show;
+                });
+                el.querySelector('[data-cn-regiontests-empty]').hidden = anyShown;
+            });
+        }
+        refreshRegionTests();
+
         // VAS: the line has no mark until it is touched, and the mark can be cleared.
         function setVas(vas, marked) {
             var line = vas.querySelector('.cn-vas-line');
@@ -446,6 +490,7 @@
         form.addEventListener('input', function (e) {
             if (e.target.classList.contains('cn-autogrow')) autoGrow(e.target);
             if (e.target.classList.contains('cn-vas-line')) setVas(e.target.closest('.cn-vas'), true);
+            if (e.target.type === 'checkbox') refreshRegionTests();
             markChanged();
         });
 
@@ -470,6 +515,18 @@
                     b.setAttribute('aria-checked', 'false');
                 });
                 if (!wasOn) scaleBtn.setAttribute('aria-checked', 'true');
+                markChanged();
+                return;
+            }
+
+            // Special test: tap an answer to choose it, tap it again to clear.
+            var testBtn = e.target.closest('.cn-test-btn');
+            if (testBtn) {
+                var wasChosen = testBtn.getAttribute('aria-checked') === 'true';
+                Array.prototype.forEach.call(testBtn.parentNode.querySelectorAll('.cn-test-btn'), function (b) {
+                    b.setAttribute('aria-checked', 'false');
+                });
+                if (!wasChosen) testBtn.setAttribute('aria-checked', 'true');
                 markChanged();
                 return;
             }

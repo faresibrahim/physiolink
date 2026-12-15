@@ -901,6 +901,49 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("PatientAttachments", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ProfilePhoto", b =>
+                {
+                    b.Property<Guid>("ProfilePhotoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ProfilePhotoId");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("ClinicProfileId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("ProfilePhotos", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.TemplateFeedback", b =>
                 {
                     b.Property<Guid>("TemplateFeedbackId")
@@ -1229,6 +1272,21 @@ namespace PhysioLink.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.ProfilePhoto", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.ClinicProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.TemplateFeedback", b =>

@@ -3,11 +3,12 @@ using PhysioLink.AdminPanel.Services;
 
 namespace PhysioLink.AdminPanel.ViewModels;
 
-// The Settings page: clinic details, letterhead logo, the admin's password, language.
+// The Settings page: clinic details, working hours, letterhead logo, the admin's password, language.
 public class SettingsViewModel
 {
     public ClinicSettingsForm Clinic { get; set; } = new();
     public ChangePasswordForm Password { get; set; } = new();
+    public WorkingHoursForm Hours { get; set; } = new();
 
     // The Security tab's table. Null when it couldn't be loaded.
     public List<TherapistPinResponse>? TherapistPins { get; set; }
@@ -40,6 +41,20 @@ public class ClinicSettingsForm
     [StringLength(200, ErrorMessage = "Email cannot exceed 200 characters.")]
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = string.Empty;
+}
+
+// The clinic's working hours in clinic-local hours: the first appointment starts at
+// OpenHour, and the clinic shuts at CloseHour (24 = midnight).
+public class WorkingHoursForm
+{
+    public const int MinOpenHour = 0;
+    public const int MaxCloseHour = 24;
+
+    [Range(MinOpenHour, MaxCloseHour - 1, ErrorMessage = "Choose an opening time.")]
+    public int OpenHour { get; set; } = 8;
+
+    [Range(MinOpenHour + 1, MaxCloseHour, ErrorMessage = "Choose a closing time.")]
+    public int CloseHour { get; set; } = 18;
 }
 
 public class ChangePasswordForm

@@ -140,7 +140,7 @@ namespace PhysioLink.Infrastructure.Services
             // in clinic-local hours.
             var (openHour, closeHour) = await GetOperatingHoursAsync(clinicId);
             var localHour = ClinicTime.ToLocal(scheduledAtUtc).Hour;
-            if (localHour < openHour || localHour >= closeHour)
+            if (!ClinicOperatingHours.Contains(openHour, closeHour, localHour))
                 return SlotWriteOutcome.OutsideOperatingWindow;
 
             // 4. Idempotent create. The filtered unique index only blocks live rows,
@@ -198,17 +198,16 @@ namespace PhysioLink.Infrastructure.Services
 
         private async Task<(int openHour, int closeHour)> GetOperatingHoursAsync(Guid clinicId)
         {
-            // Clinic is not clinic-scoped, so fetch by id. Fall back to 8-18 if hours
-            // were never seeded (matches the DbSeeder normalization).
+            // Clinic is not clinic-scoped, so fetch by id. The owner sets the hours on
+            // the Settings page; a clinic whose hours were never set gets the default.
             var hours = await _dbContext.Clinics.AsNoTracking()
                 .Where(c => c.ClinicId == clinicId)
                 .Select(c => new { c.OpenHour, c.CloseHour })
                 .FirstOrDefaultAsync();
 
-            if (hours == null || hours.CloseHour <= hours.OpenHour)
-                return (8, 18);
-
-            return (hours.OpenHour, hours.CloseHour);
+            return hours == null
+                ? (ClinicOperatingHours.DefaultOpenHour, ClinicOperatingHours.DefaultCloseHour)
+                : ClinicOperatingHours.Normalize(hours.OpenHour, hours.CloseHour);
         }
     }
 }

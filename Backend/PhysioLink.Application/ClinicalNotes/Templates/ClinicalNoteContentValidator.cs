@@ -143,7 +143,90 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                 case FieldTypes.Table:
                     ValidateTable(value, field.Columns!, path, errors);
                     break;
+
+                case FieldTypes.TextGroup:
+                    ValidateTextGroup(value, field, path, errors);
+                    break;
+
+                case FieldTypes.RegionTests:
+                    ValidateRegionTests(value, field.Options!, path, errors);
+                    break;
+
+                case FieldTypes.HomeExercises:
+                    ValidateHomeExercises(value, path, errors);
+                    break;
             }
+        }
+
+        // { partValue: text }: every key is one of the parts.
+        private static void ValidateTextGroup(JsonElement value, Field field, string path, ErrorBag errors)
+        {
+            if (value.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add(path, "Must be an object of texts.");
+                return;
+            }
+
+            var maxLength = field.MaxLength ?? FieldLimits.TextareaMaxLength;
+            var seen = new HashSet<string>();
+            foreach (var part in value.EnumerateObject())
+            {
+                var partPath = $"{path}.{Truncate(part.Name)}";
+                if (!seen.Add(part.Name) || !field.Options!.Any(o => o.Value == part.Name))
+                {
+                    errors.Add(partPath, "This part is not part of the field.");
+                    continue;
+                }
+
+                if (part.Value.ValueKind != JsonValueKind.Null)
+                    ValidateString(part.Value, maxLength, partPath, errors);
+            }
+        }
+
+        // { testValue: "positive" | "negative" | "equivocal" }: every key is one of the tests.
+        private static void ValidateRegionTests(JsonElement value, IReadOnlyList<FieldOption> tests, string path, ErrorBag errors)
+        {
+            if (value.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add(path, "Must be an object of test results.");
+                return;
+            }
+
+            var seen = new HashSet<string>();
+            foreach (var test in value.EnumerateObject())
+            {
+                var testPath = $"{path}.{Truncate(test.Name)}";
+                if (!seen.Add(test.Name) || !tests.Any(o => o.Value == test.Name))
+                {
+                    errors.Add(testPath, "This test is not part of the field.");
+                    continue;
+                }
+
+                if (test.Value.ValueKind == JsonValueKind.Null)
+                    continue;
+
+                if (test.Value.ValueKind != JsonValueKind.String ||
+                    !RegionTestResults.All.Contains(test.Value.GetString()!))
+                {
+                    errors.Add(testPath, "Must be positive, negative or equivocal.");
+                }
+            }
+        }
+
+        // The server writes this list itself (ClinicalNoteService), so only its shape is
+        // checked: a short list of objects.
+        private static void ValidateHomeExercises(JsonElement value, string path, ErrorBag errors)
+        {
+            if (value.ValueKind != JsonValueKind.Array)
+            {
+                errors.Add(path, "Must be a list of exercises.");
+                return;
+            }
+
+            if (value.GetArrayLength() > FieldLimits.TableMaxRows)
+                errors.Add(path, $"Must have at most {FieldLimits.TableMaxRows} rows.");
+            else if (value.EnumerateArray().Any(row => row.ValueKind != JsonValueKind.Object))
+                errors.Add(path, "Each row must be an object.");
         }
 
         private static void ValidateString(JsonElement value, int maxLength, string path, ErrorBag errors)

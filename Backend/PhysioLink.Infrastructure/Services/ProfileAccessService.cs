@@ -56,6 +56,11 @@ namespace PhysioLink.Infrastructure.Services
                     Speciality = _db.Therapists
                         .Where(t => t.TherapistId == p.TherapistId)
                         .Select(t => t.Speciality)
+                        .FirstOrDefault(),
+                    // Never the bytes.
+                    PhotoUpdatedAt = _db.ProfilePhotos
+                        .Where(ph => ph.ClinicProfileId == p.ClinicProfileId)
+                        .Select(ph => (DateTime?)ph.UpdatedAt)
                         .FirstOrDefault()
                 })
                 .ToListAsync(ct);

@@ -34,8 +34,10 @@ public class FakeApi : HttpMessageHandler
     // Why the next new PIN or password is refused ("weak_secret"…); null accepts it.
     public string? ChangeRefusal { get; set; }
 
-    // Tala Therapist's photo.
-    public string? PhotoUrl { get; set; }
+    // Tala Therapist has a photo (uploading and removing one change this).
+    public bool HasPhoto { get; set; }
+
+    public static readonly byte[] PhotoBytes = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
 
     // Above zero, removing a therapist is refused.
     public int AssignedPatients { get; set; }
@@ -45,6 +47,10 @@ public class FakeApi : HttpMessageHandler
 
     // Bodies for single paths, same keys as Status.
     public Dictionary<string, object> Bodies { get; } = [];
+
+    // A status with a JSON body for single paths, same keys as Status: an error answer
+    // that carries data (a 409 with a count, say).
+    public Dictionary<string, (HttpStatusCode Status, object Body)> Replies { get; } = [];
 
     public List<Call> Calls(string path)
     {
@@ -82,7 +88,7 @@ public class FakeApi : HttpMessageHandler
                     return _live.Remove(used) ? Ok(ProfileTokens(used.Split('|')[1], used.EndsWith("keep"))) : Unauthorized(rejectedToken: false);
             }
 
-            var needsClinic = path == "/api/v1/profiles" || path.EndsWith("/unlock");
+            var needsClinic = path == "/api/v1/profiles" || path.EndsWith("/unlock") || IsPhotoOfSomeone(path);
             if (token == null || !_live.Contains(token) || token.Contains("clinic") != needsClinic)
                 return Unauthorized(rejectedToken: true);
 
@@ -99,17 +105,48 @@ public class FakeApi : HttpMessageHandler
             if (token.Contains("|temp") && path != "/api/v1/profiles/switch")
                 return Json(HttpStatusCode.Forbidden, new { message = "", code = "must_change_secret" });
 
+            if (Replies.TryGetValue($"{request.Method} {path}", out var reply))
+                return Json(reply.Status, reply.Body);
             if (Status.TryGetValue($"{request.Method} {path}", out var status))
                 return new HttpResponseMessage(status);
             if (Bodies.TryGetValue($"{request.Method} {path}", out var canned))
                 return Ok(canned);
 
+            if (IsPhotoOfSomeone(path))
+                return HasPhoto && path.Contains(TherapistProfileId.ToString())
+                    ? new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new ByteArrayContent(PhotoBytes) { Headers = { ContentType = new MediaTypeHeaderValue("image/jpeg") } }
+                    }
+                    : new HttpResponseMessage(HttpStatusCode.NotFound);
+
+            if (path == "/api/v1/profiles/me")
+            {
+                var owner = token.Contains("|Owner");
+                return Ok(new
+                {
+                    profileId = owner ? OwnerId : TherapistProfileId,
+                    displayName = owner ? "Olfat Owner" : "Tala Therapist",
+                    role = owner ? "Owner" : "Therapist",
+                    hasSecret = true,
+                    isLocked = false,
+                    speciality = (string?)null,
+                    photoUpdatedAt = owner ? null : PhotoStamp()
+                });
+            }
+
+            if (path == "/api/v1/profiles/me/photo")
+            {
+                HasPhoto = request.Method == HttpMethod.Put;
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
             if (path == "/api/v1/profiles")
                 return Ok(new[]
                 {
-                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false, speciality = (string?)null, photoUrl = (string?)null },
-                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false, speciality = (string?)"Sports rehab", photoUrl = PhotoUrl },
-                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true, speciality = (string?)null, photoUrl = (string?)null }
+                    new { profileId = OwnerId, displayName = "Olfat Owner", role = "Owner", hasSecret = true, isLocked = false, speciality = (string?)null, photoUpdatedAt = (DateTime?)null },
+                    new { profileId = TherapistProfileId, displayName = "Tala Therapist", role = "Therapist", hasSecret = true, isLocked = false, speciality = (string?)"Sports rehab", photoUpdatedAt = PhotoStamp() },
+                    new { profileId = LockedProfileId, displayName = "Lina Locked", role = "Therapist", hasSecret = true, isLocked = true, speciality = (string?)null, photoUpdatedAt = (DateTime?)null }
                 });
 
             if (path.EndsWith("/unlock"))
@@ -146,6 +183,12 @@ public class FakeApi : HttpMessageHandler
             return ListPaths.Contains(path) ? Ok(Array.Empty<object>()) : Ok(new { });
         }
     }
+
+    private DateTime? PhotoStamp() => HasPhoto ? new DateTime(2026, 12, 15, 9, 30, 0, DateTimeKind.Utc) : null;
+
+    // GET /api/v1/profiles/{id}/photo: the picker's, which only the clinic login may call.
+    private static bool IsPhotoOfSomeone(string path) =>
+        path.StartsWith("/api/v1/profiles/") && path.EndsWith("/photo") && !path.Contains("/me/");
 
     private object ClinicTokens()
     {

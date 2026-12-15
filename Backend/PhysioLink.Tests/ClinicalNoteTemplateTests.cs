@@ -21,10 +21,12 @@ public class ClinicalNoteTemplateRegistryTests
 
         Assert.Equal(2, registry.GetAllLatest().Count);
         Assert.Same(InitialAssessmentV1.Definition, registry.Get("initial_assessment", 1));
-        Assert.Same(InitialAssessmentV2.Definition, registry.GetLatest("initial_assessment"));
+        Assert.Same(InitialAssessmentV2.Definition, registry.Get("initial_assessment", 2));
+        Assert.Same(InitialAssessmentV3.Definition, registry.GetLatest("initial_assessment"));
         Assert.Same(SoapNoteV1.Definition, registry.Get("soap_note", 1));
-        Assert.Same(SoapNoteV2.Definition, registry.GetLatest("soap_note"));
-        Assert.Same(SoapNoteV2.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
+        Assert.Same(SoapNoteV2.Definition, registry.Get("soap_note", 2));
+        Assert.Same(SoapNoteV3.Definition, registry.GetLatest("soap_note"));
+        Assert.Same(SoapNoteV3.Definition, registry.GetLatestForNoteType(ClinicalNoteType.SoapNote));
         Assert.Null(registry.Get("soap_note", 99));
         Assert.Null(registry.GetLatest("nope"));
     }

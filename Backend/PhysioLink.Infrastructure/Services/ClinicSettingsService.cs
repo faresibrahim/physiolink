@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using PhysioLink.Application.Common;
 using PhysioLink.Application.DTOs.Clinics;
 using PhysioLink.Application.Exceptions;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Domain.Entities;
+using PhysioLink.Domain.Enums;
 using PhysioLink.Infrastructure.Data;
 
 namespace PhysioLink.Infrastructure.Services
@@ -42,10 +44,15 @@ namespace PhysioLink.Infrastructure.Services
                     Name = c.Name,
                     Address = c.Address,
                     PhoneNumber = c.PhoneNumber,
-                    Email = c.Email
+                    Email = c.Email,
+                    OpenHour = c.OpenHour,
+                    CloseHour = c.CloseHour
                 })
                 .FirstOrDefaultAsync(ct);
             if (clinic == null) return null;
+
+            // Same fallback the schedule uses for a clinic whose hours were never set.
+            (clinic.OpenHour, clinic.CloseHour) = ClinicOperatingHours.Normalize(clinic.OpenHour, clinic.CloseHour);
 
             // Never select the bytes here.
             var logoUpdatedAt = await _db.ClinicLogos
@@ -73,6 +80,69 @@ namespace PhysioLink.Infrastructure.Services
             await _db.SaveChangesAsync(ct);
 
             return await GetAsync(ct);
+        }
+
+        // Owner-only (the API enforces it), so the slot queries below see the whole clinic:
+        // the therapist scope is off for the owner. Slots are matched on the clinic-local
+        // hour they start at, the same rule CreateSlotAsync applies.
+        public async Task<WorkingHoursSavedDto?> SetWorkingHoursAsync(UpdateWorkingHoursDto request, CancellationToken ct = default)
+        {
+            if (!ClinicOperatingHours.IsValid(request.OpenHour, request.CloseHour))
+                throw new ArgumentOutOfRangeException(nameof(request), "The working hours are not a valid window.");
+
+            if (_currentClinic.GetCurrentClinicId() is not { } clinicId)
+                return null;
+
+            var clinic = await _db.Clinics.FirstOrDefaultAsync(c => c.ClinicId == clinicId, ct);
+            if (clinic == null) return null;
+
+            // Disposing without a commit (the conflict throws below) rolls back.
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var now = DateTime.UtcNow;
+            var upcoming = await _db.AppointmentSlots.AsNoTracking()
+                .Where(s => s.ScheduledAt > now)
+                .Select(s => new { s.Id, s.ScheduledAt, s.Status })
+                .ToListAsync(ct);
+
+            var outside = upcoming
+                .Where(s => !ClinicOperatingHours.Contains(
+                    request.OpenHour, request.CloseHour, ClinicTime.ToLocal(s.ScheduledAt).Hour))
+                .ToList();
+
+            // A requested or booked slot belongs to a patient: it can't just disappear.
+            var taken = outside.Count(s => s.Status != SlotStatus.Available);
+            if (taken > 0)
+                throw new WorkingHoursConflictException(taken);
+
+            // Open slots outside the window would still be offered to patients, so
+            // withdraw them. The status check keeps a slot a patient requested a
+            // moment ago.
+            var withdrawn = 0;
+            var openIds = outside.Select(s => s.Id).ToList();
+            if (openIds.Count > 0)
+            {
+                withdrawn = await _db.AppointmentSlots
+                    .Where(s => openIds.Contains(s.Id) && s.Status == SlotStatus.Available)
+                    .ExecuteUpdateAsync(set => set
+                        .SetProperty(s => s.IsDeleted, true)
+                        .SetProperty(s => s.UpdatedAt, DateTime.UtcNow), ct);
+
+                if (withdrawn != openIds.Count)
+                    throw new WorkingHoursConflictException(openIds.Count - withdrawn);
+            }
+
+            clinic.OpenHour = request.OpenHour;
+            clinic.CloseHour = request.CloseHour;
+            await _db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            return new WorkingHoursSavedDto
+            {
+                OpenHour = clinic.OpenHour,
+                CloseHour = clinic.CloseHour,
+                WithdrawnSlots = withdrawn
+            };
         }
 
         public async Task<ClinicSettingsDto?> SetLogoAsync(byte[] content, CancellationToken ct = default)

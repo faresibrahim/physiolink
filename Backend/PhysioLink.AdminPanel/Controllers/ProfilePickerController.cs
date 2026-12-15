@@ -33,6 +33,20 @@ public class ProfilePickerController : BaseController
     [HttpGet("management")]
     public Task<IActionResult> Management() => PickerAsync(PanelUser.Owner);
 
+    // GET /profiles/{id}/photo?v= — a profile's picture for the tiles, shown to the clinic
+    // login like the names are. The version in the URL changes with the photo, so the
+    // browser may keep each one.
+    [HttpGet("{id:guid}/photo")]
+    public async Task<IActionResult> Photo(Guid id)
+    {
+        var photo = await _apiClient.GetProfilePhotoAsync(id);
+        if (photo == null) return NotFound();
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        return File(photo.Value.Bytes, photo.Value.ContentType);
+    }
+
     // POST /profiles/{id}/unlock — JSON. Answers { redirectUrl }, or { code } with
     // code = wrong | locked | not_set | malformed | failed. A 401 means the clinic login
     // itself has run out.

@@ -1,0 +1,90 @@
+@model ClinicalNoteCompositeViewModel
+@* The value of a textgroup, region_tests or home_exercises field, read-only. Prefix
+   picks the page's style set: cn-display, nr or rp. *@
+@{
+    var p = Model.Prefix;
+    var field = Model.Field;
+
+    string ResultLabel(string result) => result switch
+    {
+        "positive" => L["Positive"].Value,
+        "negative" => L["Negative"].Value,
+        "equivocal" => L["Equivocal"].Value,
+        _ => result
+    };
+}
+@switch (field.Type)
+{
+    case "textgroup":
+        @foreach (var entry in ClinicalNoteText.Entries(field, Model.Value))
+        {
+            <div class="@(p)-sub">
+                <div class="@(p)-sub-label">@ClinicalNoteText.Pick(entry.Option.LabelEn, entry.Option.LabelAr)</div>
+                <div class="@(p)-text" dir="auto">@entry.Value</div>
+            </div>
+        }
+        break;
+
+    case "region_tests":
+        var regions = ClinicalNoteText.GroupSource(Model.Template, field);
+        @foreach (var group in ClinicalNoteText.Entries(field, Model.Value).GroupBy(e => e.Option.Group))
+        {
+            var region = regions.FirstOrDefault(r => r.Value == group.Key);
+            <div class="@(p)-sub">
+                <div class="@(p)-sub-label">@(region == null ? group.Key : ClinicalNoteText.Pick(region.LabelEn, region.LabelAr))</div>
+                <div class="table-scroll">
+                    <table class="@(p)-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["Test"]</th>
+                                <th scope="col" class="@(p)-fit">@L["Result"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in group)
+                            {
+                                <tr>
+                                    <td dir="auto">@ClinicalNoteText.Pick(entry.Option.LabelEn, entry.Option.LabelAr)</td>
+                                    <td class="@(p)-fit @(entry.Value == "positive" ? p + "-pos" : "")">@ResultLabel(entry.Value)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        break;
+
+    case "home_exercises":
+        <div class="table-scroll">
+            <table class="@(p)-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Exercise"]</th>
+                        <th scope="col" class="@(p)-fit">@L["Sets"] × @L["Reps"]</th>
+                        <th scope="col" class="@(p)-fit">@L["Minutes"]</th>
+                        <th scope="col" class="@(p)-fit">@L["Per week"]</th>
+                        <th scope="col" class="@(p)-fit">@L["Per day"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in ClinicalNoteText.Rows(Model.Value))
+                    {
+                        string Cell(string key) => ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(row, key)) is { Length: > 0 } text ? text : "–";
+                        var isNew = ClinicalNoteText.ValueOf(row, "is_new").ValueKind == System.Text.Json.JsonValueKind.True;
+                        <tr>
+                            <td dir="auto">
+                                @Cell("exercise")
+                                @if (isNew) { <span class="@(p)-new">@L["New"]</span> }
+                            </td>
+                            <td class="@(p)-fit" dir="ltr">@Cell("sets") × @Cell("reps")</td>
+                            <td class="@(p)-fit" dir="ltr">@Cell("minutes")</td>
+                            <td class="@(p)-fit" dir="ltr">@Cell("per_week")</td>
+                            <td class="@(p)-fit" dir="ltr">@Cell("per_day")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        break;
+}

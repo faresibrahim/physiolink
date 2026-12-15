@@ -15,6 +15,16 @@ namespace PhysioLink.Application.DTOs.Profiles
 
         // A therapist's, to tell the tiles apart. Null for an owner.
         public string? Speciality { get; set; }
+
+        // When the profile's photo last changed; null without one. The panel puts it in the
+        // photo's URL, so each version is cached on its own.
+        public DateTime? PhotoUpdatedAt { get; set; }
+    }
+
+    public class ProfilePhotoContentDto
+    {
+        public string ContentType { get; set; } = string.Empty;
+        public byte[] Content { get; set; } = [];
     }
 
     // A therapist's profile as the owner manages it, under Settings > Security.

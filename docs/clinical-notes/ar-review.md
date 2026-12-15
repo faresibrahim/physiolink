@@ -4,7 +4,7 @@ These are the Arabic labels in the clinical notes forms (initial assessment and 
 
 Bold rows are field names; indented rows (•) are the choices offered for the field above them.
 
-Total items: 146.
+Total items: 146 (version 2 forms) + 112 new in version 3.
 
 ## Initial assessment form
 
@@ -213,3 +213,192 @@ Total items: 146.
 | **Active** | نشط |
 | **Passive** | سلبي |
 | **End-feel / notes** | الإحساس النهائي / ملاحظات |
+
+## Changes in form version 3 (December 2026)
+
+These are the wording changes from the physiotherapists' feedback. Everything else in the forms above is unchanged. The special-test lists are a starting point: please also say which tests to add or remove for each region.
+
+### Both forms
+
+| English | Arabic (please check) |
+|---|---|
+| **VAS Scale (replaces "Current pain (VAS)" and "Pain today (VAS)")** | مقياس الألم البصري (VAS) |
+| Positive | إيجابي |
+| Negative | سلبي |
+| Equivocal | غير حاسم |
+
+### Initial assessment: Referral & diagnosis
+
+| English | Arabic (please check) |
+|---|---|
+| **Referral source: new choices** | |
+| &nbsp;&nbsp;• Family / friend | أحد الأقارب / صديق |
+| &nbsp;&nbsp;• General practitioner | طبيب عام |
+| &nbsp;&nbsp;• Orthopedic surgeon | جرّاح عظام |
+| &nbsp;&nbsp;• Neurologist / neurosurgeon | طبيب أعصاب / جرّاح أعصاب |
+| &nbsp;&nbsp;• Rheumatologist | طبيب روماتيزم |
+| &nbsp;&nbsp;• Sports medicine physician | طبيب طب رياضي |
+| &nbsp;&nbsp;• Rehabilitation physician | طبيب تأهيل |
+| &nbsp;&nbsp;• Hospital / emergency department | مستشفى / قسم الطوارئ |
+| &nbsp;&nbsp;• Another physiotherapist | أخصائي علاج طبيعي آخر |
+| &nbsp;&nbsp;• Insurance / employer | التأمين / جهة العمل |
+| &nbsp;&nbsp;• Other physician (was "Physician") | طبيب آخر |
+
+### Initial assessment: Subjective
+
+| English | Arabic (please check) |
+|---|---|
+| **Behavior of symptoms (replaces "24-hour pattern")** | سلوك الأعراض |
+| How the symptoms behave through the day. | كيف تتصرف الأعراض على مدار اليوم. |
+| &nbsp;&nbsp;• Morning | الصباح |
+| &nbsp;&nbsp;• Afternoon | بعد الظهر |
+| &nbsp;&nbsp;• Evening | المساء |
+
+### Initial assessment: Objective
+
+| English | Arabic (please check) |
+|---|---|
+| **Special tests (a list of tests for each body region chosen above)** | الاختبارات الخاصة |
+| The tests for the body regions chosen under Referral & diagnosis. | اختبارات المناطق المختارة في قسم الإحالة والتشخيص. |
+| Choose a body region under Referral & diagnosis to see its tests. | اختر منطقة الجسم في قسم «الإحالة والتشخيص» لعرض اختباراتها. |
+| **Other tests and notes** | اختبارات أخرى وملاحظات |
+| Test (table heading) | الاختبار |
+| Result (table heading) | النتيجة |
+
+#### Special tests: Neck — الرقبة
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Spurling's test | اختبار سبيرلنغ |
+| &nbsp;&nbsp;• Cervical distraction test | اختبار الشد العنقي |
+| &nbsp;&nbsp;• Upper limb tension test (median nerve) | اختبار شد الطرف العلوي (العصب المتوسط) |
+| &nbsp;&nbsp;• Cervical flexion-rotation test | اختبار الثني والدوران العنقي |
+| &nbsp;&nbsp;• Deep neck flexor endurance test | اختبار تحمّل العضلات القابضة العميقة للرقبة |
+| &nbsp;&nbsp;• Shoulder abduction (Bakody) sign | علامة تبعيد الكتف (باكودي) |
+| &nbsp;&nbsp;• Sharp-Purser test | اختبار شارب-بورسر |
+
+#### Special tests: Shoulder — الكتف
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Neer test | اختبار نير |
+| &nbsp;&nbsp;• Hawkins-Kennedy test | اختبار هوكنز-كينيدي |
+| &nbsp;&nbsp;• Empty can (Jobe) test | اختبار العلبة الفارغة (جوب) |
+| &nbsp;&nbsp;• Painful arc | القوس المؤلم |
+| &nbsp;&nbsp;• Drop arm test | اختبار سقوط الذراع |
+| &nbsp;&nbsp;• External rotation lag sign | علامة تأخّر الدوران الخارجي |
+| &nbsp;&nbsp;• Speed's test | اختبار سبيد |
+| &nbsp;&nbsp;• Yergason's test | اختبار يرغاسون |
+| &nbsp;&nbsp;• O'Brien's (active compression) test | اختبار أوبراين (الضغط الفعّال) |
+| &nbsp;&nbsp;• Apprehension test | اختبار التخوّف |
+| &nbsp;&nbsp;• Relocation test | اختبار إعادة التموضع |
+| &nbsp;&nbsp;• Sulcus sign | علامة الأخدود |
+| &nbsp;&nbsp;• Cross-body adduction test | اختبار التقريب عبر الجسم |
+| &nbsp;&nbsp;• Belly-press / lift-off test | اختبار ضغط البطن / الرفع عن الظهر |
+
+#### Special tests: Elbow — المرفق
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Cozen's test (lateral epicondylitis) | اختبار كوزن (التهاب اللقيمة الوحشية) |
+| &nbsp;&nbsp;• Mill's test | اختبار ميل |
+| &nbsp;&nbsp;• Golfer's elbow test (medial epicondylitis) | اختبار مرفق لاعب الغولف (التهاب اللقيمة الإنسية) |
+| &nbsp;&nbsp;• Varus stress test | اختبار الإجهاد نحو الداخل (Varus) |
+| &nbsp;&nbsp;• Valgus stress test | اختبار الإجهاد نحو الخارج (Valgus) |
+| &nbsp;&nbsp;• Tinel's sign (cubital tunnel) | علامة تينيل (النفق المرفقي) |
+| &nbsp;&nbsp;• Elbow flexion test | اختبار ثني المرفق |
+
+#### Special tests: Wrist / hand — الرسغ / اليد
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Phalen's test | اختبار فالن |
+| &nbsp;&nbsp;• Tinel's sign (carpal tunnel) | علامة تينيل (النفق الرسغي) |
+| &nbsp;&nbsp;• Carpal compression (Durkan) test | اختبار ضغط النفق الرسغي (دوركان) |
+| &nbsp;&nbsp;• Finkelstein's test | اختبار فينكلشتاين |
+| &nbsp;&nbsp;• Watson's (scaphoid shift) test | اختبار واتسون (إزاحة الزورقي) |
+| &nbsp;&nbsp;• TFCC load test | اختبار تحميل الغضروف الليفي المثلثي |
+| &nbsp;&nbsp;• Thumb CMC grind test | اختبار طحن مفصل قاعدة الإبهام |
+| &nbsp;&nbsp;• Froment's sign | علامة فرومنت |
+
+#### Special tests: Thoracic spine — العمود الفقري الصدري
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Adam's forward bend test | اختبار آدمز للانحناء الأمامي |
+| &nbsp;&nbsp;• Chest expansion | اتساع الصدر |
+| &nbsp;&nbsp;• Rib spring test | اختبار ضغط الأضلاع |
+| &nbsp;&nbsp;• Slump test | اختبار الانهيار (Slump) |
+
+#### Special tests: Lumbar spine — العمود الفقري القطني
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Straight leg raise (SLR) | رفع الساق المستقيمة (SLR) |
+| &nbsp;&nbsp;• Crossed straight leg raise | رفع الساق المستقيمة المتصالب |
+| &nbsp;&nbsp;• Slump test | اختبار الانهيار (Slump) |
+| &nbsp;&nbsp;• Femoral nerve stretch (prone knee bend) | شد العصب الفخذي (ثني الركبة وضعية الانبطاح) |
+| &nbsp;&nbsp;• Prone instability test | اختبار عدم الثبات في وضعية الانبطاح |
+| &nbsp;&nbsp;• Kemp's (quadrant) test | اختبار كيمب |
+| &nbsp;&nbsp;• SI joint: thigh thrust | المفصل العجزي الحرقفي: دفع الفخذ |
+| &nbsp;&nbsp;• SI joint: distraction | المفصل العجزي الحرقفي: التباعد |
+| &nbsp;&nbsp;• SI joint: compression | المفصل العجزي الحرقفي: الضغط |
+| &nbsp;&nbsp;• SI joint: sacral thrust | المفصل العجزي الحرقفي: دفع العجز |
+| &nbsp;&nbsp;• Gaenslen's test | اختبار غينسلن |
+
+#### Special tests: Hip — الورك
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• FABER (Patrick's) test | اختبار FABER (باتريك) |
+| &nbsp;&nbsp;• FADIR test | اختبار FADIR |
+| &nbsp;&nbsp;• Thomas test | اختبار توماس |
+| &nbsp;&nbsp;• Trendelenburg test | اختبار ترندلنبرغ |
+| &nbsp;&nbsp;• Ober's test | اختبار أوبر |
+| &nbsp;&nbsp;• Hip scour (quadrant) test | اختبار الاحتكاك (Scour) للورك |
+| &nbsp;&nbsp;• Log roll test | اختبار تدحرج الساق |
+| &nbsp;&nbsp;• Ely's test | اختبار إيلي |
+
+#### Special tests: Knee — الركبة
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Lachman test | اختبار لاكمان |
+| &nbsp;&nbsp;• Anterior drawer test | اختبار السحب الأمامي |
+| &nbsp;&nbsp;• Posterior drawer test | اختبار السحب الخلفي |
+| &nbsp;&nbsp;• Posterior sag sign | علامة الهبوط الخلفي |
+| &nbsp;&nbsp;• Valgus stress test | اختبار الإجهاد نحو الخارج (Valgus) |
+| &nbsp;&nbsp;• Varus stress test | اختبار الإجهاد نحو الداخل (Varus) |
+| &nbsp;&nbsp;• McMurray's test | اختبار ماكموري |
+| &nbsp;&nbsp;• Thessaly test | اختبار ثيساليا |
+| &nbsp;&nbsp;• Apley's grind test | اختبار أبلي |
+| &nbsp;&nbsp;• Patellar grind (Clarke's) test | اختبار طحن الرضفة (كلارك) |
+| &nbsp;&nbsp;• Patellar apprehension test | اختبار تخوّف الرضفة |
+| &nbsp;&nbsp;• Effusion (patellar tap / sweep) test | اختبار الانصباب (نقر الرضفة / المسح) |
+
+#### Special tests: Ankle / foot — الكاحل / القدم
+
+| English | Arabic (please check) |
+|---|---|
+| &nbsp;&nbsp;• Anterior drawer test (ankle) | اختبار السحب الأمامي (الكاحل) |
+| &nbsp;&nbsp;• Talar tilt test | اختبار ميلان الكاحل (Talar tilt) |
+| &nbsp;&nbsp;• Squeeze test (syndesmosis) | اختبار الضغط (الارتفاق الظنبوبي الشظوي) |
+| &nbsp;&nbsp;• External rotation (Kleiger) test | اختبار الدوران الخارجي (كلايغر) |
+| &nbsp;&nbsp;• Thompson test (Achilles) | اختبار تومسون (وتر العرقوب) |
+| &nbsp;&nbsp;• Windlass test | اختبار الونش (Windlass) |
+| &nbsp;&nbsp;• Navicular drop test | اختبار هبوط العظم الزورقي |
+| &nbsp;&nbsp;• Morton's (metatarsal squeeze) test | اختبار مورتون (ضغط مشط القدم) |
+
+### SOAP note
+
+"Response to treatment" moved from Objective to Assessment, and the "Assessment" text field was removed. "Home exercise changes" became an automatic list.
+
+| English | Arabic (please check) |
+|---|---|
+| **Home exercises (replaces "Home exercise changes")** | التمارين المنزلية |
+| Filled in automatically from the patient's assigned exercises. Change them on the patient's page. | تُعبَّأ تلقائيًا من التمارين المعيَّنة للمريض. عدّلها من صفحة المريض. |
+| Change them on the patient's page | عدّلها من صفحة المريض |
+| Per week (table heading) | في الأسبوع |
+| Per day (table heading) | في اليوم |
+| Minutes (table heading) | الدقائق |
+| New (an exercise assigned since the last signed note) | جديد |

@@ -6,9 +6,11 @@ using PhysioLink.API.Extensions;
 using PhysioLink.API.RateLimiting;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Profiles;
+using PhysioLink.Application.Exceptions;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Application.Profiles;
 using PhysioLink.Domain.Entities;
+using PhysioLink.Infrastructure.Services;
 
 namespace PhysioLink.API.Controllers
 {
@@ -20,11 +22,14 @@ namespace PhysioLink.API.Controllers
     {
         private readonly IProfileAccessService _profiles;
         private readonly IProfileManagementService _management;
+        private readonly IProfilePhotoService _photos;
 
-        public ProfilesController(IProfileAccessService profiles, IProfileManagementService management)
+        public ProfilesController(IProfileAccessService profiles, IProfileManagementService management,
+            IProfilePhotoService photos)
         {
             _profiles = profiles;
             _management = management;
+            _photos = photos;
         }
 
         [Authorize(Policy = AuthPolicies.ClinicSession)]
@@ -34,6 +39,18 @@ namespace PhysioLink.API.Controllers
             if (!await IsClinicSessionCurrentAsync(ct)) return Challenge();
 
             return Ok(await _profiles.GetProfilesAsync(ct));
+        }
+
+        // A profile's picture, for the tiles. Shown to the clinic login like the names are.
+        [Authorize(Policy = AuthPolicies.ClinicSession)]
+        [HttpGet("{id:guid}/photo")]
+        public async Task<IActionResult> GetPhoto(Guid id, CancellationToken ct)
+        {
+            if (!await IsClinicSessionCurrentAsync(ct)) return Challenge();
+
+            var photo = await _photos.GetAsync(id, ct);
+            if (photo == null) return NotFound();
+            return File(photo.Content, photo.ContentType);
         }
 
         // Limited like the login, on top of the lockout.
@@ -89,6 +106,49 @@ namespace PhysioLink.API.Controllers
                 ChangeSecretOutcome.SameSecret => BadRequest(new { message = "The new PIN or password must be different.", code = "same_secret" }),
                 _ => Unauthorized()
             };
+        }
+
+        // The signed-in profile as the picker shows it, for its own Settings page.
+        [Authorize(Policy = AuthPolicies.Profile)]
+        [HttpGet("me")]
+        public async Task<IActionResult> GetMe(CancellationToken ct)
+        {
+            if (User.GetProfileId() is not { } profileId) return Unauthorized();
+
+            var me = (await _profiles.GetProfilesAsync(ct)).FirstOrDefault(p => p.ProfileId == profileId);
+            return me == null ? NotFound() : Ok(me);
+        }
+
+        // Only your own picture: nobody sets someone else's.
+        [Authorize(Policy = AuthPolicies.Profile)]
+        [HttpPut("me/photo")]
+        [RequestSizeLimit(ProfilePhotoService.MaxPhotoRequestBytes)]
+        public async Task<IActionResult> SetPhoto(IFormFile file, CancellationToken ct)
+        {
+            if (User.GetProfileId() is not { } profileId) return Unauthorized();
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "No file was uploaded." });
+
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, ct);
+
+            try
+            {
+                return await _photos.SetAsync(profileId, stream.ToArray(), ct) ? NoContent() : NotFound();
+            }
+            catch (ProfilePhotoValidationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [Authorize(Policy = AuthPolicies.Profile)]
+        [HttpDelete("me/photo")]
+        public async Task<IActionResult> RemovePhoto(CancellationToken ct)
+        {
+            if (User.GetProfileId() is not { } profileId) return Unauthorized();
+
+            return await _photos.RemoveAsync(profileId, ct) ? NoContent() : NotFound();
         }
 
         // Back to the picker. Other devices stay signed in, and so does the clinic.

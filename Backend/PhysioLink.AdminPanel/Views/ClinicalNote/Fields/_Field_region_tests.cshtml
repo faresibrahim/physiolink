@@ -1,0 +1,40 @@
+@model ClinicalNoteFieldViewModel
+@* A list of tests for each body region chosen in another field (GroupBy). Each test is
+   answered positive / negative / equivocal; tap the chosen answer again to clear it.
+   clinical-note-editor.js shows the groups of the regions that are ticked (and any
+   group that already has an answer, so nothing recorded is ever hidden). *@
+@{
+    var results = new[]
+    {
+        (Value: "positive", Label: L["Positive"].Value),
+        (Value: "negative", Label: L["Negative"].Value),
+        (Value: "equivocal", Label: L["Equivocal"].Value)
+    };
+    var regions = ClinicalNoteText.GroupSource(Model.Template, Model.Field);
+}
+<div class="cn-regiontests" id="@Model.InputId" role="group" aria-labelledby="@(Model.InputId)_label"
+     data-cn-group-by="@Model.Field.GroupBy">
+    <p class="form-hint cn-regiontests-empty" data-cn-regiontests-empty>@L["Choose a body region under Referral & diagnosis to see its tests."]</p>
+    @foreach (var group in (Model.Field.Options ?? []).GroupBy(o => o.Group))
+    {
+        var region = regions.FirstOrDefault(r => r.Value == group.Key);
+        <fieldset class="cn-testgroup" data-cn-group="@group.Key" hidden>
+            <legend class="cn-testgroup-title">@(region == null ? group.Key : ClinicalNoteText.Pick(region.LabelEn, region.LabelAr))</legend>
+            @foreach (var test in group)
+            {
+                var current = ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(Model.Value, test.Value));
+                var nameId = $"{Model.InputId}_{test.Value}";
+                <div class="cn-test" data-cn-test="@test.Value">
+                    <span class="cn-test-name" id="@nameId" dir="auto">@ClinicalNoteText.Pick(test.LabelEn, test.LabelAr)</span>
+                    <div class="cn-test-results" role="radiogroup" aria-labelledby="@nameId">
+                        @foreach (var result in results)
+                        {
+                            <button type="button" class="cn-test-btn" role="radio" data-result="@result.Value"
+                                    aria-checked="@(current == result.Value ? "true" : "false")">@result.Label</button>
+                        }
+                    </div>
+                </div>
+            }
+        </fieldset>
+    }
+</div>

@@ -12,8 +12,10 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         [
             InitialAssessmentV1.Definition,
             InitialAssessmentV2.Definition,
+            InitialAssessmentV3.Definition,
             SoapNoteV1.Definition,
             SoapNoteV2.Definition,
+            SoapNoteV3.Definition,
         ];
 
         private const int MaxTemplateKeyLength = 50;
@@ -125,6 +127,41 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                         problems.Add($"{fieldName}: more than one field promotes to {field.PromoteTo}.");
                 }
             }
+
+            foreach (var (section, field) in t.AllFields())
+                CheckFieldLinks(t, $"{name} field '{section.Key}.{field.Key}'", field, problems);
+        }
+
+        // Rules that need the rest of the template: where region_tests get their groups
+        // from, and what the server-filled field may not be.
+        private static void CheckFieldLinks(TemplateDefinition t, string fieldName, Field field, List<string> problems)
+        {
+            if (field.Type == FieldTypes.RegionTests)
+            {
+                var source = t.AllFields().Select(e => e.Field).FirstOrDefault(f => f.Key == field.GroupBy);
+                if (source is not { Type: FieldTypes.MultiSelect })
+                {
+                    problems.Add($"{fieldName}: GroupBy must be the key of a multiselect field in the same template.");
+                    return;
+                }
+
+                var groups = (source.Options ?? []).Select(o => o.Value).ToHashSet();
+                foreach (var option in field.Options ?? [])
+                {
+                    if (option.Group == null || !groups.Contains(option.Group))
+                        problems.Add($"{fieldName}: option '{option.Value}' needs a Group that is a choice of '{field.GroupBy}'.");
+                }
+            }
+            else
+            {
+                if (field.GroupBy != null)
+                    problems.Add($"{fieldName}: only region_tests fields have GroupBy.");
+                if (field.Options?.Any(o => o.Group != null) == true)
+                    problems.Add($"{fieldName}: only region_tests options have a Group.");
+            }
+
+            if (field.Type == FieldTypes.HomeExercises && (field.RequiredToSign || field.CopyForward))
+                problems.Add($"{fieldName}: a field the server fills in cannot be required to sign or copied forward.");
         }
 
         private static void CheckField(string fieldName, Field field, List<string> problems)

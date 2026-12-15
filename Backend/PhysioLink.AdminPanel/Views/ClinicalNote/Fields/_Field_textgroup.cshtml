@@ -1,0 +1,14 @@
+@model ClinicalNoteFieldViewModel
+@* Several short texts under one title (morning / afternoon / evening). Each is its own
+   textarea; the editor script reads them into { part: text }. *@
+<div class="cn-textgroup" id="@Model.InputId" role="group" aria-labelledby="@(Model.InputId)_label">
+    @foreach (var option in Model.Field.Options ?? [])
+    {
+        var partId = $"{Model.InputId}_{option.Value}";
+        <div class="cn-textpart">
+            <label class="cn-textpart-label" for="@partId">@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</label>
+            <textarea id="@partId" class="form-input cn-autogrow" dir="auto" rows="2" data-cn-part="@option.Value"
+                      maxlength="@(Model.Field.MaxLength ?? 4000)">@ClinicalNoteText.AsString(ClinicalNoteText.ValueOf(Model.Value, option.Value))</textarea>
+        </div>
+    }
+</div>
