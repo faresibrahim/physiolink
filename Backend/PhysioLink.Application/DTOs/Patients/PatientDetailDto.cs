@@ -18,6 +18,7 @@ namespace PhysioLink.Application.DTOs.Patients
         public Gender? Gender { get; set; }
         public required List<AssignmentSummaryDto> Exercises { get; set; }
         public required List<AppointmentSummaryDto> Appointments { get; set; }
+        public List<TherapistChangeDto> TherapistHistory { get; set; } = [];
         public bool IsActive { get; set; }
     }
 }

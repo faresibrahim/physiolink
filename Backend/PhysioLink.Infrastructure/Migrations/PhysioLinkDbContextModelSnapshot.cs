@@ -114,6 +114,12 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -424,6 +430,9 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CreatedByProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -471,6 +480,9 @@ namespace PhysioLink.Infrastructure.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByProfileId")
+                        .HasColumnType("uuid");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -615,6 +627,9 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CreatedByProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
@@ -652,6 +667,9 @@ namespace PhysioLink.Infrastructure.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByProfileId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("ExerciseAssignmentId");
 
@@ -780,6 +798,56 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.HasIndex("TherapistId");
 
                     b.ToTable("Patients", (string)null);
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.PatientAssignmentHistory", b =>
+                {
+                    b.Property<Guid>("PatientAssignmentHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FromTherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FromTherapistName")
+                        .HasMaxLength(201)
+                        .HasColumnType("character varying(201)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ReassignedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReassignedByProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ToTherapistId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ToTherapistName")
+                        .HasMaxLength(201)
+                        .HasColumnType("character varying(201)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PatientAssignmentHistoryId");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("PatientId", "ReassignedAtUtc");
+
+                    b.ToTable("PatientAssignmentHistory", (string)null);
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.PatientAttachment", b =>
@@ -1129,6 +1197,21 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Navigation("Clinic");
 
                     b.Navigation("Therapist");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.PatientAssignmentHistory", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PhysioLink.Domain.Entities.Patient", null)
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.PatientAttachment", b =>

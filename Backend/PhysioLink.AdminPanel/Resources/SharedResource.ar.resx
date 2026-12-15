@@ -2266,4 +2266,43 @@
   <data name="Date of birth must be between 1900 and today." xml:space="preserve">
     <value>يجب أن يكون تاريخ الميلاد بين سنة 1900 واليوم.</value>
   </data>
+  <data name="Still there?" xml:space="preserve">
+    <value>هل ما زلت هنا؟</value>
+  </data>
+  <data name="For privacy this device will lock in" xml:space="preserve">
+    <value>حفاظًا على الخصوصية سيُقفل هذا الجهاز بعد</value>
+  </data>
+  <data name="seconds." xml:space="preserve">
+    <value>ثانية.</value>
+  </data>
+  <data name="Your unsaved changes will be kept for when you unlock again." xml:space="preserve">
+    <value>سنحتفظ بتغييراتك غير المحفوظة إلى أن تفتح ملفك مرة أخرى.</value>
+  </data>
+  <data name="I'm still here" xml:space="preserve">
+    <value>ما زلت هنا</value>
+  </data>
+  <data name="Lock now" xml:space="preserve">
+    <value>اقفل الآن</value>
+  </data>
+  <data name="Your unsaved changes were restored." xml:space="preserve">
+    <value>تمت استعادة تغييراتك غير المحفوظة.</value>
+  </data>
+  <data name="You have unsaved changes from before the lock." xml:space="preserve">
+    <value>لديك تغييرات غير محفوظة من قبل القفل.</value>
+  </data>
+  <data name="Go back to them" xml:space="preserve">
+    <value>العودة إليها</value>
+  </data>
+  <data name="by {0}" xml:space="preserve">
+    <value>بواسطة {0}</value>
+  </data>
+  <data name="Therapist history" xml:space="preserve">
+    <value>سجل المعالجين</value>
+  </data>
+  <data name="Who the patient was assigned to, and who changed it" xml:space="preserve">
+    <value>المعالجون الذين أُسند إليهم المريض، ومن أجرى التغيير</value>
+  </data>
+  <data name="No therapist" xml:space="preserve">
+    <value>بدون معالج</value>
+  </data>
 </root>

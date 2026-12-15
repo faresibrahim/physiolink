@@ -83,6 +83,27 @@ public class ProfilePickerController : BaseController
         return RedirectToAction(nameof(Index));
     }
 
+    // POST /profiles/keepalive — the idle timer's ping while somebody is working on a
+    // shared device. 204, or 401 when the profile's session has already ended.
+    [HttpPost("keepalive")]
+    [AllowTemporarySecret]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KeepAlive()
+    {
+        if (!User.HasProfile()) return Unauthorized();
+
+        try
+        {
+            return await _apiClient.KeepProfileAliveAsync() ? NoContent() : Unauthorized();
+        }
+        catch (HttpRequestException ex)
+        {
+            // Not the profile's fault: let the next ping try again.
+            _logger.LogWarning(ex, "Keep alive: the API could not be reached");
+            return StatusCode(StatusCodes.Status502BadGateway);
+        }
+    }
+
     // GET /profiles/change-secret — the only page that opens while the PIN or password is
     // still one that somebody else chose. After that, changing it is in Settings.
     [HttpGet("change-secret")]

@@ -360,3 +360,27 @@ window.addEventListener('load', function () {
     var open = window.openPatientModal || window.openAppointmentModal;
     if (open) open();
 });
+
+// Logging out removes everything the idle lock (idle.js) kept for the next unlock:
+// unsaved form values are patient data on a shared device.
+(function () {
+    'use strict';
+
+    function clearKept() {
+        try {
+            var store = window.sessionStorage;
+            Object.keys(store).forEach(function (key) {
+                if (key.indexOf('pl-draft:') === 0) store.removeItem(key);
+            });
+        } catch (e) { /* storage blocked */ }
+        try {
+            window.localStorage.removeItem('pl-idle-activity');
+            window.localStorage.removeItem('pl-idle-lock');
+        } catch (e) { /* storage blocked */ }
+    }
+
+    document.addEventListener('submit', function (e) {
+        var action = e.target && e.target.getAttribute ? e.target.getAttribute('action') : '';
+        if (/\/auth\/logout\/?$/i.test(action || '')) clearKept();
+    }, true);
+}());

@@ -37,4 +37,7 @@ public class AppointmentSummaryResponse
     // The appointment's clinical note, if it has one ("Draft" / "Signed").
     [JsonPropertyName("clinicalNoteId")]     public Guid? ClinicalNoteId { get; set; }
     [JsonPropertyName("clinicalNoteStatus")] public string? ClinicalNoteStatus { get; set; }
+
+    // Who accepted, declined or cancelled it, when a profile did.
+    [JsonPropertyName("decidedByName")] public string? DecidedByName { get; set; }
 }

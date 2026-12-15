@@ -268,6 +268,22 @@ public class ApiClient
 
     // Ends the profile's session on the API, refreshing first if its token has run out.
     // One that can't be refreshed any more is over already.
+    // Counts as use: the API ends a shared device's profile after 12 minutes without a
+    // refresh, and the panel's idle timer calls this while somebody is working. False
+    // when the profile's session is already gone.
+    public async Task<bool> KeepProfileAliveAsync()
+    {
+        await _profile.RefreshLock.WaitAsync();
+        try
+        {
+            return !string.IsNullOrEmpty(_profile.Refresh) && await RefreshProfileAsync(_profile.Refresh);
+        }
+        finally
+        {
+            _profile.RefreshLock.Release();
+        }
+    }
+
     public async Task SwitchProfileAsync()
     {
         if (string.IsNullOrEmpty(_profile.Refresh)) return;

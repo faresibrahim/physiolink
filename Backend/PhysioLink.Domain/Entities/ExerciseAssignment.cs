@@ -1,8 +1,12 @@
 using PhysioLink.Domain.Enums;
 namespace PhysioLink.Domain.Entities
 {
-    public class ExerciseAssignment : AuditableEntity
+    public class ExerciseAssignment : AuditableEntity, IProfileAttributed
     {
+        // Who assigned it and who last changed it (see IProfileAttributed).
+        public Guid? CreatedByProfileId { get; set; }
+        public Guid? UpdatedByProfileId { get; set; }
+
         public Guid ExerciseAssignmentId { get; set;}
         public string TherapistName { get; set;}
         public Guid PatientId { get; set;}

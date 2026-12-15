@@ -60,12 +60,19 @@ namespace PhysioLink.Domain.Entities
                 KeepSignedIn = keepSignedIn
             };
 
+        // How long a profile opened without "keep me signed in" lasts without being
+        // refreshed. The panel locks itself after 10 idle minutes (Session:IdleLockMinutes)
+        // and pings every minute or two while somebody is working; the two extra minutes
+        // keep a person who answers the "still there?" prompt late from being refused.
+        // This is the backstop for a browser that blocks the panel's script.
+        public static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(12);
+
         // How long the session lasts without being refreshed.
         public TimeSpan Lifetime => LifetimeOf(ClinicProfileId != null, KeepSignedIn);
 
         private static TimeSpan LifetimeOf(bool isProfile, bool keepSignedIn) =>
             !isProfile ? TimeSpan.FromDays(7)
             : keepSignedIn ? TimeSpan.FromDays(30)
-            : TimeSpan.FromHours(12);
+            : IdleLimit;
     }
 }

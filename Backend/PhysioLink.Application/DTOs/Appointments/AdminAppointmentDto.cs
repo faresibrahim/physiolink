@@ -14,6 +14,10 @@ namespace PhysioLink.Application.DTOs.Appointments
         public DateTime AppointmentTime { get; set; }
         public AppointmentStatus Status { get; set; }
 
+        // The profile that accepted, declined or cancelled it. Filled by the list reads;
+        // null when the patient or an expiry decided it, and for older appointments.
+        public string? DecidedByName { get; set; }
+
         // The appointment's clinical note, when one exists (at most one per
         // appointment). Filled by the list/detail reads; null elsewhere.
         public Guid? ClinicalNoteId { get; set; }

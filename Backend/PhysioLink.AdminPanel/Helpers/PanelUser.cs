@@ -38,6 +38,9 @@ public static class PanelUser
 
     public static bool MustChangeSecret(this ClaimsPrincipal user) => user.HasClaim(MustChangeSecretClaim, "true");
 
+    // "Keep me signed in" was ticked: a personal device, so no idle lock.
+    public static bool KeepSignedIn(this ClaimsPrincipal user) => user.HasClaim(KeepSignedInClaim, "true");
+
     // Only therapists write clinical notes; the owner reads them.
     public static bool CanWriteNotes(this ClaimsPrincipal user) => user.IsTherapist();
 

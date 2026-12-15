@@ -78,7 +78,7 @@ public class ProfileUnlockTests
     }
 
     [Theory]
-    [InlineData(false, 0.5)]
+    [InlineData(false, 12.0 / 60 / 24)]
     [InlineData(true, 30)]
     public async Task KeepSignedIn_DecidesHowLongItLasts(bool keepSignedIn, double days)
     {
@@ -91,6 +91,46 @@ public class ProfileUnlockTests
         Assert.Equal(keepSignedIn, refreshed.KeepSignedIn);
         var stored = Assert.Single(await clinic.SessionsAsync(), s => s.ClinicProfileId != null);
         Assert.InRange(stored.ExpiresAtUtc - DateTime.UtcNow, TimeSpan.FromDays(days) - TimeSpan.FromMinutes(1), TimeSpan.FromDays(days));
+    }
+
+    // The panel locks itself after ten idle minutes. This is the backstop for a browser
+    // that doesn't run the panel's script: a profile opened without "keep me signed in"
+    // is refused once it has gone unused for longer than the idle limit.
+    [Fact]
+    public async Task ASharedDevicesProfile_IsRefusedOnceItHasBeenIdleTooLong()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+
+        await clinic.AgeSessionsAsync(AuthSession.IdleLimit + TimeSpan.FromMinutes(1));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clinic.RefreshProfileAsync(session.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ASharedDevicesProfile_KeepsGoingWhileItIsUsed()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+
+        // Ten minutes in, still inside the limit: the refresh works and starts the clock again.
+        await clinic.AgeSessionsAsync(TimeSpan.FromMinutes(10));
+        var refreshed = await SignInFixture.ReadAsync<ProfileSessionDto>(await clinic.RefreshProfileAsync(session.RefreshToken));
+
+        var stored = Assert.Single(await clinic.SessionsAsync(), s => s.ClinicProfileId != null);
+        Assert.InRange(stored.ExpiresAtUtc - DateTime.UtcNow, AuthSession.IdleLimit - TimeSpan.FromMinutes(1), AuthSession.IdleLimit);
+        Assert.Equal(HttpStatusCode.OK, (await clinic.RefreshProfileAsync(refreshed.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ADeviceThatKeepsYouSignedIn_IsNotLockedForIdling()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin, keepSignedIn: true);
+
+        await clinic.AgeSessionsAsync(TimeSpan.FromHours(3));
+
+        Assert.Equal(HttpStatusCode.OK, (await clinic.RefreshProfileAsync(session.RefreshToken)).StatusCode);
     }
 
     [Fact]

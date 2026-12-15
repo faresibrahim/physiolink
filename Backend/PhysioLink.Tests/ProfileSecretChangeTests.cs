@@ -50,7 +50,7 @@ public class ProfileSecretChangeTests
     }
 
     [Theory]
-    [InlineData(false, 0.5)]
+    [InlineData(false, 12.0 / 60 / 24)]
     [InlineData(true, 30)]
     public async Task ThisDevice_StaysSignedIn_AndTheOthersDont(bool keepSignedIn, double days)
     {

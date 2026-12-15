@@ -157,5 +157,9 @@
         </main>
 
     </div>
+    @if (User.HasProfile() && !User.KeepSignedIn())
+    {
+        <partial name="_IdleLock" />
+    }
 </body>
 </html>

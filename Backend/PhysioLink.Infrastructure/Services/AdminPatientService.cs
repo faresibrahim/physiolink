@@ -129,7 +129,12 @@ namespace PhysioLink.Infrastructure.Services
                             Notes           = a.Notes,
                             PatientId       = a.PatientId,
                             TherapistName   = a.TherapistName,
-                            PatientName     = a.Patient.FirstName + " " + a.Patient.LastName
+                            PatientName     = a.Patient.FirstName + " " + a.Patient.LastName,
+                            DecidedByName   = _dbContext.ClinicProfiles
+                                .Where(cp => cp.ClinicProfileId == a.DecidedByProfileId)
+                                .Select(cp => cp.DisplayName)
+                                .FirstOrDefault(),
+                            DecidedAtUtc    = a.DecidedAtUtc
                         })
                         .ToList(),
                     Exercises = _dbContext.ExerciseAssignments
@@ -143,7 +148,25 @@ namespace PhysioLink.Infrastructure.Services
                             Reps = ea.Reps,
                             DurationMinutes = ea.DurationMinutes,
                             Feedback = ea.Feedback,
-                            Status = ea.Status
+                            Status = ea.Status,
+                            AssignedByName = _dbContext.ClinicProfiles
+                                .Where(cp => cp.ClinicProfileId == ea.CreatedByProfileId)
+                                .Select(cp => cp.DisplayName)
+                                .FirstOrDefault()
+                        })
+                        .ToList(),
+                    TherapistHistory = _dbContext.PatientAssignmentHistory
+                        .Where(h => h.PatientId == p.PatientId)
+                        .OrderByDescending(h => h.ReassignedAtUtc)
+                        .Select(h => new TherapistChangeDto
+                        {
+                            FromTherapistName = h.FromTherapistName,
+                            ToTherapistName = h.ToTherapistName,
+                            ChangedAtUtc = h.ReassignedAtUtc,
+                            ChangedByName = _dbContext.ClinicProfiles
+                                .Where(cp => cp.ClinicProfileId == h.ReassignedByProfileId)
+                                .Select(cp => cp.DisplayName)
+                                .FirstOrDefault()
                         })
                         .ToList()
                 })
@@ -230,6 +253,16 @@ namespace PhysioLink.Infrastructure.Services
             };
         }
 
+        // The name as it is now, kept on the history row. Null for no therapist, or one
+        // who was removed.
+        private Task<string?> TherapistNameAsync(Guid? therapistId) =>
+            therapistId == null
+                ? Task.FromResult<string?>(null)
+                : _dbContext.Therapists.AsNoTracking()
+                    .Where(t => t.TherapistId == therapistId)
+                    .Select(t => t.FirstName + " " + t.LastName)
+                    .FirstOrDefaultAsync();
+
         public async Task<PatientDto?> UpdateAsync(Guid id, UpdatePatientDto updatePatientDto)
         {
             var patient = await _dbContext.Patients
@@ -259,7 +292,8 @@ namespace PhysioLink.Infrastructure.Services
 
             // Only when it changes: a patient whose therapist was since removed can
             // still be edited.
-            if (therapistId != patient.TherapistId)
+            var reassigned = therapistId != patient.TherapistId;
+            if (reassigned)
                 await EnsureTherapistInClinicAsync(therapistId);
 
             var user = await _dbContext.Users
@@ -279,6 +313,24 @@ namespace PhysioLink.Infrastructure.Services
             patient.DateOfBirth = updatePatientDto.DateOfBirth;
             patient.Gender = updatePatientDto.Gender;
             patient.IsActive = updatePatientDto.IsActive;
+            if (reassigned)
+            {
+                // Reassignment was only a field on this form, with no record. Saved in the
+                // same transaction as the change itself.
+                _dbContext.PatientAssignmentHistory.Add(new PatientAssignmentHistory
+                {
+                    PatientAssignmentHistoryId = Guid.NewGuid(),
+                    ClinicId = patient.ClinicId,
+                    PatientId = patient.PatientId,
+                    FromTherapistId = patient.TherapistId,
+                    FromTherapistName = await TherapistNameAsync(patient.TherapistId),
+                    ToTherapistId = therapistId,
+                    ToTherapistName = await TherapistNameAsync(therapistId),
+                    ReassignedByProfileId = _currentClinicService.GetCurrentProfileId(),
+                    ReassignedAtUtc = DateTime.UtcNow
+                });
+            }
+
             patient.TherapistId = therapistId;
 
             await _dbContext.SaveChangesAsync();

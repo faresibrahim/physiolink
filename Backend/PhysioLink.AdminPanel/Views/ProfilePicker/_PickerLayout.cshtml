@@ -51,5 +51,9 @@
         }
         @RenderBody()
     </main>
+    @if (User.HasProfile() && !User.KeepSignedIn())
+    {
+        <partial name="~/Views/Shared/_IdleLock.cshtml" />
+    }
 </body>
 </html>

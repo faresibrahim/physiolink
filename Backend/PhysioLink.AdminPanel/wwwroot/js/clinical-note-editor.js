@@ -539,10 +539,17 @@
             if (isDirty() && !inFlight && !leaving) save();
         });
 
+        // The idle lock (idle.js) asks before it closes the profile: is anything unsaved,
+        // and save it now.
+        window.plIdleHook = {
+            dirty: function () { return isDirty() || !!inFlight; },
+            flush: function () { return isDirty() || inFlight ? saveNow() : Promise.resolve(true); }
+        };
+
         // Closing the tab: send what's left with a keepalive request. Only ask the
         // browser to warn when that can't be relied on.
         window.addEventListener('beforeunload', function (e) {
-            if (leaving || !isDirty()) return;
+            if (leaving || window.plIdleLocking || !isDirty()) return;
             if (!inFlight && !stopped && !sessionLost) save();
             if (stopped || sessionLost || !inFlightKeepalive) {
                 e.preventDefault();

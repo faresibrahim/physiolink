@@ -161,6 +161,10 @@
                                         {
                                             <span class="dt-name">@exercise.ExerciseName</span>
                                         }
+                                        @if (!string.IsNullOrEmpty(exercise.AssignedByName))
+                                        {
+                                            <div class="by-line">@L["by {0}", exercise.AssignedByName]</div>
+                                        }
                                     </td>
                                     <td>@exercise.Sets × @exercise.Reps</td>
                                     <td>@L["{0} min", exercise.DurationMinutes]</td>
@@ -296,6 +300,38 @@
                 </ul>
             </div>
         </section>
+
+        @* --- Who has treated this patient ------------------------------- *@
+        @if (Model.Patient.TherapistHistory.Count > 0)
+        {
+            <section class="dt-card">
+                <div class="dt-header">
+                    <div>
+                        <h2 class="dt-title">@L["Therapist history"]</h2>
+                        <p class="dt-subtitle">@L["Who the patient was assigned to, and who changed it"]</p>
+                    </div>
+                </div>
+                <ul class="pd-history">
+                    @foreach (var change in Model.Patient.TherapistHistory)
+                    {
+                        <li>
+                            <div>
+                                <bdi>@(string.IsNullOrEmpty(change.FromTherapistName) ? L["No therapist"].Value : change.FromTherapistName)</bdi>
+                                <span aria-hidden="true">→</span>
+                                <bdi>@(string.IsNullOrEmpty(change.ToTherapistName) ? L["No therapist"].Value : change.ToTherapistName)</bdi>
+                            </div>
+                            <div class="by-line">
+                                @PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(change.ChangedAtUtc).ToString(DatePatterns.MonthDayYear)
+                                @if (!string.IsNullOrEmpty(change.ChangedByName))
+                                {
+                                    <text> · </text>@L["by {0}", change.ChangedByName]
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
 
         @if (User.IsOwner())
         {

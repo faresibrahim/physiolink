@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 
 
@@ -121,6 +121,8 @@ public class CreatePatientRequest
         public List<AssignmentSummaryResponse> Exercises { get; set; } = [];
         [JsonPropertyName("appointments")]
         public List<AppointmentSummaryResponse> Appointments { get; set; } = [];
+        [JsonPropertyName("therapistHistory")]
+        public List<TherapistChangeResponse> TherapistHistory { get; set; } = [];
         [JsonPropertyName("isActive")]
         public bool IsActive { get; set; }
     }
@@ -143,5 +145,20 @@ public class AssignmentSummaryResponse
     public int? Feedback { get; set; }
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
+    [JsonPropertyName("assignedByName")]
+    public string? AssignedByName { get; set; }
+}
+
+// One change of a patient's therapist.
+public class TherapistChangeResponse
+{
+    [JsonPropertyName("fromTherapistName")]
+    public string? FromTherapistName { get; set; }
+    [JsonPropertyName("toTherapistName")]
+    public string? ToTherapistName { get; set; }
+    [JsonPropertyName("changedByName")]
+    public string? ChangedByName { get; set; }
+    [JsonPropertyName("changedAtUtc")]
+    public DateTime ChangedAtUtc { get; set; }
 }
 
