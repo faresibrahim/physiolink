@@ -3999,6 +3999,7 @@ textarea.input {
 .dt-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    container-type: inline-size;
 }
 
 .dt-table {
@@ -4033,6 +4034,18 @@ textarea.input {
 
     .dt-table .empty-row {
         white-space: normal;
+        padding-inline: 0 !important; /* .empty-row sets its padding with !important */
+    }
+
+    /* On a phone the table is wider than the card and scrolls sideways. Keep
+       the empty message as wide as the visible card and pinned to its edge,
+       so it never sits off-screen in the middle of the scrolled width. */
+    .dt-table .empty-row .empty-state {
+        position: sticky;
+        inset-inline-start: 0;
+        width: 100cqw;
+        padding-inline: 20px;
+        box-sizing: border-box;
     }
 
 .dt-col-actions {
