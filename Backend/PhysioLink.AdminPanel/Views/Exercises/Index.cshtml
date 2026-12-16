@@ -100,6 +100,10 @@ else
                 _ => "diff-neutral"
             };
             string? thumbnailUrl = ExerciseMedia.ThumbnailUrl(exercise.VideoUrl, Model.MediaBaseUrl);
+            // Arabic panel: show the Arabic steps when there are some, English otherwise.
+            string description = PanelLanguages.IsArabic && !string.IsNullOrWhiteSpace(exercise.DescriptionAr)
+                ? exercise.DescriptionAr
+                : exercise.Description;
 
             <article class="exercise-card" onclick="openExerciseModal('@exercise.ExerciseId')" tabindex="0" role="button"
                      aria-label="@L["{0} — open details", exercise.Name]"
@@ -124,14 +128,14 @@ else
                 <div class="exercise-body">
                     <p class="exercise-category">@L[exercise.Category]</p>
                     <div class="exercise-title-row">
-                        <h3 class="exercise-name">@exercise.Name</h3>
+                        <h3 class="exercise-name" dir="auto">@exercise.Name</h3>
                         <span class="difficulty-pill @difficultyClass">
                             <span class="difficulty-dot"></span>
                             @L[exercise.Difficulty]
                         </span>
                     </div>
 
-                    <p class="exercise-description">@exercise.Description</p>
+                    <p class="exercise-description" dir="auto">@description</p>
                 </div>
             </article>
         }
