@@ -2446,4 +2446,13 @@
   <data name="Save photo" xml:space="preserve">
     <value>حفظ الصورة</value>
   </data>
+  <data name="Page not found" xml:space="preserve">
+    <value>الصفحة غير موجودة</value>
+  </data>
+  <data name="This address doesn't match a page in PhysioLink." xml:space="preserve">
+    <value>هذا العنوان لا يطابق أي صفحة في PhysioLink.</value>
+  </data>
+  <data name="Go to the home page" xml:space="preserve">
+    <value>الذهاب إلى الصفحة الرئيسية</value>
+  </data>
 </root>

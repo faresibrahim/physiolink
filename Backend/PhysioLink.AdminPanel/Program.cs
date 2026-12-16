@@ -146,6 +146,12 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     RequestCultureProviders = new List<IRequestCultureProvider> { new CookieRequestCultureProvider() }
 });
 
+// A browser that opens an address with no page gets a "page not found" screen instead
+// of an empty body. Page scripts (fetch / XHR) keep the bare status code.
+app.UseWhen(
+    context => !context.Request.WantsStatusCode(),
+    branch => branch.UseStatusCodePagesWithReExecute("/error/{0}"));
+
 app.UseRouting();
 app.UseAuthentication();
 // Before the role check, which would send a therapist home from an owner page first.
