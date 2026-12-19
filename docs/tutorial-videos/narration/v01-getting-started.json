@@ -1,0 +1,19 @@
+{
+  "video": "v01-getting-started",
+  "note": "English master narration for video 1, one entry per spoken line, in order. Text matches 01-getting-started.md. Captions are made from this text, and the capture waits for each line to finish.",
+  "lines": [
+    { "id": "open",         "text": "One login for the whole clinic. One PIN for you. Here is how signing in works." },
+    { "id": "clinic-login", "text": "First, the clinic login. It is the same for everyone, so on its own it opens nothing." },
+    { "id": "profiles",     "text": "Next you see who works here. Pick your own tile." },
+    { "id": "pin",          "text": "Then your six-digit PIN. You type it on the pad, so your browser never offers to save it." },
+    { "id": "in",           "text": "And that is you in." },
+    { "id": "own-patients", "text": "A therapist sees only their own patients." },
+    { "id": "temp-pin",     "text": "If the owner gave you a temporary PIN, you replace it first. Nothing else opens until you do." },
+    { "id": "owner",        "text": "The owner opens Management instead, with a password. The owner sees every patient in the clinic." },
+    { "id": "keep",         "text": "On your own computer you can keep the profile open. On a shared one, leave this unticked." },
+    { "id": "idle",         "text": "Leave a shared computer for a few minutes and it asks if you are still there. If you are not, it locks." },
+    { "id": "switch",       "text": "To hand the computer over, choose Switch profile. The panel also works in Arabic, from Settings." },
+    { "id": "recap",        "text": "Clinic login. Your profile. Your PIN." },
+    { "id": "next",         "text": "Next: setting up your clinic." }
+  ]
+}

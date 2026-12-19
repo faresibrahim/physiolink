@@ -1,0 +1,20 @@
+{
+  "video": "v00-overview",
+  "note": "English narration for video 0, PhysioLink in about 90 seconds: the first three lines are the hook (paper and demonstrations, time and effort, slow progress), then one line per shot in the order the video shows them. build-v00.js places each line at its shot.",
+  "lines": [
+    { "id": "hook1",    "text": "Tired of giving exercises on paper?" },
+    { "id": "hook2",    "text": "Demonstrating them again at every visit?" },
+    { "id": "hook3",    "text": "It costs you time and effort, and patients still progress slowly." },
+    { "id": "exercise", "text": "With PhysioLink, they do it on their phone, tick it off, and rate how it felt." },
+    { "id": "progress", "text": "You see every exercise they do, and how it felt." },
+    { "id": "assign",   "text": "Pick from a library of exercise videos, and send a plan in a minute." },
+    { "id": "plan",     "text": "It lands on their phone, with a video for every exercise." },
+    { "id": "schedule", "text": "Set up your schedule once, and your patients see your open times on their phones." },
+    { "id": "book",     "text": "They request a time that suits them." },
+    { "id": "accept",   "text": "You accept, and it is on your schedule." },
+    { "id": "note",     "text": "Write assessments and daily notes right here: subjective, objective, assessment, plan." },
+    { "id": "sign",     "text": "Then sign. No more paperwork." },
+    { "id": "arabic",   "text": "In Arabic or English." },
+    { "id": "end",      "text": "PhysioLink. Your partner in recovery, wherever you are." }
+  ]
+}
