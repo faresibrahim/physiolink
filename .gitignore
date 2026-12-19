@@ -7,6 +7,10 @@ Thumbs.db
 
 
 secrets.md
+# Tutorial videos: demo sign-in details, captured footage and renders
+docs/tutorial-videos/capture/*.local.json
+docs/tutorial-videos/capture/node_modules/
+docs/tutorial-videos/out/
 
 # Secrets and signing material (anywhere in the repo)
 .env*
