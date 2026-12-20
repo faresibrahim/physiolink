@@ -1,4 +1,5 @@
 using System.Text;
+using Anthropic;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,11 +12,14 @@ using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
 using PhysioLink.API.Support;
+using PhysioLink.Application.Assistant;
 using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Application.Profiles;
 using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
+using PhysioLink.Infrastructure.Assistant;
+using PhysioLink.Infrastructure.Assistant.Tools;
 using PhysioLink.Infrastructure.Data;
 using PhysioLink.Infrastructure.Repositories;
 using FluentValidation.AspNetCore;
@@ -167,6 +171,10 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
+builder.Services.AddSingleton(new AnthropicClient());           // reads ANTHROPIC_API_KEY
+builder.Services.AddSingleton<ILlmClient, AnthropicLlmClient>();
+builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();
+builder.Services.AddScoped<AssistantService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 
 // Clinical note templates are defined in code. Built here (not lazily) so a broken

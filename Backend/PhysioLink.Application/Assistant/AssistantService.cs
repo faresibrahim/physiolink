@@ -1,0 +1,64 @@
+namespace PhysioLink.Application.Assistant;
+
+public record AssistantReply(string Text, IReadOnlyList<string> ToolsUsed);
+
+public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools)
+{
+    private const int MaxRounds = 6;   // safety cap: a confused model can't loop forever
+
+    // Name -> tool. ToDictionary throws at startup if two tools share a name.
+    private readonly Dictionary<string, IAssistantTool> _tools = tools.ToDictionary(t => t.Definition.Name);
+
+    public async Task<AssistantReply> AskAsync(string userText, string systemPrompt, CancellationToken ct)
+    {
+        var definitions = _tools.Values.Select(t => t.Definition).ToList();
+        var history = new List<ChatTurn> { new(ChatRole.User, Text: userText) };
+        var toolsUsed = new List<string>();
+
+        for (var round = 0; round < MaxRounds; round++)
+        {
+            // 1. Ask the model for its next turn, and remember it.
+            var turn = await llm.CompleteAsync(systemPrompt, history, definitions, ct);
+            history.Add(turn);
+
+            // 2. No tool requests means this is the final answer.
+            if (turn.ToolCalls is not { Count: > 0 })
+                return new AssistantReply(turn.Text ?? "", toolsUsed);
+
+            // 3. Run every requested tool and collect the results.
+            var results = new List<ToolResult>();
+            foreach (var call in turn.ToolCalls)
+            {
+                toolsUsed.Add(call.Name);
+                results.Add(await RunToolAsync(call, ct));
+            }
+
+            // 4. Send all results back together as one user turn, then loop.
+            history.Add(new ChatTurn(ChatRole.User, ToolResults: results));
+        }
+
+        return new AssistantReply(
+            "I couldn't finish that request. Please try again with a simpler question.", toolsUsed);
+    }
+
+    private async Task<ToolResult> RunToolAsync(ToolCall call, CancellationToken ct)
+    {
+        if (!_tools.TryGetValue(call.Name, out var tool))
+            return new ToolResult(call.Id, $"Unknown tool: {call.Name}", IsError: true);
+
+        try
+        {
+            var output = await tool.ExecuteAsync(call.Input, ct);
+            return new ToolResult(call.Id, output);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;   // the request was cancelled or timed out: not a tool failure
+        }
+        catch (Exception)
+        {
+            // TODO: log the exception (never send its details to the model).
+            return new ToolResult(call.Id, "The tool failed. Tell the user you could not get that information.", IsError: true);
+        }
+    }
+}
