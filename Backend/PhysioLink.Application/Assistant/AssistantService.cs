@@ -1,8 +1,10 @@
+using Microsoft.Extensions.Logging;
+
 namespace PhysioLink.Application.Assistant;
 
 public record AssistantReply(string Text, IReadOnlyList<string> ToolsUsed);
 
-public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools)
+public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools, ILogger<AssistantService> logger)
 {
     private const int MaxRounds = 6;   // safety cap: a confused model can't loop forever
 
@@ -55,9 +57,11 @@ public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools)
         {
             throw;   // the request was cancelled or timed out: not a tool failure
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // TODO: log the exception (never send its details to the model).
+            // The log gets the real error, the model none of it. The input stays out of the
+            // log: it can name a patient.
+            logger.LogError(ex, "Assistant tool {Tool} failed (call {CallId})", call.Name, call.Id);
             return new ToolResult(call.Id, "The tool failed. Tell the user you could not get that information.", IsError: true);
         }
     }

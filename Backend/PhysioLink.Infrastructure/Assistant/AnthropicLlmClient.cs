@@ -1,12 +1,13 @@
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Models.Messages;
+using Microsoft.Extensions.Options;
 using PhysioLink.Application.Assistant;
 
 namespace PhysioLink.Infrastructure.Assistant;
 
 /// <summary>The only class that knows about the Anthropic SDK.</summary>
-public class AnthropicLlmClient(AnthropicClient client) : ILlmClient
+public class AnthropicLlmClient(AnthropicClient client, IOptions<AssistantOptions> options) : ILlmClient
 {
    //builds the request from our history and tools, sends it, and converts the reply back into our ChatTurn.
     public async Task<ChatTurn> CompleteAsync(
@@ -15,10 +16,14 @@ public class AnthropicLlmClient(AnthropicClient client) : ILlmClient
         IReadOnlyList<ToolDefinition> tools,
         CancellationToken ct)
     {
+        var settings = options.Value;
+        if (string.IsNullOrWhiteSpace(settings.Model))
+            throw new InvalidOperationException("Assistant:Model is not configured.");
+
         var request = new MessageCreateParams
         {
-            Model = Model.ClaudeHaiku5_5,   // TODO: move model and max tokens to configuration
-            MaxTokens = 1024,
+            Model = settings.Model,
+            MaxTokens = settings.MaxTokens,
             System = systemPrompt,
             Tools = ToSdkTools(tools),
             Messages = ToSdkMessages(history),

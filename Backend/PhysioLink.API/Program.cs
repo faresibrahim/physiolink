@@ -171,6 +171,7 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.Section));
 builder.Services.AddSingleton(new AnthropicClient());           // reads ANTHROPIC_API_KEY
 builder.Services.AddSingleton<ILlmClient, AnthropicLlmClient>();
 builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();

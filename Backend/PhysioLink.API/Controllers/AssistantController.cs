@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using PhysioLink.Infrastructure.Assistant;
 using PhysioLink.Application.Assistant;
 using System;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 
 [ApiController]
 [Route("api/v1/admin/assistant")]
-public class AssistantController(AssistantService assistant) : ControllerBase
+public class AssistantController(AssistantService assistant, IOptions<AssistantOptions> options) : ControllerBase
 {
     public record AskRequest(string Message);
 
@@ -18,9 +19,9 @@ public class AssistantController(AssistantService assistant) : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > 2000)
             return BadRequest("Message is required and must be at most 2000 characters.");
 
-        // The whole request gets 30 seconds, then we give up.
+        // The whole request gets a time limit, then we give up.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.TimeoutSeconds));
 
         try
         {
