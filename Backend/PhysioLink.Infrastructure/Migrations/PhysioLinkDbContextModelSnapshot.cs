@@ -269,6 +269,9 @@ namespace PhysioLink.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("AssistantEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("CloseHour")
                         .HasColumnType("integer");
 

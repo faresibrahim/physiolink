@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using PhysioLink.Infrastructure.Assistant;
 using PhysioLink.Application.Assistant;
+using PhysioLink.Application.Interfaces;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,13 +10,23 @@ using System.Threading.Tasks;
 
 [ApiController]
 [Route("api/v1/admin/assistant")]
-public class AssistantController(AssistantService assistant, IOptions<AssistantOptions> options) : ControllerBase
+public class AssistantController(
+    AssistantService assistant, IOptions<AssistantOptions> options, IClinicSettingsService clinicSettings) : ControllerBase
 {
     public record AskRequest(string Message);
 
     [HttpPost("messages")]
     public async Task<IActionResult> Ask(AskRequest request, CancellationToken ct)
     {
+        // The owner's switch (Settings). Off by default: the assistant sends clinic data to
+        // an outside model provider, so nothing reaches the model until the owner says so.
+        if (!await clinicSettings.IsAssistantEnabledAsync(ct))
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "The assistant is turned off for this clinic.",
+                code = "assistant_disabled"
+            });
+
         if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > 2000)
             return BadRequest("Message is required and must be at most 2000 characters.");
 

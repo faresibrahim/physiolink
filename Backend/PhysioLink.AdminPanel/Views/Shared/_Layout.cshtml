@@ -1,3 +1,4 @@
+@inject PhysioLink.AdminPanel.Services.AssistantSwitch AssistantSwitch
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
@@ -160,6 +161,13 @@
     @if (User.HasProfile() && !User.KeepSignedIn())
     {
         <partial name="_IdleLock" />
+    }
+    @* Only while the owner has the assistant on (Settings). A page whose own bar sits in
+       that corner sets ViewData["HideAssistant"]. *@
+    @if (User.HasProfile() && !User.MustChangeSecret() && ViewData["HideAssistant"] is not true
+         && await AssistantSwitch.IsOnAsync(User))
+    {
+        <partial name="_AssistantPanel" />
     }
 </body>
 </html>

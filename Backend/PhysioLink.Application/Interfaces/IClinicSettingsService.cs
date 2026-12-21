@@ -18,6 +18,14 @@ namespace PhysioLink.Application.Interfaces
         // Null when there is no clinic in context.
         Task<WorkingHoursSavedDto?> SetWorkingHoursAsync(UpdateWorkingHoursDto request, CancellationToken ct = default);
 
+        // Turns the AI assistant on or off for the clinic (owner only: the API enforces
+        // it). Null when there is no clinic in context.
+        Task<ClinicSettingsDto?> SetAssistantEnabledAsync(bool enabled, CancellationToken ct = default);
+
+        // Whether the current clinic has the assistant on. False when there is no clinic
+        // in context.
+        Task<bool> IsAssistantEnabledAsync(CancellationToken ct = default);
+
         // Adds or replaces the logo. Throws LogoValidationException for an empty,
         // too large or non-image file.
         Task<ClinicSettingsDto?> SetLogoAsync(byte[] content, CancellationToken ct = default);

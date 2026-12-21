@@ -16,6 +16,7 @@ public class AssistantEndpointTests
     public async Task Gives_up_with_a_504_after_the_configured_timeout()
     {
         await using var clinic = await SignInFixture.CreateAsync();
+        await clinic.SetAssistantAsync(true);
         var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
         await using var api = clinic.Api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -32,6 +33,38 @@ public class AssistantEndpointTests
         var response = await client.PostAsJsonAsync("api/v1/admin/assistant/messages", new { message = "hi" });
 
         Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_clinic_with_the_switch_off_gets_a_403_and_the_model_is_never_called(bool owner)
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var session = owner
+            ? await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword)
+            : await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+        var llm = new FakeLlmClient(new ChatTurn(ChatRole.Assistant, Text: "should not happen"));
+        await using var api = clinic.Api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ILlmClient>();
+            services.AddSingleton<ILlmClient>(llm);
+        }));
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add(RateLimitingExtensions.InternalApiKeyHeader, ApiFactory.InternalApiKey);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+
+        // Off: refused, and nothing reaches the model.
+        var off = await client.PostAsJsonAsync("api/v1/admin/assistant/messages", new { message = "hi" });
+        Assert.Equal(HttpStatusCode.Forbidden, off.StatusCode);
+        Assert.Contains("assistant_disabled", await off.Content.ReadAsStringAsync());
+        Assert.Equal(0, llm.Calls);
+
+        // The control: the same call goes through once the owner turns it on.
+        await clinic.SetAssistantAsync(true);
+        var on = await client.PostAsJsonAsync("api/v1/admin/assistant/messages", new { message = "hi" });
+        Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        Assert.Equal(1, llm.Calls);
     }
 
     // Nothing checks this at startup, so that a typo can't take the whole API down.

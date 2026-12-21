@@ -46,7 +46,8 @@ namespace PhysioLink.Infrastructure.Services
                     PhoneNumber = c.PhoneNumber,
                     Email = c.Email,
                     OpenHour = c.OpenHour,
-                    CloseHour = c.CloseHour
+                    CloseHour = c.CloseHour,
+                    AssistantEnabled = c.AssistantEnabled
                 })
                 .FirstOrDefaultAsync(ct);
             if (clinic == null) return null;
@@ -143,6 +144,29 @@ namespace PhysioLink.Infrastructure.Services
                 CloseHour = clinic.CloseHour,
                 WithdrawnSlots = withdrawn
             };
+        }
+
+        public async Task<ClinicSettingsDto?> SetAssistantEnabledAsync(bool enabled, CancellationToken ct = default)
+        {
+            if (_currentClinic.GetCurrentClinicId() is not { } clinicId)
+                return null;
+
+            var clinic = await _db.Clinics.FirstOrDefaultAsync(c => c.ClinicId == clinicId, ct);
+            if (clinic == null) return null;
+
+            clinic.AssistantEnabled = enabled;
+            await _db.SaveChangesAsync(ct);
+            return await GetAsync(ct);
+        }
+
+        public async Task<bool> IsAssistantEnabledAsync(CancellationToken ct = default)
+        {
+            if (_currentClinic.GetCurrentClinicId() is not { } clinicId)
+                return false;
+
+            return await _db.Clinics
+                .AsNoTracking()
+                .AnyAsync(c => c.ClinicId == clinicId && c.AssistantEnabled, ct);
         }
 
         public async Task<ClinicSettingsDto?> SetLogoAsync(byte[] content, CancellationToken ct = default)

@@ -69,6 +69,17 @@ namespace PhysioLink.API.Controllers.Admin
             }
         }
 
+        // The owner's switch for the AI assistant. While it is off the assistant endpoint
+        // refuses the clinic.
+        [Authorize(Roles = ProfileRoles.Owner)]
+        [HttpPut("clinic/assistant")]
+        public async Task<IActionResult> SetAssistant([FromBody] UpdateAssistantSettingsDto request, CancellationToken ct)
+        {
+            var result = await _settings.SetAssistantEnabledAsync(request.Enabled!.Value, ct);
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+
         [HttpGet("clinic/logo")]
         public async Task<IActionResult> GetLogo(CancellationToken ct)
         {

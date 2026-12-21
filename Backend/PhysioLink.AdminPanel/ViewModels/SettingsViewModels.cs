@@ -20,6 +20,9 @@ public class SettingsViewModel
 
     // Cache-buster for the logo <img> (the logo's last change, in ticks).
     public long LogoVersion { get; set; }
+
+    // The owner's switch for the AI assistant.
+    public bool AssistantEnabled { get; set; }
 }
 
 // Lengths match the Clinics columns.

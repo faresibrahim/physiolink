@@ -214,5 +214,4 @@ _Done when:_ one clinic uses it daily for two weeks.
 
 (Record eval pass rates, STT results and cost per message here as you go.)
 
-- To do (task 2): test the request timeout. The 30 s is hard-coded in `AssistantController`, so a test would take 30 s. Make it a config value first, then test with a short one.
 - To do (tests): give the integration tests their own database. By default they use the dev Postgres on 5433 (`TestDb.cs`). Tests remove the clinics they create, but a killed run can leave rows behind, data in the dev database can affect results, and a test run applies pending migrations there. `TEST_DB_CONNECTION_STRING` can already point them elsewhere; a new database needs seeding first (start the API once in Development).

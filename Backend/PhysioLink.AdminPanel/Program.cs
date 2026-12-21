@@ -112,6 +112,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
 builder.Services.AddScoped<PanelSession>();
 builder.Services.AddScoped<ApiClient>();
+// The assistant button's switch, kept a minute per profile (AssistantSwitch).
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<AssistantSwitch>();
 
 var app = builder.Build();
 

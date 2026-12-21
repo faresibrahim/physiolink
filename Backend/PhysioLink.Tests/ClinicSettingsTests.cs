@@ -85,6 +85,26 @@ public class ClinicSettingsServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AssistantSwitch_StartsOff_AndTurnsOnAndOffForTheCurrentClinicOnly()
+    {
+        await using (var db = Context(_clinicA))
+            Assert.False((await Service(db, _clinicA).GetAsync())!.AssistantEnabled);
+
+        await using (var db = Context(_clinicA))
+            Assert.True((await Service(db, _clinicA).SetAssistantEnabledAsync(true))!.AssistantEnabled);
+
+        await using (var db = Context(_clinicA))
+            Assert.True((await Service(db, _clinicA).GetAsync())!.AssistantEnabled);
+
+        // Another clinic's switch is its own.
+        await using (var db = Context(_clinicB))
+            Assert.False((await Service(db, _clinicB).GetAsync())!.AssistantEnabled);
+
+        await using (var db = Context(_clinicA))
+            Assert.False((await Service(db, _clinicA).SetAssistantEnabledAsync(false))!.AssistantEnabled);
+    }
+
+    [Fact]
     public async Task Logo_IsStoredReplacedAndScopedToTheClinic()
     {
         await using (var db = Context(_clinicA))
@@ -169,6 +189,7 @@ public class ClinicSettingsServiceTests : IAsyncLifetime
         Assert.Null(await service.GetAsync());
         Assert.Null(await service.UpdateAsync(new UpdateClinicSettingsDto { Name = "x", Address = "x", PhoneNumber = "1", Email = "a@b.c" }));
         Assert.Null(await service.SetLogoAsync(Png));
+        Assert.Null(await service.SetAssistantEnabledAsync(true));
         Assert.False(await service.RemoveLogoAsync());
     }
 
@@ -196,6 +217,16 @@ public class ClinicSettingsRulesTests
     public void DetectImageType_ReadsTheSignature(byte[] bytes, string? expected)
     {
         Assert.Equal(expected, ClinicSettingsService.DetectImageType(bytes));
+    }
+
+    [Fact]
+    public void AssistantValidator_RequiresOnOrOff()
+    {
+        var validator = new UpdateAssistantSettingsValidator();
+
+        Assert.True(validator.Validate(new UpdateAssistantSettingsDto { Enabled = false }).IsValid);
+        Assert.True(validator.Validate(new UpdateAssistantSettingsDto { Enabled = true }).IsValid);
+        Assert.False(validator.Validate(new UpdateAssistantSettingsDto()).IsValid);
     }
 
     [Fact]

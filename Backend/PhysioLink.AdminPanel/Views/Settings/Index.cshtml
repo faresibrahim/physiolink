@@ -155,6 +155,26 @@
         </div>
     </section>
 
+    @* --- Assistant ------------------------------------------------------ *@
+    <section class="st-card" aria-labelledby="assistantTitle">
+        <h2 class="st-card-header" id="assistantTitle">@L["AI assistant"]</h2>
+        <div class="st-card-body">
+            <div class="st-switch-row">
+                <p class="st-hint st-switch-text" id="assistantHint">@L["Staff can ask about appointments in plain words. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider."]</p>
+                <form method="post" asp-action="UpdateAssistant" class="active-switch-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="enabled" value="@(Model.AssistantEnabled ? "false" : "true")" />
+                    <button type="submit" class="active-switch" role="switch" id="assistantSwitch"
+                            aria-checked="@(Model.AssistantEnabled ? "true" : "false")"
+                            aria-labelledby="assistantTitle" aria-describedby="assistantHint">
+                        <span class="active-switch-track" aria-hidden="true"><span class="active-switch-thumb"></span></span>
+                        <span class="active-switch-label">@L[Model.AssistantEnabled ? "On" : "Off"]</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
     @* --- Letterhead preview (the export's second, titled card) --------- *@
     <section class="st-card" aria-labelledby="letterheadTitle">
         <h2 class="st-card-header" id="letterheadTitle">@L["Report letterhead"]</h2>

@@ -8,6 +8,8 @@
     ViewData["Title"] = title;
     ViewData["ActivePage"] = "Patients";
     ViewData["NoIndex"] = true;
+    // The sticky save and sign bar is in the assistant button's corner.
+    ViewData["HideAssistant"] = true;
     var savedAt = PhysioLink.AdminPanel.Helpers.ClinicTime.ToLocal(DateTime.SpecifyKind(note.UpdatedAt, DateTimeKind.Utc));
     var today = PhysioLink.AdminPanel.Helpers.ClinicTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     // Whoever is signed in saves and signs. Another therapist's draft becomes theirs

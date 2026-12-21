@@ -108,6 +108,19 @@ public sealed class Panel : WebApplicationFactory<Program>
         return await Browser.SendAsync(request);
     }
 
+    // As assistant.js does it, from a page of the panel.
+    public async Task<HttpResponseMessage> AskAssistantAsync(string? message, string page = "/Patients", Action? afterPage = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/Assistant/Send")
+        {
+            Content = JsonContent.Create(new { message })
+        };
+        request.Headers.Add("RequestVerificationToken", await AntiForgeryTokenAsync(page));
+        request.Headers.Add("Accept", "application/json");
+        afterPage?.Invoke();
+        return await Browser.SendAsync(request);
+    }
+
     // temporary: the PIN or password is one somebody else chose.
     public static async Task<Panel> UnlockedAsync(string role, bool remember = false, bool keep = false, bool temporary = false)
     {

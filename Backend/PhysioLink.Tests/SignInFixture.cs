@@ -162,6 +162,15 @@ internal sealed class SignInFixture : IAsyncDisposable
         await db.SaveChangesAsync();
     }
 
+    // The owner's assistant switch, off for a new clinic.
+    public async Task SetAssistantAsync(bool enabled)
+    {
+        await using var db = Db();
+        var clinic = await db.Clinics.SingleAsync(c => c.ClinicId == ClinicId);
+        clinic.AssistantEnabled = enabled;
+        await db.SaveChangesAsync();
+    }
+
     // As if a manager (or support) had just handed out this PIN or password.
     public Task MakeTemporaryAsync(ClinicProfile profile, string secret) =>
         ChangeAsync(profile, p => p.SetSecret(Hasher.Hash(p, secret), mustChange: true));

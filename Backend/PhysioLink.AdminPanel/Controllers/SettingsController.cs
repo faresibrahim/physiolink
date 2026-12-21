@@ -26,10 +26,12 @@ public class SettingsController : BaseController
     public const string HoursSummaryKey = "Hours";
 
     private readonly ApiClient _apiClient;
+    private readonly AssistantSwitch _assistantSwitch;
 
-    public SettingsController(ApiClient apiClient)
+    public SettingsController(ApiClient apiClient, AssistantSwitch assistantSwitch)
     {
         _apiClient = apiClient;
+        _assistantSwitch = assistantSwitch;
     }
 
     // GET /Settings
@@ -189,6 +191,25 @@ public class SettingsController : BaseController
         return RedirectToAction(nameof(Index));
     }
 
+    // POST /Settings/UpdateAssistant — the owner turns the AI assistant on or off for the
+    // whole clinic. Off, the API refuses the assistant and the layout hides its button.
+    [Authorize(Roles = PanelUser.Owner)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateAssistant(bool enabled)
+    {
+        if (await _apiClient.SetAssistantEnabledAsync(enabled))
+        {
+            _assistantSwitch.Forget(User);
+            TempData["SuccessMessage"] = enabled ? "The assistant is on." : "The assistant is off.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = "Could not change the assistant setting. Please try again.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
     // POST /Settings/UpdateClinic
     [Authorize(Roles = PanelUser.Owner)]
     [HttpPost]
@@ -322,7 +343,8 @@ public class SettingsController : BaseController
             },
             LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
             HasLogo = settings.HasLogo,
-            LogoVersion = settings.LogoUpdatedAt?.Ticks ?? 0
+            LogoVersion = settings.LogoUpdatedAt?.Ticks ?? 0,
+            AssistantEnabled = settings.AssistantEnabled
         };
     }
 

@@ -94,6 +94,8 @@ public class AssistantScopingTests
             new ChatTurn(ChatRole.Assistant, ToolCalls: [new ToolCall("call-1", "get_appointments", input)]),
             new ChatTurn(ChatRole.Assistant, Text: "done"));
 
+        await clinic.SetAssistantAsync(true);
+
         // The same test host, with the fake in place of Claude.
         await using var api = clinic.Api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {

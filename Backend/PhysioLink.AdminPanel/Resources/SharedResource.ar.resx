@@ -2455,4 +2455,76 @@
   <data name="Go to the home page" xml:space="preserve">
     <value>الذهاب إلى الصفحة الرئيسية</value>
   </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>المساعد</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>إرسال</value>
+  </data>
+  <data name="Thinking…" xml:space="preserve">
+    <value>جارٍ التفكير…</value>
+  </data>
+  <data name="How many appointments do I have today?" xml:space="preserve">
+    <value>كم موعدًا لدي اليوم؟</value>
+  </data>
+  <data name="Who is coming tomorrow?" xml:space="preserve">
+    <value>من لديه موعد غدًا؟</value>
+  </data>
+  <data name="Answers can be wrong. Check before acting on them." xml:space="preserve">
+    <value>قد تكون الإجابات خاطئة. تحقّق منها قبل الاعتماد عليها.</value>
+  </data>
+  <data name="Write a message of up to 2000 characters." xml:space="preserve">
+    <value>اكتب رسالة لا تزيد عن 2000 حرف.</value>
+  </data>
+  <data name="How can I help?" xml:space="preserve">
+    <value>كيف يمكنني المساعدة؟</value>
+  </data>
+  <data name="Ask about your appointments in Arabic or English." xml:space="preserve">
+    <value>اسأل عن مواعيدك بالعربية أو الإنجليزية.</value>
+  </data>
+  <data name="Do I have anything this afternoon?" xml:space="preserve">
+    <value>هل لدي مواعيد بعد الظهر؟</value>
+  </data>
+  <data name="Message the assistant" xml:space="preserve">
+    <value>اكتب رسالة للمساعد</value>
+  </data>
+  <data name="New chat" xml:space="preserve">
+    <value>محادثة جديدة</value>
+  </data>
+  <data name="Expand" xml:space="preserve">
+    <value>توسيع</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>تم النسخ</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="Stopped." xml:space="preserve">
+    <value>تم الإيقاف.</value>
+  </data>
+  <data name="AI assistant" xml:space="preserve">
+    <value>المساعد الذكي</value>
+  </data>
+  <data name="Staff can ask about appointments in plain words. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider." xml:space="preserve">
+    <value>يمكن للطاقم السؤال عن المواعيد بكلمات بسيطة. تُرسل أسئلتهم وبيانات العيادة اللازمة للإجابة إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="The assistant is on." xml:space="preserve">
+    <value>تم تفعيل المساعد.</value>
+  </data>
+  <data name="The assistant is off." xml:space="preserve">
+    <value>تم إيقاف المساعد.</value>
+  </data>
+  <data name="Could not change the assistant setting. Please try again." xml:space="preserve">
+    <value>تعذّر تغيير إعداد المساعد. يرجى المحاولة مرة أخرى.</value>
+  </data>
 </root>

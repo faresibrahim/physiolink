@@ -545,6 +545,11 @@ public class ApiClient
         => ExecuteWithRefreshAsync<ClinicSettingsResponse>(
                c => c.GetAsync("api/v1/admin/settings/clinic"));
 
+    // The owner's switch for the AI assistant.
+    public Task<bool> SetAssistantEnabledAsync(bool enabled)
+        => ExecuteWithRefreshAsync(
+               c => c.PutAsJsonAsync("api/v1/admin/settings/clinic/assistant", new { Enabled = enabled }));
+
     public async Task<(bool Success, string? Error)> UpdateClinicSettingsAsync(UpdateClinicSettingsRequest request)
     {
         using var response = await ExecuteRawWithRefreshAsync(
@@ -833,6 +838,17 @@ public class ApiClient
     // Distinct from CancelAppointmentAsync which soft-deletes via the legacy endpoint.
     public Task<bool> CancelConfirmedAppointmentAsync(Guid id)
         => ExecuteWithRefreshAsync(c => c.PutAsync($"api/v1/admin/appointments/{id}/cancel", null));
+
+    // -------------------------------------------------------------------------
+    // Assistant
+    // The API runs the agent as the unlocked profile. Messages can name patients:
+    // never log them.
+    // -------------------------------------------------------------------------
+
+    // Null when the API could not answer (an error, the time limit).
+    public Task<AssistantReplyResponse?> AskAssistantAsync(string message)
+        => ExecuteWithRefreshAsync<AssistantReplyResponse>(
+               c => c.PostAsJsonAsync("api/v1/admin/assistant/messages", new { Message = message }));
 
     // -------------------------------------------------------------------------
     // Clinical notes

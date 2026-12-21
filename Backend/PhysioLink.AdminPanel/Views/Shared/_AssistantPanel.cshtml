@@ -1,0 +1,80 @@
+@* The assistant: a side pane for asking about clinic data in plain words. Docked beside
+   the page from 1200px (the page makes room), over the page on tablets, full screen on
+   phones. Rendered by the layout for an unlocked profile. The script is
+   wwwroot/js/assistant.js; it posts to AssistantController.Send, which forwards to the API. *@
+@using PhysioLink.AdminPanel.Controllers
+<button type="button" id="plAssistantToggle" class="assistant-launcher"
+        aria-controls="plAssistant" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+    <span class="assistant-launcher-label">@L["Assistant"]</span>
+</button>
+
+<section id="plAssistant" class="assistant" role="dialog" aria-modal="false" aria-labelledby="plAssistantTitle"
+         data-send-url="@Url.Action("Send", "Assistant")"
+         data-logo="@Url.Content("~/images/physiolink_logo.svg")"
+         data-name="@L["Assistant"]"
+         data-thinking="@L["Thinking…"]"
+         data-error="@L["Something went wrong. Please try again."]"
+         data-retry="@L["Try again"]"
+         data-stopped="@L["Stopped."]"
+         data-copy="@L["Copy"]"
+         data-copied="@L["Copied"]"
+         data-send="@L["Send"]"
+         data-stop="@L["Stop"]">
+    <header class="assistant-header">
+        <div class="assistant-heading">
+            <img src="~/images/physiolink_logo.svg" alt="" width="24" height="24" />
+            <h2 id="plAssistantTitle" class="assistant-title">@L["Assistant"]</h2>
+        </div>
+        <div class="assistant-header-actions">
+            <button type="button" id="plAssistantNew" class="icon-btn assistant-icon-btn" aria-label="@L["New chat"]" title="@L["New chat"]" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.4 2.6a1 1 0 0 1 3 3l-9 9a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z" /></svg>
+            </button>
+            <button type="button" id="plAssistantExpand" class="icon-btn assistant-icon-btn assistant-expand" aria-label="@L["Expand"]" title="@L["Expand"]" aria-pressed="false">
+                <svg class="assistant-expand-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></svg>
+                <svg class="assistant-expand-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6" /><path d="M20 10h-6V4" /><path d="M14 10l7-7" /><path d="M3 21l7-7" /></svg>
+            </button>
+            <button type="button" id="plAssistantClose" class="icon-btn assistant-icon-btn" aria-label="@L["Close"]" title="@L["Close"]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+        </div>
+    </header>
+
+    <div id="plAssistantBody" class="assistant-body">
+        <div id="plAssistantWelcome" class="assistant-welcome">
+            <h3 class="assistant-greeting">@L["How can I help?"]</h3>
+            <p class="assistant-welcome-text">@L["Ask about your appointments in Arabic or English."]</p>
+            <div class="assistant-prompts">
+                <button type="button" class="assistant-prompt" data-prompt>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /></svg>
+                    <span>@L["How many appointments do I have today?"]</span>
+                </button>
+                <button type="button" class="assistant-prompt" data-prompt>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <span>@L["Who is coming tomorrow?"]</span>
+                </button>
+                <button type="button" class="assistant-prompt" data-prompt>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                    <span>@L["Do I have anything this afternoon?"]</span>
+                </button>
+            </div>
+        </div>
+        <ol id="plAssistantMessages" class="assistant-messages" role="log" aria-live="polite"></ol>
+    </div>
+
+    <form id="plAssistantForm" class="assistant-footer">
+        @Html.AntiForgeryToken()
+        <div class="assistant-composer">
+            <textarea id="plAssistantInput" class="assistant-input" rows="1" dir="auto" autocomplete="off"
+                      maxlength="@AssistantController.MaxMessageLength"
+                      aria-label="@L["Message the assistant"]"
+                      placeholder="@L["Message the assistant"]"></textarea>
+            <button type="submit" id="plAssistantSend" class="assistant-send" aria-label="@L["Send"]" title="@L["Send"]" disabled>
+                <svg class="assistant-send-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
+                <svg class="assistant-stop-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>
+            </button>
+        </div>
+        <p class="assistant-hint">@L["Answers can be wrong. Check before acting on them."]</p>
+    </form>
+</section>
+<script src="~/js/assistant.js" asp-append-version="true" defer></script>
