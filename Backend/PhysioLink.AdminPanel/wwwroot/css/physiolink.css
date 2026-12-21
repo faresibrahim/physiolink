@@ -9689,6 +9689,132 @@ body.assistant-wide {
     color: var(--text-secondary);
 }
 
+/* A proposal Sina prepared: nothing is saved until Confirm. Neutral, like a list row. */
+.assistant-card {
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.assistant-card-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.assistant-card-sub {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.assistant-card-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+    .assistant-card-fields label {
+        display: block;
+        margin-bottom: var(--space-1);
+        color: var(--text-secondary);
+        font-size: var(--font-size-xs);
+    }
+
+    .assistant-card-fields .form-input {
+        padding-inline: var(--space-2);
+        text-align: center;
+    }
+
+.assistant-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.assistant-card-status {
+    margin: var(--space-3) 0 0;
+    color: var(--text-secondary);
+}
+
+    .assistant-card-status.is-done {
+        color: var(--success-text);
+    }
+
+    .assistant-card-status.is-error {
+        color: var(--danger-text);
+    }
+
+    .assistant-card-status a {
+        margin-inline-start: var(--space-2);
+        font-weight: 600;
+    }
+
+/* Appointment request cards: who and when, beside Reject and Accept */
+.assistant-request {
+    padding: var(--space-3) var(--space-4);
+}
+
+.assistant-request-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+}
+
+    .assistant-request-row .assistant-card-actions {
+        margin-top: 0;
+        margin-inline-start: auto;
+    }
+
+.assistant-request-info {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.assistant-requests .assistant-request + .assistant-request {
+    margin-top: var(--space-2);
+}
+
+.assistant-card.is-gone .assistant-card-title,
+.assistant-card.is-gone .assistant-card-sub {
+    color: var(--text-tertiary);
+}
+
+.assistant-requests-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-2);
+}
+
+    .assistant-requests-footer a {
+        margin-inline-start: auto;
+        font-weight: 600;
+    }
+
+/* Openings card: the hours as chips (.cn-chip) */
+.assistant-card-hours {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+    .assistant-card-hours .cn-chip input:disabled + span {
+        opacity: 0.6;
+        cursor: default;
+    }
+
 /* "Thinking": three dots that pulse in turn */
 .assistant-typing {
     display: inline-flex;

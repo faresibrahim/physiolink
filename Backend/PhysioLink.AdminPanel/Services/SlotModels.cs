@@ -46,3 +46,12 @@ public class AppointmentRequestResponse
     // Set when the patient is asking to move a confirmed session: its current time.
     [JsonPropertyName("rescheduleFrom")] public DateTime? RescheduleFrom { get; set; }
 }
+
+// What became of an Accept or Reject from the assistant's request cards.
+public enum RequestDecisionResult
+{
+    Done,
+    // 404 or 409: decided by someone else meanwhile, expired, or not this profile's.
+    NotPending,
+    Failed
+}

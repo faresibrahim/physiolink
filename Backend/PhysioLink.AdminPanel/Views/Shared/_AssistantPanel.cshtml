@@ -1,18 +1,27 @@
 @* The assistant: a side pane for asking about clinic data in plain words. Docked beside
    the page from 1200px (the page makes room), over the page on tablets, full screen on
    phones. Rendered by the layout for an unlocked profile. The script is
-   wwwroot/js/assistant.js; it posts to AssistantController.Send, which forwards to the API. *@
+   wwwroot/js/assistant.js; it posts to AssistantController.Send, which forwards to the API,
+   and a proposal card's Confirm posts to AssistantController.Assign (an exercise) or
+   AssistantController.Decide (an appointment request) or AssistantController.Openings
+   (hours on a schedule). *@
 @using PhysioLink.AdminPanel.Controllers
 <button type="button" id="plAssistantToggle" class="assistant-launcher"
         aria-controls="plAssistant" aria-expanded="false">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
-    <span class="assistant-launcher-label">@L["Assistant"]</span>
+    <span class="assistant-launcher-label">@L["Sina"]</span>
 </button>
 
 <section id="plAssistant" class="assistant" role="dialog" aria-modal="false" aria-labelledby="plAssistantTitle"
          data-send-url="@Url.Action("Send", "Assistant")"
+         data-assign-url="@Url.Action("Assign", "Assistant")"
+         data-decide-url="@Url.Action("Decide", "Assistant")"
+         data-more-requests-url="@Url.Action("MoreRequests", "Assistant")"
+         data-requests-url="@Url.Action("Requests", "Appointments")"
+         data-openings-url="@Url.Action("Openings", "Assistant")"
+         data-time-zone="@PhysioLink.AdminPanel.Helpers.ClinicTime.ZoneId"
          data-logo="@Url.Content("~/images/physiolink_logo.svg")"
-         data-name="@L["Assistant"]"
+         data-name="@L["Sina"]"
          data-thinking="@L["Thinking…"]"
          data-error="@L["Something went wrong. Please try again."]"
          data-retry="@L["Try again"]"
@@ -20,11 +29,43 @@
          data-copy="@L["Copy"]"
          data-copied="@L["Copied"]"
          data-send="@L["Send"]"
-         data-stop="@L["Stop"]">
+         data-stop="@L["Stop"]"
+         data-assign-to="@L["Assign to {0}"]"
+         data-sets="@L["Sets"]"
+         data-reps="@L["Reps"]"
+         data-per-week="@L["Per week"]"
+         data-minutes="@L["Minutes"]"
+         data-confirm="@L["Confirm"]"
+         data-cancel="@L["Cancel"]"
+         data-assigning="@L["Assigning…"]"
+         data-assigned="@L["Exercise assigned."]"
+         data-cancelled="@L["Cancelled. Nothing was saved."]"
+         data-open-patient="@L["Open patient"]"
+         data-assign-error="@L["Could not assign the exercise. Please try again."]"
+         data-accept="@L["Accept"]"
+         data-reject="@L["Reject"]"
+         data-reject-confirm="@L["Reject this request and free the slot?"]"
+         data-reschedule-from="@L["Reschedule · was {0}"]"
+         data-saving="@L["Saving…"]"
+         data-accepted="@L["Request accepted."]"
+         data-rejected="@L["Request rejected."]"
+         data-decide-error="@L["Could not update the request. Please try again."]"
+         data-show-more="@L["Show {0} more"]"
+         data-more-error="@L["Could not load more requests. Please try again."]"
+         data-open-requests="@L["Open Requests"]"
+         data-open-day="@L["Open hours on {0}"]"
+         data-close-day="@L["Close hours on {0}"]"
+         data-hours="@L["Hours"]"
+         data-pick-hour="@L["Choose at least one hour."]"
+         data-hours-opened="@L["Hours opened."]"
+         data-hours-closed="@L["Hours closed."]"
+         data-hours-failed="@L["Not done: {0}. Please try again."]"
+         data-schedule-error="@L["Could not change the schedule. Please try again."]"
+         data-open-schedule="@L["Open schedule"]">
     <header class="assistant-header">
         <div class="assistant-heading">
             <img src="~/images/physiolink_logo.svg" alt="" width="24" height="24" />
-            <h2 id="plAssistantTitle" class="assistant-title">@L["Assistant"]</h2>
+            <h2 id="plAssistantTitle" class="assistant-title">@L["Sina"]</h2>
         </div>
         <div class="assistant-header-actions">
             <button type="button" id="plAssistantNew" class="icon-btn assistant-icon-btn" aria-label="@L["New chat"]" title="@L["New chat"]" disabled>
@@ -67,8 +108,8 @@
         <div class="assistant-composer">
             <textarea id="plAssistantInput" class="assistant-input" rows="1" dir="auto" autocomplete="off"
                       maxlength="@AssistantController.MaxMessageLength"
-                      aria-label="@L["Message the assistant"]"
-                      placeholder="@L["Message the assistant"]"></textarea>
+                      aria-label="@L["Message Sina"]"
+                      placeholder="@L["Message Sina"]"></textarea>
             <button type="submit" id="plAssistantSend" class="assistant-send" aria-label="@L["Send"]" title="@L["Send"]" disabled>
                 <svg class="assistant-send-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
                 <svg class="assistant-stop-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>

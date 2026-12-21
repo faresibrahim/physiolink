@@ -3,6 +3,10 @@
 // The model's words are not trusted: answers are built from DOM nodes and text, never
 // innerHTML. Only a little formatting is understood (paragraphs, lists, **bold**).
 // The conversation is not stored anywhere: it names patients, and devices are shared.
+// A reply can carry proposals: cards Sina prepared. Nothing is saved until the user
+// presses a card's button, which posts to AssistantController.Assign (the same API call as
+// the patient page's assign form), AssistantController.Decide (the same calls as the
+// Requests page's Accept and Reject) or AssistantController.Openings (the schedule grid's).
 (function () {
     'use strict';
 
@@ -30,7 +34,18 @@
     }
 
     var COPY_ICON = ['M8 8h12v12H8z', 'M4 16V6a2 2 0 0 1 2-2h10'];
+
+    // The API's limits (AssignmentLimits), as on the patient page's assign form.
+    var ASSIGN_FIELDS = [
+        { key: 'sets', label: 'sets', min: 1, max: 20 },
+        { key: 'reps', label: 'reps', min: 1, max: 100 },
+        { key: 'frequencyPerWeek', label: 'perWeek', min: 1, max: 7 },
+        { key: 'durationMinutes', label: 'minutes', min: 1, max: 120 }
+    ];
     var CHECK_ICON = ['M20 6 9 17l-5-5'];
+
+    // Request cards come five at a time (AssistantController.RequestPageSize).
+    var PAGE_SIZE = 5;
 
     // **bold** inside a line; everything else stays plain text.
     function appendInline(el, line) {
@@ -97,6 +112,7 @@
         var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
         var text = pane.dataset;
         var pending = null;   // { controller, item } while a question is out
+        var cardCount = 0;    // for unique input ids
 
         // ---- Open, close, wide ----------------------------------------------
 
@@ -180,13 +196,467 @@
             content.appendChild(dots);
         }
 
-        function showAnswer(content, answer) {
+        // ---- Proposal cards ---------------------------------------------------
+
+        function status(card, message, kind) {
+            var p = card.querySelector('.assistant-card-status');
+            if (!p) {
+                p = document.createElement('p');
+                p.className = 'assistant-card-status';
+                p.setAttribute('role', 'status');
+                card.appendChild(p);
+            }
+            p.className = 'assistant-card-status' + (kind ? ' is-' + kind : '');
+            p.textContent = message;
+            return p;
+        }
+
+        // Exercise, patient, the numbers (editable), Confirm and Cancel.
+        function assignmentCard(proposal) {
+            var card = document.createElement('form');
+            card.className = 'assistant-card';
+
+            var title = document.createElement('p');
+            title.className = 'assistant-card-title';
+            title.dir = 'auto';
+            title.textContent = proposal.exerciseName;
+            card.appendChild(title);
+
+            var sub = document.createElement('p');
+            sub.className = 'assistant-card-sub';
+            sub.dir = 'auto';
+            sub.textContent = text.assignTo.replace('{0}', function () { return proposal.patientName; });
+            card.appendChild(sub);
+
+            var fields = document.createElement('fieldset');
+            fields.className = 'assistant-card-fields';
+            var inputs = {};
+            ASSIGN_FIELDS.forEach(function (f, i) {
+                var wrap = document.createElement('div');
+                var id = 'plAssistantCard' + (++cardCount) + '-' + i;
+                var label = document.createElement('label');
+                label.htmlFor = id;
+                label.textContent = text[f.label];
+                var input = document.createElement('input');
+                input.type = 'number';
+                input.id = id;
+                input.className = 'form-input';
+                input.inputMode = 'numeric';
+                input.required = true;
+                input.min = f.min;
+                input.max = f.max;
+                input.step = 1;
+                input.value = proposal[f.key];
+                inputs[f.key] = input;
+                wrap.appendChild(label);
+                wrap.appendChild(input);
+                fields.appendChild(wrap);
+            });
+            card.appendChild(fields);
+
+            var actions = document.createElement('div');
+            actions.className = 'assistant-card-actions';
+            var cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'btn btn-ghost';
+            cancel.textContent = text.cancel;
+            var confirm = document.createElement('button');
+            confirm.type = 'submit';
+            confirm.className = 'btn btn-primary';
+            confirm.textContent = text.confirm;
+            actions.appendChild(cancel);
+            actions.appendChild(confirm);
+            card.appendChild(actions);
+
+            function finish(message, kind) {
+                fields.disabled = true;
+                actions.remove();
+                return status(card, message, kind);
+            }
+
+            cancel.addEventListener('click', function () {
+                finish(text.cancelled);
+            });
+
+            card.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                if (!card.reportValidity()) return;
+                confirm.disabled = true;
+                cancel.disabled = true;
+                fields.disabled = true;
+                status(card, text.assigning);
+                var body = {
+                    patientId: proposal.patientId,
+                    exerciseId: proposal.exerciseId,
+                    therapistName: proposal.therapistName,
+                    frequencyPerDay: proposal.frequencyPerDay
+                };
+                ASSIGN_FIELDS.forEach(function (f) { body[f.key] = parseInt(inputs[f.key].value, 10); });
+                try {
+                    var res = await fetch(text.assignUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    if (res.status === 401) { window.location.reload(); return; }
+                    var data = await res.json().catch(function () { return null; });
+                    if (!res.ok) throw new Error((data && data.message) || text.assignError);
+                    var done = finish(text.assigned, 'done');
+                    if (data && data.patientUrl) {
+                        var link = document.createElement('a');
+                        link.href = data.patientUrl;
+                        link.textContent = text.openPatient;
+                        done.appendChild(link);
+                    }
+                } catch (err) {
+                    // Still a card: the user can fix the numbers or try again.
+                    confirm.disabled = false;
+                    cancel.disabled = false;
+                    fields.disabled = false;
+                    status(card, err.message && err.name === 'Error' ? err.message : text.assignError, 'error');
+                }
+            });
+
+            return card;
+        }
+
+        // ---- Request cards ----------------------------------------------------
+
+        // Clinic time, like the rest of the panel ("Wed, Nov 11, 14:00"), with Western digits.
+        var locale = document.documentElement.lang === 'ar' ? 'ar-u-nu-latn' : 'en-US';
+        var timeFormat = new Intl.DateTimeFormat(
+            locale,
+            { timeZone: text.timeZone, weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+        function when(iso) {
+            var d = new Date(iso);
+            return isNaN(d.getTime()) ? '' : timeFormat.format(d);
+        }
+
+        function isolate(value) {
+            var bdi = document.createElement('bdi');
+            bdi.textContent = value;
+            return bdi;
+        }
+
+        function postJson(url, body) {
+            return fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(body)
+            });
+        }
+
+        // A pending request: who, when, with whom. With a decision (Sina prepared one
+        // action for a request the user named) the card offers that action and Cancel; in
+        // the queue it offers Reject and Accept. Either way the tap posts to
+        // AssistantController.Decide, the same API calls as the Requests page.
+        function requestCard(req, decision) {
+            var card = document.createElement('div');
+            card.className = 'assistant-card assistant-request';
+
+            var row = document.createElement('div');
+            row.className = 'assistant-request-row';
+            var info = document.createElement('div');
+            info.className = 'assistant-request-info';
+            // Names in <bdi>: an Arabic name keeps its own direction without pulling the
+            // line to the other side of the card.
+            var title = document.createElement('p');
+            title.className = 'assistant-card-title';
+            title.appendChild(isolate(req.patientName));
+            info.appendChild(title);
+            var sub = document.createElement('p');
+            sub.className = 'assistant-card-sub';
+            sub.appendChild(document.createTextNode(when(req.scheduledAt) + ' · '));
+            sub.appendChild(isolate(req.therapistName));
+            info.appendChild(sub);
+            if (req.rescheduleFrom) {
+                var from = document.createElement('p');
+                from.className = 'assistant-card-sub';
+                from.textContent = text.rescheduleFrom.replace('{0}', function () { return when(req.rescheduleFrom); });
+                info.appendChild(from);
+            }
+            row.appendChild(info);
+
+            var actions = document.createElement('div');
+            actions.className = 'assistant-card-actions';
+            function button(label, cls, choice) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-sm ' + cls;
+                b.textContent = label;
+                if (choice) b.addEventListener('click', function () { decide(choice); });
+                actions.appendChild(b);
+                return b;
+            }
+            var accept = text.accept, reject = text.reject;
+            if (decision) {
+                button(text.cancel, 'btn-ghost').addEventListener('click', function () {
+                    actions.remove();
+                    status(card, text.cancelled);
+                });
+                if (decision === 'accept') button(accept, 'btn-primary', 'accept');
+                else button(reject, 'btn-danger', 'decline');
+            } else {
+                button(reject, 'btn-danger-outline', 'decline');
+                button(accept, 'btn-primary', 'accept');
+            }
+            row.appendChild(actions);
+            card.appendChild(row);
+
+            function setBusy(busy) {
+                actions.querySelectorAll('button').forEach(function (b) { b.disabled = busy; });
+            }
+
+            async function decide(choice) {
+                // In the queue Reject sits next to Accept: ask first, as the Requests page does.
+                // A card Sina prepared for "decline …" is already that question.
+                if (choice === 'decline' && !decision && !window.confirm(text.rejectConfirm)) return;
+                setBusy(true);
+                status(card, text.saving);
+                try {
+                    var res = await postJson(text.decideUrl, { appointmentId: req.appointmentId, decision: choice });
+                    if (res.status === 401) { window.location.reload(); return; }
+                    var data = await res.json().catch(function () { return null; });
+                    if (res.status === 409) {
+                        // Someone else decided it, or it expired: say so and let it drop out.
+                        actions.remove();
+                        card.classList.add('is-gone');
+                        status(card, (data && data.message) || text.decideError);
+                        return;
+                    }
+                    if (!res.ok) throw new Error((data && data.message) || text.decideError);
+                    actions.remove();
+                    status(card, choice === 'accept' ? text.accepted : text.rejected, 'done');
+                } catch (err) {
+                    setBusy(false);
+                    status(card, err.message && err.name === 'Error' ? err.message : text.decideError, 'error');
+                }
+            }
+
+            return card;
+        }
+
+        // The queue: up to five request cards, "Show 5 more" (AssistantController.MoreRequests,
+        // the same filter, no model call) and a link to the Requests page. Requests that
+        // already have their own card in this answer are left out.
+        function requestQueue(proposal, skip) {
+            var group = document.createElement('div');
+            group.className = 'assistant-requests';
+            var cards = document.createElement('div');
+            group.appendChild(cards);
+            var shown = [];
+
+            function add(requests) {
+                (requests || []).forEach(function (req) {
+                    shown.push(req.appointmentId);
+                    if (!skip[req.appointmentId]) cards.appendChild(requestCard(req));
+                });
+            }
+            add(proposal.requests);
+
+            var footer = document.createElement('div');
+            footer.className = 'assistant-requests-footer';
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'btn btn-ghost btn-sm';
+            var error = document.createElement('p');
+            error.className = 'assistant-card-status is-error';
+            error.setAttribute('role', 'status');
+            error.hidden = true;
+            var link = document.createElement('a');
+            link.href = text.requestsUrl;
+            link.textContent = text.openRequests;
+
+            function syncMore(remaining) {
+                more.hidden = !(remaining > 0);
+                more.textContent = text.showMore.replace('{0}', String(Math.min(PAGE_SIZE, remaining)));
+            }
+            syncMore(proposal.remaining);
+
+            more.addEventListener('click', async function () {
+                more.disabled = true;
+                error.hidden = true;
+                try {
+                    var res = await postJson(text.moreRequestsUrl, {
+                        shown: shown, day: proposal.day || null, therapistIds: proposal.therapistIds || null
+                    });
+                    if (res.status === 401) { window.location.reload(); return; }
+                    var data = await res.json().catch(function () { return null; });
+                    if (!res.ok || !data) throw new Error((data && data.message) || text.moreError);
+                    add(data.requests);
+                    syncMore(data.remaining);
+                } catch (err) {
+                    error.textContent = err.message && err.name === 'Error' ? err.message : text.moreError;
+                    error.hidden = false;
+                } finally {
+                    more.disabled = false;
+                }
+            });
+
+            footer.appendChild(more);
+            footer.appendChild(link);
+            group.appendChild(footer);
+            group.appendChild(error);
+            return group;
+        }
+
+        // ---- Openings cards ---------------------------------------------------
+
+        // The card's day is a clinic calendar date: format it as that date, not as an instant.
+        var dayFormat = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
+
+        function dayLabel(day) {
+            var d = new Date(day + 'T12:00:00Z');
+            return isNaN(d.getTime()) ? day : dayFormat.format(d);
+        }
+
+        function hourLabel(hour) {
+            return (hour < 10 ? '0' : '') + hour + ':00';
+        }
+
+        // One day of one therapist's schedule: the hours as chips (all ticked; untick any to
+        // leave it out), Cancel and Confirm. Confirm posts to AssistantController.Openings,
+        // which makes the schedule page's calls hour by hour.
+        function openingsCard(proposal) {
+            var opening = proposal.action === 'open';
+            var card = document.createElement('form');
+            card.className = 'assistant-card';
+
+            var title = document.createElement('p');
+            title.className = 'assistant-card-title';
+            title.textContent = (opening ? text.openDay : text.closeDay)
+                .replace('{0}', function () { return dayLabel(proposal.day); });
+            card.appendChild(title);
+            var sub = document.createElement('p');
+            sub.className = 'assistant-card-sub';
+            sub.appendChild(isolate(proposal.therapistName));
+            card.appendChild(sub);
+
+            var fields = document.createElement('fieldset');
+            fields.className = 'assistant-card-hours cn-chips';
+            var legend = document.createElement('legend');
+            legend.className = 'visually-hidden';
+            legend.textContent = text.hours;
+            fields.appendChild(legend);
+            var boxes = (proposal.hours || []).map(function (h) {
+                var chip = document.createElement('label');
+                chip.className = 'cn-chip';
+                var box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = true;
+                box.value = h.scheduledAt;
+                var span = document.createElement('span');
+                span.textContent = hourLabel(h.hour);
+                chip.appendChild(box);
+                chip.appendChild(span);
+                fields.appendChild(chip);
+                return { box: box, hour: h.hour, at: new Date(h.scheduledAt).getTime() };
+            });
+            card.appendChild(fields);
+
+            var actions = document.createElement('div');
+            actions.className = 'assistant-card-actions';
+            var cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'btn btn-ghost';
+            cancel.textContent = text.cancel;
+            var confirm = document.createElement('button');
+            confirm.type = 'submit';
+            confirm.className = 'btn btn-primary';
+            confirm.textContent = text.confirm;
+            actions.appendChild(cancel);
+            actions.appendChild(confirm);
+            card.appendChild(actions);
+
+            // Hours already done stay ticked but can't be sent again.
+            function setBusy(busy) {
+                confirm.disabled = busy;
+                cancel.disabled = busy;
+                boxes.forEach(function (b) { if (!b.done) b.box.disabled = busy; });
+            }
+
+            cancel.addEventListener('click', function () {
+                boxes.forEach(function (b) { b.box.disabled = true; });
+                actions.remove();
+                status(card, text.cancelled);
+            });
+
+            card.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var chosen = boxes.filter(function (b) { return b.box.checked && !b.done; });
+                if (!chosen.length) { status(card, text.pickHour, 'error'); return; }
+                setBusy(true);
+                status(card, text.saving);
+                try {
+                    var res = await postJson(text.openingsUrl, {
+                        therapistId: proposal.therapistId,
+                        action: proposal.action,
+                        slots: chosen.map(function (b) { return b.box.value; })
+                    });
+                    if (res.status === 401) { window.location.reload(); return; }
+                    var data = await res.json().catch(function () { return null; });
+                    if (!res.ok || !data) throw new Error((data && data.message) || text.scheduleError);
+
+                    var done = (data.done || []).map(function (iso) { return new Date(iso).getTime(); });
+                    chosen.forEach(function (b) { if (done.indexOf(b.at) >= 0) b.done = true; });
+                    var failed = chosen.filter(function (b) { return !b.done; });
+                    if (failed.length) {
+                        // The rest are done; these can be tried again.
+                        setBusy(false);
+                        boxes.forEach(function (b) { if (b.done) b.box.disabled = true; });
+                        status(card, text.hoursFailed.replace('{0}', failed.map(function (b) { return hourLabel(b.hour); }).join(', ')), 'error');
+                        return;
+                    }
+                    boxes.forEach(function (b) { b.box.disabled = true; });
+                    actions.remove();
+                    var p = status(card, opening ? text.hoursOpened : text.hoursClosed, 'done');
+                    if (data.scheduleUrl) {
+                        var link = document.createElement('a');
+                        link.href = data.scheduleUrl;
+                        link.textContent = text.openSchedule;
+                        p.appendChild(link);
+                    }
+                } catch (err) {
+                    setBusy(false);
+                    status(card, err.message && err.name === 'Error' ? err.message : text.scheduleError, 'error');
+                }
+            });
+
+            return card;
+        }
+
+        function showProposals(content, proposals) {
+            proposals = (proposals || []).filter(Boolean);
+            var own = {};
+            proposals.forEach(function (p) {
+                if (p.kind === 'requestDecision' && p.request) own[p.request.appointmentId] = true;
+            });
+            proposals.forEach(function (proposal) {
+                if (proposal.kind === 'assignment') content.appendChild(assignmentCard(proposal));
+                else if (proposal.kind === 'requestDecision' && proposal.request)
+                    content.appendChild(requestCard(proposal.request, proposal.decision));
+                else if (proposal.kind === 'requestQueue') content.appendChild(requestQueue(proposal, own));
+                else if (proposal.kind === 'openings') content.appendChild(openingsCard(proposal));
+            });
+        }
+
+        function showAnswer(content, answer, proposals) {
             content.textContent = '';
             var prose = document.createElement('div');
             prose.className = 'assistant-answer';
             prose.dir = 'auto';
             renderAnswer(prose, answer);
             content.appendChild(prose);
+            showProposals(content, proposals);
 
             var actions = document.createElement('div');
             actions.className = 'assistant-msg-actions';
@@ -270,7 +740,7 @@
                 if (!res.ok || !data) {
                     showError(content, (data && data.message) || text.error, question);
                 } else {
-                    showAnswer(content, data.text || '');
+                    showAnswer(content, data.text || '', data.proposals);
                 }
             } catch (e) {
                 if (e.name === 'AbortError') {

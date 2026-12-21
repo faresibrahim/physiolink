@@ -157,10 +157,10 @@
 
     @* --- Assistant ------------------------------------------------------ *@
     <section class="st-card" aria-labelledby="assistantTitle">
-        <h2 class="st-card-header" id="assistantTitle">@L["AI assistant"]</h2>
+        <h2 class="st-card-header" id="assistantTitle">@L["Sina"]</h2>
         <div class="st-card-body">
             <div class="st-switch-row">
-                <p class="st-hint st-switch-text" id="assistantHint">@L["Staff can ask about appointments in plain words. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider."]</p>
+                <p class="st-hint st-switch-text" id="assistantHint">@L["Sina is an AI assistant that answers staff questions about appointments. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider."]</p>
                 <form method="post" asp-action="UpdateAssistant" class="active-switch-form">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="enabled" value="@(Model.AssistantEnabled ? "false" : "true")" />

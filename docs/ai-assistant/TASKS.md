@@ -138,9 +138,13 @@ _Done when:_ disabling hides the button and blocks the endpoint; a therapist can
 
 _Done when:_ spelling variants find the right patient; the assistant asks "which Ahmad?" when two match.
 
-- [ ] **6. Progress and requests tools.** `get_patient_progress(patientId)` and `list_appointment_requests()`. _New: two tools. Depends on: 5._
+- [ ] **6. Progress, requests and dashboard tools.** `get_patient_progress(patientId)`, `list_appointment_requests(day?, therapist?)` and, for the Owner only, `get_clinic_overview()`. _New: three tools; the loop picks the tool list by role. Depends on: 5._
 
-_Done when:_ "how is Ahmad doing?" resolves the patient, then summarizes assignments and feedback ratings correctly; "any pending requests?" matches the panel's list.
+> - `get_clinic_overview` wraps the dashboard services (`GetAsync` + `GetInsightsAsync`): patients, therapists, active exercises, appointments today, the next 7 days booked/open, patients exercising, average effort, and per therapist: patients, booked, open. The dashboard endpoint is Owner-only, so the tool is only offered to an Owner AND checks the role itself (a tool list is not a security boundary). A therapist who asks "what is Mayra Handal's workload?" gets "only the owner can see that".
+> - `list_appointment_requests` returns `total` plus at most 5 requests (id, patient, therapist, day, time), soonest first, with optional day and therapist filters. The request's `Notes` is written by the patient: leave it out, or mark it as untrusted data.
+> - Therapist names go through the same Arabic-aware matching as patients (task 5).
+
+_Done when:_ "how is Ahmad doing?" resolves the patient, then summarizes assignments and feedback ratings correctly; "any pending requests?" matches the panel's count; as Owner, "what is Mayra Handal's workload?" gives her patients, booked and open hours for the next 7 days; as a therapist the same question is refused.
 
 ---
 
@@ -150,9 +154,21 @@ _Done when:_ "how is Ahmad doing?" resolves the patient, then summarizes assignm
 
 > **Learn:** why the human tap sits between "the model decided" and "the database changed".
 > **Prompt:**
-> Implement task 7. `propose_assignment` validates inputs (ranges, patient in scope, exercise visible) and returns a proposal DTO; it writes nothing. The loop returns proposals alongside the reply. The panel renders a card (patient, exercise, sets x reps, per week) with Confirm, Cancel and inline edit of the numbers. Confirm calls the existing assign endpoint. Arabic and English labels. Exercise matching handles Arabic/English names from the 400+ library.
+> Implement task 7. The assign endpoint has no validator for sets, reps or frequency today: add one (FluentValidation, auto-registered) so the panel's form and Sina both meet the same limits. `propose_assignment` validates inputs (ranges, patient in scope, exercise visible) and returns a proposal DTO; it writes nothing. The loop returns proposals alongside the reply. The panel renders a card (patient, exercise, sets x reps, per week) with Confirm, Cancel and inline edit of the numbers. Confirm calls the existing assign endpoint. Arabic and English labels. Exercise matching handles Arabic/English names from the 400+ library.
 
 _Done when:_ "assign squats 3 sets of 10 to Ahmad" shows the right card; Confirm creates the assignment and the existing push notification fires; Cancel changes nothing; a proposal for an out-of-scope patient is refused by the tool.
+
+- [ ] **7a. Proposals: confirm or decline appointment requests.** `propose_request_decision(appointmentId, accept|decline)`. _Reuses: the proposal card from 7, `PUT appointments/{id}/accept` and `/reject`. Depends on: 6, 7._
+
+> **Many requests (e.g. 20):** Sina never lists them all. It answers with the count and how they split ("20 requests: 8 tomorrow, 12 later this week; 11 for Mayra"), then shows cards for the 5 soonest, each with Confirm and Decline, plus "Show 5 more" (the next page from the same tool, no model call) and "Open Requests" (the panel's Requests page, for working through many). The user can narrow it in words: "only tomorrow's", "Mayra's". No "confirm all" button: every confirm is one tap on one named request, so nothing is accepted by mistake. A request taken by someone else meanwhile fails at the endpoint; the card says so and drops out.
+
+_Done when:_ with 20 pending requests Sina shows the summary and 5 cards; Show 5 more adds the next 5; Confirm and Decline go through the same endpoints as the Requests page (the patient gets the same notification); a request outside the therapist's patients is refused by the tool.
+
+- [ ] **7b. Proposals: manage openings.** `propose_openings(day, hours[], therapist?)` and `propose_close_openings(day, hours[], therapist?)`. _Reuses: the proposal card, `POST/DELETE therapists/{id}/slots`. Depends on: 7._
+
+> "Sina, add an opening on Thursday at 12 pm" → card "Open Thursday 24 Dec, 12:00" → Confirm creates the slot. One day per card, up to the clinic's opening hours ("open Thursday 9 to 1" is one card with 4 hours). A therapist manages only their own openings (no therapist parameter is used); the Owner names the therapist, matched like a patient name. The tool checks what the endpoint will refuse (not on the hour, outside working hours, in the past, already open, a booked or requested slot to close) and says so before showing a card.
+
+_Done when:_ the sentence above opens exactly that slot for the signed-in therapist; hours outside working hours are refused with the clinic's hours; closing a booked slot is refused; the Owner can open hours for a named therapist and a therapist cannot.
 
 - [ ] **8. Proposal: book an appointment.** `propose_appointment(...)` following the existing slot flow. _Depends on: 7, Session 0 answer on how booking works._
 

@@ -834,6 +834,18 @@ public class ApiClient
     public Task<bool> RejectAppointmentRequestAsync(Guid id)
         => ExecuteWithRefreshAsync(c => c.PutAsync($"api/v1/admin/appointments/{id}/reject", null));
 
+    // The assistant's request cards: like the two calls above, but a request someone else
+    // already decided (or that expired) is told apart from a failure, so the card can say so.
+    public async Task<RequestDecisionResult> DecideAppointmentRequestAsync(Guid id, bool accept)
+    {
+        var url = $"api/v1/admin/appointments/{id}/{(accept ? "accept" : "reject")}";
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PutAsync(url, null));
+        if (response.IsSuccessStatusCode) return RequestDecisionResult.Done;
+        return response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict
+            ? RequestDecisionResult.NotPending
+            : RequestDecisionResult.Failed;
+    }
+
     // Cancels a previously-confirmed appointment (-> CancelledByClinic, slot freed).
     // Distinct from CancelAppointmentAsync which soft-deletes via the legacy endpoint.
     public Task<bool> CancelConfirmedAppointmentAsync(Guid id)

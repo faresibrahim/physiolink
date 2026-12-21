@@ -23,7 +23,7 @@ public class AssistantController(
         if (!await clinicSettings.IsAssistantEnabledAsync(ct))
             return StatusCode(StatusCodes.Status403Forbidden, new
             {
-                message = "The assistant is turned off for this clinic.",
+                message = "Sina is turned off for this clinic.",
                 code = "assistant_disabled"
             });
 

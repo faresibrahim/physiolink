@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using PhysioLink.Application.Assistant;
+using PhysioLink.Domain.Entities;
 
 namespace PhysioLink.Tests.Assistant;
 
@@ -15,7 +16,7 @@ public class AssistantServiceTests
     private static ChatTurn Says(string text) => new(ChatRole.Assistant, Text: text);
 
     private static AssistantService Service(ILlmClient llm, params IAssistantTool[] tools) =>
-        new(llm, tools, NullLogger<AssistantService>.Instance);
+        new(llm, tools, new FakeClinicService(Guid.NewGuid(), role: ProfileRoles.Owner), new AssistantProposals(), NullLogger<AssistantService>.Instance);
 
     // The tool result the model was sent on its second round.
     private static ToolResult SentBack(FakeLlmClient llm) => Assert.Single(llm.Seen[1][^1].ToolResults!);
@@ -64,7 +65,7 @@ public class AssistantServiceTests
         using var loggers = new LoggerFactory([logs]);
         var llm = new FakeLlmClient(Asks("broken", new { patient = "Ahmad" }), Says("I couldn't get that."));
         var broken = new FakeTool("broken", _ => throw new Exception("secret db detail"));
-        var service = new AssistantService(llm, [broken], loggers.CreateLogger<AssistantService>());
+        var service = new AssistantService(llm, [broken], new FakeClinicService(Guid.NewGuid(), role: ProfileRoles.Owner), new AssistantProposals(), loggers.CreateLogger<AssistantService>());
 
         await service.AskAsync("how is Ahmad?", "system", default);
 

@@ -175,6 +175,17 @@ builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(As
 builder.Services.AddSingleton(new AnthropicClient());           // reads ANTHROPIC_API_KEY
 builder.Services.AddSingleton<ILlmClient, AnthropicLlmClient>();
 builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();
+builder.Services.AddScoped<IAssistantTool, SearchPatientsTool>();
+builder.Services.AddScoped<IAssistantTool, GetPatientProgressTool>();
+builder.Services.AddScoped<IAssistantTool, ListAppointmentRequestsTool>();
+builder.Services.AddScoped<IAssistantTool, GetClinicOverviewTool>();
+builder.Services.AddScoped<IAssistantTool, SearchExercisesTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeAssignmentTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeRequestDecisionTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeOpeningsTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeCloseOpeningsTool>();
+// One per request: the cards the tools prepare travel back with the reply.
+builder.Services.AddScoped<AssistantProposals>();
 builder.Services.AddScoped<AssistantService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 

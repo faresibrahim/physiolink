@@ -109,11 +109,15 @@ public sealed class Panel : WebApplicationFactory<Program>
     }
 
     // As assistant.js does it, from a page of the panel.
-    public async Task<HttpResponseMessage> AskAssistantAsync(string? message, string page = "/Patients", Action? afterPage = null)
+    public Task<HttpResponseMessage> AskAssistantAsync(string? message, string page = "/Patients", Action? afterPage = null)
+        => PostJsonAsync("/Assistant/Send", new { message }, page, afterPage);
+
+    // A script's JSON POST: the anti-forgery token from a page, in the header.
+    public async Task<HttpResponseMessage> PostJsonAsync(string path, object body, string page = "/Patients", Action? afterPage = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/Assistant/Send")
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
-            Content = JsonContent.Create(new { message })
+            Content = JsonContent.Create(body)
         };
         request.Headers.Add("RequestVerificationToken", await AntiForgeryTokenAsync(page));
         request.Headers.Add("Accept", "application/json");

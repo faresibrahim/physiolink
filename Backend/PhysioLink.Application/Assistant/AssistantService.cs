@@ -1,21 +1,32 @@
 using Microsoft.Extensions.Logging;
+using PhysioLink.Application.Interfaces;
 
 namespace PhysioLink.Application.Assistant;
 
-public record AssistantReply(string Text, IReadOnlyList<string> ToolsUsed);
+// Proposals: what the user is asked to confirm (cards in the panel). Empty for most replies.
+public record AssistantReply(string Text, IReadOnlyList<string> ToolsUsed, IReadOnlyList<AssistantProposal> Proposals);
 
-public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools, ILogger<AssistantService> logger)
+public class AssistantService(
+    ILlmClient llm,
+    IEnumerable<IAssistantTool> tools,
+    ICurrentClinicService current,
+    AssistantProposals proposals,
+    ILogger<AssistantService> logger)
 {
     private const int MaxRounds = 6;   // safety cap: a confused model can't loop forever
 
-    // Name -> tool. ToDictionary throws at startup if two tools share a name.
-    private readonly Dictionary<string, IAssistantTool> _tools = tools.ToDictionary(t => t.Definition.Name);
+    // Name -> tool, only those offered to the signed-in role. ToDictionary throws if two
+    // tools share a name. A call to a tool left out here is answered as unknown.
+    private readonly Dictionary<string, IAssistantTool> _tools = tools
+        .Where(t => t.Roles is not { } roles || roles.Contains(current.GetCurrentRole() ?? ""))
+        .ToDictionary(t => t.Definition.Name);
 
     public async Task<AssistantReply> AskAsync(string userText, string systemPrompt, CancellationToken ct)
     {
         var definitions = _tools.Values.Select(t => t.Definition).ToList();
         var history = new List<ChatTurn> { new(ChatRole.User, Text: userText) };
         var toolsUsed = new List<string>();
+        proposals.Clear();
 
         for (var round = 0; round < MaxRounds; round++)
         {
@@ -25,7 +36,7 @@ public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools,
 
             // 2. No tool requests means this is the final answer.
             if (turn.ToolCalls is not { Count: > 0 })
-                return new AssistantReply(turn.Text ?? "", toolsUsed);
+                return new AssistantReply(turn.Text ?? "", toolsUsed, proposals.Items.ToList());
 
             // 3. Run every requested tool and collect the results.
             var results = new List<ToolResult>();
@@ -39,8 +50,9 @@ public class AssistantService(ILlmClient llm, IEnumerable<IAssistantTool> tools,
             history.Add(new ChatTurn(ChatRole.User, ToolResults: results));
         }
 
+        // No cards from an unfinished answer: the user could not tell what they were for.
         return new AssistantReply(
-            "I couldn't finish that request. Please try again with a simpler question.", toolsUsed);
+            "I couldn't finish that request. Please try again with a simpler question.", toolsUsed, []);
     }
 
     private async Task<ToolResult> RunToolAsync(ToolCall call, CancellationToken ct)

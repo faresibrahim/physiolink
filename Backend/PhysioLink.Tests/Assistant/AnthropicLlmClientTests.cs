@@ -5,6 +5,7 @@ using Anthropic;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using PhysioLink.Application.Assistant;
+using PhysioLink.Domain.Entities;
 using PhysioLink.Infrastructure.Assistant;
 
 namespace PhysioLink.Tests.Assistant;
@@ -55,7 +56,8 @@ public class AnthropicLlmClientTests
     {
         var sdk = new AnthropicClient { HttpClient = new HttpClient(api), ApiKey = "not-a-real-key", MaxRetries = 0 };
         var options = Options.Create(new AssistantOptions { Model = "model-from-config", MaxTokens = 321 });
-        return new AssistantService(new AnthropicLlmClient(sdk, options), tools, NullLogger<AssistantService>.Instance);
+        return new AssistantService(new AnthropicLlmClient(sdk, options), tools,
+            new FakeClinicService(Guid.NewGuid(), role: ProfileRoles.Owner), new AssistantProposals(), NullLogger<AssistantService>.Instance);
     }
 
     // A Messages API response holding one content block.

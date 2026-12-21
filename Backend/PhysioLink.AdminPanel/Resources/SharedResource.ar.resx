@@ -2455,9 +2455,6 @@
   <data name="Go to the home page" xml:space="preserve">
     <value>الذهاب إلى الصفحة الرئيسية</value>
   </data>
-  <data name="Assistant" xml:space="preserve">
-    <value>المساعد</value>
-  </data>
   <data name="Send" xml:space="preserve">
     <value>إرسال</value>
   </data>
@@ -2485,9 +2482,6 @@
   <data name="Do I have anything this afternoon?" xml:space="preserve">
     <value>هل لدي مواعيد بعد الظهر؟</value>
   </data>
-  <data name="Message the assistant" xml:space="preserve">
-    <value>اكتب رسالة للمساعد</value>
-  </data>
   <data name="New chat" xml:space="preserve">
     <value>محادثة جديدة</value>
   </data>
@@ -2506,25 +2500,97 @@
   <data name="Stopped." xml:space="preserve">
     <value>تم الإيقاف.</value>
   </data>
-  <data name="AI assistant" xml:space="preserve">
-    <value>المساعد الذكي</value>
-  </data>
-  <data name="Staff can ask about appointments in plain words. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider." xml:space="preserve">
-    <value>يمكن للطاقم السؤال عن المواعيد بكلمات بسيطة. تُرسل أسئلتهم وبيانات العيادة اللازمة للإجابة إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
-  </data>
   <data name="On" xml:space="preserve">
     <value>مفعّل</value>
   </data>
   <data name="Off" xml:space="preserve">
     <value>متوقف</value>
   </data>
-  <data name="The assistant is on." xml:space="preserve">
-    <value>تم تفعيل المساعد.</value>
+  <data name="Sina" xml:space="preserve">
+    <value>سينا</value>
   </data>
-  <data name="The assistant is off." xml:space="preserve">
-    <value>تم إيقاف المساعد.</value>
+  <data name="Message Sina" xml:space="preserve">
+    <value>اكتب رسالة إلى سينا</value>
   </data>
-  <data name="Could not change the assistant setting. Please try again." xml:space="preserve">
-    <value>تعذّر تغيير إعداد المساعد. يرجى المحاولة مرة أخرى.</value>
+  <data name="Sina is an AI assistant that answers staff questions about appointments. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider." xml:space="preserve">
+    <value>سينا مساعد ذكي يجيب عن أسئلة الطاقم حول المواعيد. تُرسل أسئلتهم وبيانات العيادة اللازمة للإجابة إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
+  </data>
+  <data name="Sina is on." xml:space="preserve">
+    <value>تم تفعيل سينا.</value>
+  </data>
+  <data name="Sina is off." xml:space="preserve">
+    <value>تم إيقاف سينا.</value>
+  </data>
+  <data name="Could not turn Sina on or off. Please try again." xml:space="preserve">
+    <value>تعذّر تفعيل سينا أو إيقافه. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Assign to {0}" xml:space="preserve">
+    <value>تعيين لـ {0}</value>
+  </data>
+  <data name="Assigning…" xml:space="preserve">
+    <value>جارٍ التعيين…</value>
+  </data>
+  <data name="Exercise assigned." xml:space="preserve">
+    <value>تم تعيين التمرين.</value>
+  </data>
+  <data name="Cancelled. Nothing was saved." xml:space="preserve">
+    <value>أُلغي. لم يُحفظ شيء.</value>
+  </data>
+  <data name="Open patient" xml:space="preserve">
+    <value>فتح ملف المريض</value>
+  </data>
+  <data name="Could not assign the exercise. Please try again." xml:space="preserve">
+    <value>تعذّر تعيين التمرين. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Check the numbers and try again." xml:space="preserve">
+    <value>تحقّق من الأرقام وحاول مرة أخرى.</value>
+  </data>
+  <data name="Request accepted." xml:space="preserve">
+    <value>تم قبول الطلب.</value>
+  </data>
+  <data name="Request rejected." xml:space="preserve">
+    <value>تم رفض الطلب.</value>
+  </data>
+  <data name="Could not update the request. Please try again." xml:space="preserve">
+    <value>تعذّر تحديث الطلب. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="This request was already decided or is no longer pending." xml:space="preserve">
+    <value>تم البت في هذا الطلب مسبقًا أو لم يعد قيد الانتظار.</value>
+  </data>
+  <data name="Show {0} more" xml:space="preserve">
+    <value>عرض {0} أخرى</value>
+  </data>
+  <data name="Could not load more requests. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل المزيد من الطلبات. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open Requests" xml:space="preserve">
+    <value>فتح الطلبات</value>
+  </data>
+  <data name="Open hours on {0}" xml:space="preserve">
+    <value>فتح ساعات يوم {0}</value>
+  </data>
+  <data name="Close hours on {0}" xml:space="preserve">
+    <value>إغلاق ساعات يوم {0}</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>الساعات</value>
+  </data>
+  <data name="Choose at least one hour." xml:space="preserve">
+    <value>اختر ساعة واحدة على الأقل.</value>
+  </data>
+  <data name="Hours opened." xml:space="preserve">
+    <value>تم فتح الساعات.</value>
+  </data>
+  <data name="Hours closed." xml:space="preserve">
+    <value>تم إغلاق الساعات.</value>
+  </data>
+  <data name="Not done: {0}. Please try again." xml:space="preserve">
+    <value>لم يتم: {0}. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Could not change the schedule. Please try again." xml:space="preserve">
+    <value>تعذّر تغيير الجدول. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open schedule" xml:space="preserve">
+    <value>فتح الجدول</value>
   </data>
 </root>

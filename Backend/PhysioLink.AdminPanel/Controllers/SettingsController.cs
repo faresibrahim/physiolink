@@ -201,11 +201,11 @@ public class SettingsController : BaseController
         if (await _apiClient.SetAssistantEnabledAsync(enabled))
         {
             _assistantSwitch.Forget(User);
-            TempData["SuccessMessage"] = enabled ? "The assistant is on." : "The assistant is off.";
+            TempData["SuccessMessage"] = enabled ? "Sina is on." : "Sina is off.";
         }
         else
         {
-            TempData["ErrorMessage"] = "Could not change the assistant setting. Please try again.";
+            TempData["ErrorMessage"] = "Could not turn Sina on or off. Please try again.";
         }
         return RedirectToAction(nameof(Index));
     }

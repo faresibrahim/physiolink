@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PhysioLink.Application.Common;
 using PhysioLink.Application.DTOs;
 using PhysioLink.Application.DTOs.Patients;
 using PhysioLink.Application.Exceptions;
@@ -24,6 +25,29 @@ namespace PhysioLink.Infrastructure.Services
             _dbContext = dbContext;
             _currentClinicService = currentClinicService;
             _passwordHasher = passwordHasher;
+        }
+
+        public async Task<PatientNameSearchResult> SearchByNameAsync(string query, int max, CancellationToken ct = default)
+        {
+            // The clinic and therapist query filters decide whose names are loaded. Names
+            // only: matching needs the spelling rules in NameMatching, which SQL can't do.
+            var candidates = await _dbContext.Patients.AsNoTracking()
+                .Select(p => new PatientNameMatchDto
+                {
+                    PatientId = p.PatientId,
+                    FullName = p.FirstName + " " + p.LastName,
+                    IsActive = p.IsActive,
+                    TherapistName = p.TherapistId != null
+                        ? _dbContext.Therapists
+                            .Where(t => t.TherapistId == p.TherapistId)
+                            .Select(t => t.FirstName + " " + t.LastName)
+                            .FirstOrDefault()
+                        : null
+                })
+                .ToListAsync(ct);
+
+            var found = NameMatching.Find(candidates, p => p.FullName, query, max);
+            return new PatientNameSearchResult(found.Kind.ToString(), found.Total, found.Items);
         }
 
         public async Task<PagedResult<PatientDto>> GetAllAsync(int page, int pageSize, Guid? therapistId, string? search = null)
