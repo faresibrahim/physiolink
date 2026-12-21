@@ -52,6 +52,24 @@ public class AnthropicLlmClientTests
         Assert.Equal("tool_result", carrier.GetProperty("type").GetString());
     }
 
+    [Fact]
+    public async Task Earlier_answers_go_on_the_wire_as_plain_assistant_text()
+    {
+        var api = new ScriptedApi(Reply("end_turn", """{"type":"text","text":"Tomorrow you have 2."}"""));
+        List<ChatTurn> earlier =
+        [
+            new(ChatRole.User, Text: "How many today?"),
+            new(ChatRole.Assistant, Text: "You have 3 today.")
+        ];
+
+        await Service(api).AskAsync(earlier, "and tomorrow?", "system", default);
+
+        var messages = Assert.Single(api.Requests).GetProperty("messages").EnumerateArray().ToList();
+        Assert.Equal(["user", "assistant", "user"], messages.Select(m => m.GetProperty("role").GetString()));
+        Assert.Contains("You have 3 today.", messages[1].GetProperty("content").GetRawText());
+        Assert.DoesNotContain("tool_use", messages[1].GetRawText());
+    }
+
     private static AssistantService Service(ScriptedApi api, params IAssistantTool[] tools)
     {
         var sdk = new AnthropicClient { HttpClient = new HttpClient(api), ApiKey = "not-a-real-key", MaxRetries = 0 };

@@ -174,6 +174,8 @@ _Done when:_ the sentence above opens exactly that slot for the signed-in therap
 
 _Done when:_ booking by sentence shows a card, Confirm goes through the same endpoint and rules as the panel (no double booking).
 
+> **Built:** `propose_appointment(patientId, day, hour, therapist?, title?)` finds the open slot in the list the New Appointment modal offers (`GetAvailableSlotsAsync`) and adds one card; it writes nothing. A therapist books only into their own schedule; the owner gets the patient's therapist unless they name another. Refused before a card: a patient out of scope or inactive, a therapist on leave, a past hour. An hour that isn't open lists that day's open hours, or the next 5 in 14 days, so the model asks which one. Confirm posts `admin/appointments` with the SlotId (`AssistantController.Book`), which claims the slot only while it is open, so a second card for the same hour gets 409 and says the time is gone. The patient gets the confirmed push, as from the modal.
+
 - [ ] **9. Audit log and observability.** `AssistantLog` per request: profile, tools called, outcome, tokens, latency (message text only if you decide to keep it). Owner can view it. Errors to Sentry. _New: entity, migration, owner view._
 
 _Done when:_ every confirmed action is traceable to a profile and a conversation.
@@ -185,6 +187,10 @@ _Done when:_ every confirmed action is traceable to a profile and a conversation
 - [ ] **10. Conversation UX.** Keep the last N turns, clear chat, streaming replies, quick-action chips. _Modifies: endpoint, panel._
 
 _Done when:_ follow-ups work ("and tomorrow?"), replies stream in, the context stays small.
+
+> **Built (follow-ups):** the panel keeps the last 5 questions and answers in the page (never stored) and sends them with each question; the API checks them (`AssistantHistory`: whole exchanges, 10 messages, 16,000 characters) and puts them before the new question as text only, with no tool calls or results, so ids are looked up again. Each kept answer has one line naming its cards. New chat clears it. The welcome prompts show requests and openings. Streaming moved to 10b.
+
+- [ ] **10b. Streaming replies.** Show progress while Sina works ("Looking up patients…") and stream the final text. Most of the wait is tool rounds, not the answer's few sentences, so tool progress matters more than token streaming. _Needs: a streaming call in the LLM adapter, a server-sent-events endpoint in the API, the panel forwarding the stream (the profile-token refresh has to happen before the stream starts), and the script reading it; cards arrive at the end. Depends on: 10._
 
 - [ ] **11. Evals.** A file of 40+ phrases (Arabic, English, mixed, spelling variants, ambiguous names, out-of-scope asks) with the expected tool calls, and a runner that reports a pass rate. _New: test project folder._
 

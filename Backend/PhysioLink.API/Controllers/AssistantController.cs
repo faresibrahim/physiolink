@@ -13,7 +13,9 @@ using System.Threading.Tasks;
 public class AssistantController(
     AssistantService assistant, IOptions<AssistantOptions> options, IClinicSettingsService clinicSettings) : ControllerBase
 {
-    public record AskRequest(string Message);
+    // History: the chat so far, whole exchanges, oldest first (AssistantHistory). Kept by
+    // the panel in the page only.
+    public record AskRequest(string Message, List<HistoryTurn>? History = null);
 
     [HttpPost("messages")]
     public async Task<IActionResult> Ask(AskRequest request, CancellationToken ct)
@@ -29,6 +31,8 @@ public class AssistantController(
 
         if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > 2000)
             return BadRequest("Message is required and must be at most 2000 characters.");
+        if (AssistantHistory.Validate(request.History) is { } historyError)
+            return BadRequest(historyError);
 
         // The whole request gets a time limit, then we give up.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -40,7 +44,7 @@ public class AssistantController(
             var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz);
 
             var reply = await assistant.AskAsync(
-                request.Message, AssistantPrompts.Build(now), timeout.Token);
+                AssistantHistory.ToTurns(request.History), request.Message, AssistantPrompts.Build(now), timeout.Token);
 
             return Ok(reply);
         }

@@ -77,12 +77,15 @@ public class AnthropicLlmClient(AnthropicClient client, IOptions<AssistantOption
 
         foreach (var turn in history)
         {
-            if (turn.Role == ChatRole.Assistant)
+            if (turn.Role == ChatRole.Assistant && turn.ProviderState is List<ContentBlockParam> blocks)
             {
                 // Replay exactly what the model sent us (see ToChatTurn).
-                var blocks = turn.ProviderState as List<ContentBlockParam>
-                    ?? throw new InvalidOperationException("Assistant turn is missing its provider state.");
                 messages.Add(new AssistantMessageParam { Content = blocks });
+            }
+            else if (turn.Role == ChatRole.Assistant)
+            {
+                // An earlier answer in the chat (AssistantHistory): only its words came back.
+                messages.Add(new AssistantMessageParam { Content = turn.Text ?? "" });
             }
             else if (turn.ToolResults is { Count: > 0 })
             {

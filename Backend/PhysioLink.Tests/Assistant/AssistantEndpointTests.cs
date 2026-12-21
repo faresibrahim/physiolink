@@ -67,6 +67,42 @@ public class AssistantEndpointTests
         Assert.Equal(1, llm.Calls);
     }
 
+    [Fact]
+    public async Task Earlier_messages_reach_the_model_and_a_broken_history_is_refused()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        await clinic.SetAssistantAsync(true);
+        var session = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+        var llm = new FakeLlmClient(new ChatTurn(ChatRole.Assistant, Text: "Tomorrow you have 2."));
+        await using var api = clinic.Api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ILlmClient>();
+            services.AddSingleton<ILlmClient>(llm);
+        }));
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add(RateLimitingExtensions.InternalApiKeyHeader, ApiFactory.InternalApiKey);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+
+        var history = new[]
+        {
+            new { role = "user", text = "How many appointments today?" },
+            new { role = "assistant", text = "You have 3 today." }
+        };
+        var ok = await client.PostAsJsonAsync("api/v1/admin/assistant/messages", new { message = "and tomorrow?", history });
+
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var sent = Assert.Single(llm.Seen);
+        Assert.Equal(["How many appointments today?", "You have 3 today.", "and tomorrow?"], sent.Select(t => t.Text));
+        Assert.Equal([ChatRole.User, ChatRole.Assistant, ChatRole.User], sent.Select(t => t.Role));
+        Assert.Contains("\"historyText\":\"Tomorrow you have 2.\"", await ok.Content.ReadAsStringAsync());
+
+        // Half an exchange: refused before the model.
+        var broken = await client.PostAsJsonAsync("api/v1/admin/assistant/messages",
+            new { message = "and tomorrow?", history = history.Take(1) });
+        Assert.Equal(HttpStatusCode.BadRequest, broken.StatusCode);
+        Assert.Equal(1, llm.Calls);
+    }
+
     // Nothing checks this at startup, so that a typo can't take the whole API down.
     [Fact]
     public async Task The_shipped_settings_name_a_model()

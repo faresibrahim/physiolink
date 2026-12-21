@@ -29,8 +29,6 @@ public abstract class OpeningsTool(
     AssistantProposals proposals) : IAssistantTool
 {
     private const int MaxNameLength = 100;
-    // More than any clinic has, so the list can be read in one go.
-    private const int MaxTherapists = 200;
 
     private bool Opening => action == OpeningsProposal.Open;
 
@@ -158,35 +156,12 @@ public abstract class OpeningsTool(
         });
     }
 
-    // A therapist: themselves, and only themselves. The owner: one therapist by name.
-    private async Task<(TherapistDto? Therapist, string? Refusal)> FindTherapistAsync(string? query)
-    {
-        // Already scoped: a therapist's list is their own row.
-        var all = (await therapists.GetAllAsync(1, MaxTherapists)).Items;
-        string Name(TherapistDto x) => $"{x.FirstName} {x.LastName}";
-
-        if (current.GetCurrentRole() == ProfileRoles.Therapist)
-        {
-            var self = all.FirstOrDefault(x => x.TherapistId == current.GetCurrentTherapistId());
-            if (self is null)
-                return (null, "Error: this profile has no schedule.");
-            if (query is not null && NameMatching.Find([self], Name, query).Kind == NameMatching.MatchKind.None)
-                return (null, "Error: a therapist can open and close only their own hours. Only the owner can change " +
-                              "another therapist's schedule.");
-            return (self, null);
-        }
-
-        if (query is null)
-            return (null, "Error: name the therapist whose hours these are.");
-        var found = NameMatching.Find(all, Name, query, max: 10);
-        if (found.Kind == NameMatching.MatchKind.None)
-            return (null, "Error: no therapist with that name. The clinic's therapists: " +
-                          string.Join(", ", all.Select(Name)) + ".");
-        if (found.Items.Count > 1)
-            return (null, "Error: more than one therapist matches: " + string.Join(", ", found.Items.Select(Name)) +
-                          ". Ask the user which one.");
-        return (found.Items[0], null);
-    }
+    private Task<(TherapistDto? Therapist, string? Refusal)> FindTherapistAsync(string? query) =>
+        TherapistLookup.FindAsync(therapists, current, query,
+            othersRefusal: "Error: a therapist can open and close only their own hours. Only the owner can change " +
+                           "another therapist's schedule.",
+            fallback: null,
+            missingRefusal: "Error: name the therapist whose hours these are.");
 
     private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

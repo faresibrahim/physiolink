@@ -2,7 +2,9 @@
 // AssistantController.Send, which forwards it to the API as the unlocked profile.
 // The model's words are not trusted: answers are built from DOM nodes and text, never
 // innerHTML. Only a little formatting is understood (paragraphs, lists, **bold**).
-// The conversation is not stored anywhere: it names patients, and devices are shared.
+// The conversation is not stored anywhere: it names patients, and devices are shared. The
+// last few questions and answers live in this page only (chat below) and go back with each
+// new question, so follow-ups work; New chat or leaving the page forgets them.
 // A reply can carry proposals: cards Sina prepared. Nothing is saved until the user
 // presses a card's button, which posts to AssistantController.Assign (the same API call as
 // the patient page's assign form), AssistantController.Decide (the same calls as the
@@ -46,6 +48,11 @@
 
     // Request cards come five at a time (AssistantController.RequestPageSize).
     var PAGE_SIZE = 5;
+
+    // The API's AssistantHistory limits: five questions with their answers.
+    var MAX_HISTORY_TURNS = 10;
+    var MAX_HISTORY_TEXT = 4000;
+    var MAX_HISTORY_TOTAL = 16000;
 
     // **bold** inside a line; everything else stays plain text.
     function appendInline(el, line) {
@@ -113,6 +120,7 @@
         var text = pane.dataset;
         var pending = null;   // { controller, item } while a question is out
         var cardCount = 0;    // for unique input ids
+        var chat = [];        // [{ role: 'user' | 'assistant', text }], whole exchanges, oldest first
 
         // ---- Open, close, wide ----------------------------------------------
 
@@ -634,6 +642,95 @@
             return card;
         }
 
+        // A template with {0}, {1}... as nodes, each value isolated (names can be Arabic).
+        function fill(template, values) {
+            var frag = document.createDocumentFragment();
+            template.split(/(\{\d\})/).forEach(function (part) {
+                var m = /^\{(\d)\}$/.exec(part);
+                if (m) frag.appendChild(isolate(values[+m[1]] || ''));
+                else if (part) frag.appendChild(document.createTextNode(part));
+            });
+            return frag;
+        }
+
+        // One appointment in one open slot: when, who, the visit type, Cancel and Confirm.
+        // Confirm posts to AssistantController.Book, the New Appointment modal's call.
+        function appointmentCard(proposal) {
+            var card = document.createElement('form');
+            card.className = 'assistant-card';
+
+            var title = document.createElement('p');
+            title.className = 'assistant-card-title';
+            title.textContent = text.bookAt.replace('{0}', function () { return when(proposal.scheduledAt); });
+            card.appendChild(title);
+            var sub = document.createElement('p');
+            sub.className = 'assistant-card-sub';
+            sub.appendChild(fill(text.bookWith, [proposal.patientName, proposal.therapistName]));
+            card.appendChild(sub);
+            var visit = document.createElement('p');
+            visit.className = 'assistant-card-sub';
+            visit.appendChild(isolate(proposal.title));
+            card.appendChild(visit);
+
+            var actions = document.createElement('div');
+            actions.className = 'assistant-card-actions';
+            var cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'btn btn-ghost';
+            cancel.textContent = text.cancel;
+            var confirm = document.createElement('button');
+            confirm.type = 'submit';
+            confirm.className = 'btn btn-primary';
+            confirm.textContent = text.confirm;
+            actions.appendChild(cancel);
+            actions.appendChild(confirm);
+            card.appendChild(actions);
+
+            cancel.addEventListener('click', function () {
+                actions.remove();
+                status(card, text.cancelled);
+            });
+
+            card.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                confirm.disabled = true;
+                cancel.disabled = true;
+                status(card, text.booking);
+                try {
+                    var res = await postJson(text.bookUrl, {
+                        patientId: proposal.patientId,
+                        slotId: proposal.slotId,
+                        scheduledAt: proposal.scheduledAt,
+                        title: proposal.title
+                    });
+                    if (res.status === 401) { window.location.reload(); return; }
+                    var data = await res.json().catch(function () { return null; });
+                    if (res.status === 409) {
+                        // Taken meanwhile: nothing to retry on this card.
+                        actions.remove();
+                        card.classList.add('is-gone');
+                        status(card, (data && data.message) || text.bookError, 'error');
+                        return;
+                    }
+                    if (!res.ok) throw new Error((data && data.message) || text.bookError);
+                    actions.remove();
+                    var p = status(card, text.booked, 'done');
+                    if (data && data.appointmentsUrl) {
+                        var link = document.createElement('a');
+                        link.href = data.appointmentsUrl;
+                        link.textContent = text.openAppointments;
+                        p.appendChild(link);
+                    }
+                } catch (err) {
+                    confirm.disabled = false;
+                    cancel.disabled = false;
+                    status(card, err.message && err.name === 'Error' ? err.message : text.bookError, 'error');
+                }
+            });
+
+            return card;
+        }
+
         function showProposals(content, proposals) {
             proposals = (proposals || []).filter(Boolean);
             var own = {};
@@ -646,6 +743,7 @@
                     content.appendChild(requestCard(proposal.request, proposal.decision));
                 else if (proposal.kind === 'requestQueue') content.appendChild(requestQueue(proposal, own));
                 else if (proposal.kind === 'openings') content.appendChild(openingsCard(proposal));
+                else if (proposal.kind === 'appointment') content.appendChild(appointmentCard(proposal));
             });
         }
 
@@ -731,7 +829,7 @@
                         'Accept': 'application/json',
                         'RequestVerificationToken': token
                     },
-                    body: JSON.stringify({ message: question }),
+                    body: JSON.stringify({ message: question, history: chat.slice() }),
                     signal: controller.signal
                 });
                 // The session ended: reloading takes them to the picker or the login page.
@@ -741,6 +839,7 @@
                     showError(content, (data && data.message) || text.error, question);
                 } else {
                     showAnswer(content, data.text || '', data.proposals);
+                    remember(question, data.historyText || data.text || '');
                 }
             } catch (e) {
                 if (e.name === 'AbortError') {
@@ -759,6 +858,15 @@
             }
         }
 
+        // Keeps an answered question for the next one. Unanswered ones (an error, Stop) are
+        // left out, so the chat stays whole exchanges.
+        function remember(question, answer) {
+            if (!answer.trim()) return;
+            chat.push({ role: 'user', text: question }, { role: 'assistant', text: answer.slice(0, MAX_HISTORY_TEXT) });
+            function total() { return chat.reduce(function (n, t) { return n + t.text.length; }, 0); }
+            while (chat.length > MAX_HISTORY_TURNS || total() > MAX_HISTORY_TOTAL) chat.splice(0, 2);
+        }
+
         function stop() {
             if (pending) pending.controller.abort();
         }
@@ -766,6 +874,7 @@
         function reset() {
             stop();
             pending = null;
+            chat = [];
             list.replaceChildren();
             welcome.hidden = false;
             newChat.disabled = true;

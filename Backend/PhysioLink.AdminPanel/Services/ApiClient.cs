@@ -836,6 +836,24 @@ public class ApiClient
 
     // The assistant's request cards: like the two calls above, but a request someone else
     // already decided (or that expired) is told apart from a failure, so the card can say so.
+    // A Sina booking card's Confirm: the New Appointment modal's call, with the slot the card
+    // shows. The API claims the slot only while it is still open, so this can't double-book.
+    public async Task<BookingResult> BookAppointmentAsync(Guid patientId, Guid slotId, DateTime scheduledAtUtc, string title)
+    {
+        var request = new CreateAppointmentRequest
+        {
+            PatientId = patientId,
+            SlotId = slotId,
+            AppointmentTime = scheduledAtUtc,
+            Title = title
+        };
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PostAsJsonAsync("api/v1/admin/appointments", request));
+        if (response.IsSuccessStatusCode) return BookingResult.Done;
+        return response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict
+            ? BookingResult.Unavailable
+            : BookingResult.Failed;
+    }
+
     public async Task<RequestDecisionResult> DecideAppointmentRequestAsync(Guid id, bool accept)
     {
         var url = $"api/v1/admin/appointments/{id}/{(accept ? "accept" : "reject")}";
@@ -858,9 +876,11 @@ public class ApiClient
     // -------------------------------------------------------------------------
 
     // Null when the API could not answer (an error, the time limit).
-    public Task<AssistantReplyResponse?> AskAssistantAsync(string message)
+    // history: the chat so far, whole exchanges, oldest first; the API checks it.
+    public Task<AssistantReplyResponse?> AskAssistantAsync(string message, IReadOnlyList<AssistantHistoryItem>? history = null)
         => ExecuteWithRefreshAsync<AssistantReplyResponse>(
-               c => c.PostAsJsonAsync("api/v1/admin/assistant/messages", new { Message = message }));
+               c => c.PostAsJsonAsync("api/v1/admin/assistant/messages",
+                   new { Message = message, History = history ?? [] }));
 
     // -------------------------------------------------------------------------
     // Clinical notes

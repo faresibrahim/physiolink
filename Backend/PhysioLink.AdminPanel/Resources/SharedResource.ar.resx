@@ -2593,4 +2593,34 @@
   <data name="Open schedule" xml:space="preserve">
     <value>فتح الجدول</value>
   </data>
+  <data name="Ask in Arabic or English. Nothing changes until you confirm it." xml:space="preserve">
+    <value>اسأل بالعربية أو الإنجليزية. لا يتغيّر شيء حتى تؤكّده.</value>
+  </data>
+  <data name="Any appointment requests?" xml:space="preserve">
+    <value>هل توجد طلبات مواعيد؟</value>
+  </data>
+  <data name="Add an opening on Thursday at 12" xml:space="preserve">
+    <value>أضف موعدًا متاحًا يوم الخميس الساعة 12</value>
+  </data>
+  <data name="Book {0}" xml:space="preserve">
+    <value>حجز {0}</value>
+  </data>
+  <data name="{0} with {1}" xml:space="preserve">
+    <value>{0} مع {1}</value>
+  </data>
+  <data name="Booking…" xml:space="preserve">
+    <value>جارٍ الحجز…</value>
+  </data>
+  <data name="Appointment booked. The patient is notified." xml:space="preserve">
+    <value>تم حجز الموعد. تم إشعار المريض.</value>
+  </data>
+  <data name="Could not book the appointment. Please try again." xml:space="preserve">
+    <value>تعذّر حجز الموعد. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open Appointments" xml:space="preserve">
+    <value>فتح المواعيد</value>
+  </data>
+  <data name="This time can no longer be booked. Ask Sina for another time." xml:space="preserve">
+    <value>لم يعد بالإمكان حجز هذا الوقت. اطلب من سينا وقتًا آخر.</value>
+  </data>
 </root>

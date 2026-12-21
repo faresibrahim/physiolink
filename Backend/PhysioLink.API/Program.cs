@@ -184,6 +184,7 @@ builder.Services.AddScoped<IAssistantTool, ProposeAssignmentTool>();
 builder.Services.AddScoped<IAssistantTool, ProposeRequestDecisionTool>();
 builder.Services.AddScoped<IAssistantTool, ProposeOpeningsTool>();
 builder.Services.AddScoped<IAssistantTool, ProposeCloseOpeningsTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeAppointmentTool>();
 // One per request: the cards the tools prepare travel back with the reply.
 builder.Services.AddScoped<AssistantProposals>();
 builder.Services.AddScoped<AssistantService>();

@@ -125,6 +125,72 @@ public class AssistantPanelTests
         Assert.Equal("How many appointments today?", sent.RootElement.GetProperty("message").GetString());
     }
 
+    [Fact]
+    public async Task The_chat_so_far_goes_to_the_api_and_the_text_to_keep_comes_back()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Bodies[ApiKey] = new
+        {
+            text = "Tomorrow you have 2.", toolsUsed = Array.Empty<string>(), proposals = Array.Empty<object>(),
+            historyText = "Tomorrow you have 2. [Cards shown: none]"
+        };
+        var history = new[]
+        {
+            new { role = "user", text = "How many appointments today?" },
+            new { role = "assistant", text = "You have 3 today." }
+        };
+
+        var response = await panel.PostJsonAsync("/Assistant/Send", new { message = "and tomorrow?", history });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Tomorrow you have 2. [Cards shown: none]", json.RootElement.GetProperty("historyText").GetString());
+        using var sent = JsonDocument.Parse(Assert.Single(panel.Api.Calls(ApiPath)).Body);
+        var turns = sent.RootElement.GetProperty("history").EnumerateArray().ToList();
+        Assert.Equal(["user", "assistant"], turns.Select(t => t.GetProperty("role").GetString()));
+        Assert.Equal("You have 3 today.", turns[1].GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public async Task Without_a_history_text_from_the_api_the_script_keeps_the_answer()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Bodies[ApiKey] = new { text = "You have 3 today.", toolsUsed = Array.Empty<string>() };
+
+        var response = await panel.AskAssistantAsync("How many today?");
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("You have 3 today.", json.RootElement.GetProperty("historyText").GetString());
+        using var sent = JsonDocument.Parse(Assert.Single(panel.Api.Calls(ApiPath)).Body);
+        Assert.Equal(0, sent.RootElement.GetProperty("history").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task An_oversized_chat_never_reaches_the_api()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        var history = Enumerable.Range(0, 6)
+            .SelectMany(_ => new[] { new { role = "user", text = "q" }, new { role = "assistant", text = "a" } });
+
+        var response = await panel.PostJsonAsync("/Assistant/Send", new { message = "and tomorrow?", history });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(panel.Api.Calls(ApiPath));
+    }
+
+    [Fact]
+    public async Task The_welcome_says_nothing_changes_without_a_confirm_and_offers_the_new_prompts()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Bodies[ClinicGet] = Clinic(assistantEnabled: true);
+
+        var html = await panel.Browser.GetStringAsync("/Patients");
+
+        Assert.Contains("Nothing changes until you confirm it.", html);
+        Assert.Contains("Any appointment requests?", html);
+        Assert.Contains("Add an opening on Thursday at 12", html);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
@@ -431,6 +497,98 @@ public class AssistantPanelTests
             afterPage: () => panel.Api.End("profile"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // ── Booking cards (task 8) ──────────────────────────────────────────────
+
+    private const string BookPath = "admin/appointments";
+    private static readonly Guid BookedPatient = Guid.NewGuid();
+    private static readonly Guid SlotId = Guid.NewGuid();
+
+    private static object Booking(string? title = "Follow-up") =>
+        new { patientId = BookedPatient, slotId = SlotId, scheduledAt = "2030-01-03T08:00:00Z", title };
+
+    [Theory]
+    [InlineData("Therapist")]
+    [InlineData("Owner")]
+    public async Task Confirm_books_through_the_new_appointment_modals_call_with_the_cards_slot(string role)
+    {
+        using var panel = await Panel.UnlockedAsync(role);
+        panel.Api.Status["POST /api/v1/" + BookPath] = HttpStatusCode.Created;
+
+        var response = await panel.PostJsonAsync("/Assistant/Book", Booking());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("\"appointmentsUrl\":\"/Appointments\"", await response.Content.ReadAsStringAsync());
+        var call = Assert.Single(panel.Api.Calls(BookPath), c => c.Method == "POST");
+        Assert.Contains($"profile|{role}", call.Token);
+        using var sent = JsonDocument.Parse(call.Body);
+        Assert.Equal(BookedPatient, sent.RootElement.GetProperty("patientId").GetGuid());
+        Assert.Equal(SlotId, sent.RootElement.GetProperty("slotId").GetGuid());
+        Assert.Equal("Follow-up", sent.RootElement.GetProperty("title").GetString());
+        Assert.Equal(new DateTime(2030, 1, 3, 8, 0, 0, DateTimeKind.Utc), sent.RootElement.GetProperty("appointmentTime").GetDateTime().ToUniversalTime());
+    }
+
+    [Fact]
+    public async Task A_card_without_a_title_books_a_plain_appointment()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Status["POST /api/v1/" + BookPath] = HttpStatusCode.Created;
+
+        await panel.PostJsonAsync("/Assistant/Book", Booking(title: "  "));
+
+        using var sent = JsonDocument.Parse(Assert.Single(panel.Api.Calls(BookPath), c => c.Method == "POST").Body);
+        Assert.Equal("Appointment", sent.RootElement.GetProperty("title").GetString());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Conflict)]   // the slot was taken meanwhile, or the patient is inactive
+    [InlineData(HttpStatusCode.NotFound)]   // not this therapist's patient any more
+    public async Task A_slot_that_cannot_be_booked_any_more_says_so(HttpStatusCode status)
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Status["POST /api/v1/" + BookPath] = status;
+
+        var response = await panel.PostJsonAsync("/Assistant/Book", Booking());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("This time can no longer be booked. Ask Sina for another time.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Any_other_booking_failure_is_a_message_the_card_can_retry()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Status["POST /api/v1/" + BookPath] = HttpStatusCode.InternalServerError;
+
+        var response = await panel.PostJsonAsync("/Assistant/Book", Booking());
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Contains("Could not book the appointment. Please try again.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task A_booking_without_a_slot_or_with_a_huge_title_never_reaches_the_api()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+
+        var noSlot = await panel.PostJsonAsync("/Assistant/Book", new { patientId = BookedPatient, scheduledAt = "2030-01-03T08:00:00Z" });
+        var longTitle = await panel.PostJsonAsync("/Assistant/Book", Booking(title: new string('x', 201)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, noSlot.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longTitle.StatusCode);
+        Assert.DoesNotContain(panel.Api.Calls(BookPath), c => c.Method == "POST");
+    }
+
+    [Fact]
+    public async Task Book_without_the_anti_forgery_token_books_nothing()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+
+        var response = await panel.Browser.PostAsync("/Assistant/Book", System.Net.Http.Json.JsonContent.Create(Booking()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain(panel.Api.Calls(BookPath), c => c.Method == "POST");
     }
 
     [Fact]

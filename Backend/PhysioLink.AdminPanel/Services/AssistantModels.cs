@@ -16,4 +16,15 @@ public class AssistantReplyResponse
     // script as they came: the panel saves nothing until Confirm posts to its own action.
     [JsonPropertyName("proposals")]
     public List<JsonElement> Proposals { get; set; } = [];
+
+    // The answer as the script keeps it for the next question: the text plus a line naming
+    // the cards. Empty from an older API: the script then keeps Text.
+    [JsonPropertyName("historyText")]
+    public string HistoryText { get; set; } = string.Empty;
 }
+
+// One earlier message of the chat, sent back with a new question: "user" or "assistant".
+// The script keeps the chat in the page only; nothing is stored.
+public record AssistantHistoryItem(
+    [property: JsonPropertyName("role")] string Role,
+    [property: JsonPropertyName("text")] string Text);

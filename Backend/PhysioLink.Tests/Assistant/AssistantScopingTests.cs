@@ -292,9 +292,63 @@ public class AssistantScopingTests
             Assert.Equal(2, card.GetProperty("hours").GetArrayLength());
         }
 
-        // Nothing opened until someone confirms.
+        // Nothing opened until someone confirms: the only slot is the one the fixture made.
         await using (var db = clinic.Db())
-            Assert.False(await db.AppointmentSlots.AnyAsync());
+            Assert.Equal([clinic.Slot.Id], await db.AppointmentSlots.Select(s => s.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Booking_ATherapistCannotBookAnotherTherapistsPatient_AndConfirmCannotDoubleBook()
+    {
+        await using var clinic = await SignInFixture.CreateAsync();
+        var basel = new Therapist(clinic.ClinicId, "Basel", "Nasser", $"basel.{Guid.NewGuid():N}@example.test", "+970599400003", "Test", isActive: true);
+        var day = DateOnly.FromDateTime(ClinicTime.Today.AddDays(7));
+        var slot = new AppointmentSlot
+        {
+            ClinicId = clinic.ClinicId,
+            TherapistId = basel.TherapistId,
+            ScheduledAt = ClinicTime.ToUtc(day.ToDateTime(new TimeOnly(10, 0))),
+            Status = SlotStatus.Available
+        };
+        Patient rania;
+        await using (var db = clinic.Db())
+        {
+            db.Therapists.Add(basel);
+            rania = AddPatient(db, clinic, "Rania", basel);
+            db.AppointmentSlots.Add(slot);
+            await db.SaveChangesAsync();
+        }
+        var booking = new { patientId = rania.PatientId, day = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), hour = 10 };
+
+        var lina = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
+        var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
+
+        // Rania is Basel's: Lina's Sina can't find her.
+        var (refused, linaReply) = await AskAsync(clinic, lina.AccessToken, "propose_appointment", booking);
+        Assert.StartsWith("Error: no patient with that id.", refused);
+        Assert.Contains("\"proposals\":[]", linaReply);
+
+        // The owner gets the card for Basel's open slot, and nothing is booked yet.
+        var (_, ownerReply) = await AskAsync(clinic, owner.AccessToken, "propose_appointment", booking);
+        using (var json = JsonDocument.Parse(ownerReply))
+        {
+            var card = Assert.Single(json.RootElement.GetProperty("proposals").EnumerateArray().ToList());
+            Assert.Equal("appointment", card.GetProperty("kind").GetString());
+            Assert.Equal(slot.Id, card.GetProperty("slotId").GetGuid());
+            Assert.Equal(basel.TherapistId, card.GetProperty("therapistId").GetGuid());
+        }
+        await using (var db = clinic.Db())
+            Assert.False(await db.Appointments.AnyAsync());
+
+        // Confirm is the New Appointment modal's call: the first takes the slot, a second
+        // card for the same slot is refused.
+        var confirm = new { title = "Appointment", patientId = rania.PatientId, slotId = slot.Id, appointmentTime = slot.ScheduledAt };
+        var first = await clinic.Client(owner.AccessToken).PostAsJsonAsync("api/v1/admin/appointments", confirm);
+        var second = await clinic.Client(owner.AccessToken).PostAsJsonAsync("api/v1/admin/appointments", confirm);
+        Assert.True(first.IsSuccessStatusCode, await first.Content.ReadAsStringAsync());
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, second.StatusCode);
+        await using (var db = clinic.Db())
+            Assert.Equal(1, await db.Appointments.CountAsync(a => a.AppointmentSlotId == slot.Id));
     }
 
     private static Task<string> ToolResultAsync(SignInFixture clinic, string accessToken, DateOnly day) =>

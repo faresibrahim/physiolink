@@ -4,7 +4,10 @@ using PhysioLink.Application.Interfaces;
 namespace PhysioLink.Application.Assistant;
 
 // Proposals: what the user is asked to confirm (cards in the panel). Empty for most replies.
-public record AssistantReply(string Text, IReadOnlyList<string> ToolsUsed, IReadOnlyList<AssistantProposal> Proposals);
+// HistoryText: the answer as the panel sends it back with the next question (the text plus
+// a line naming the cards; see AssistantHistory).
+public record AssistantReply(
+    string Text, IReadOnlyList<string> ToolsUsed, IReadOnlyList<AssistantProposal> Proposals, string HistoryText);
 
 public class AssistantService(
     ILlmClient llm,
@@ -21,10 +24,15 @@ public class AssistantService(
         .Where(t => t.Roles is not { } roles || roles.Contains(current.GetCurrentRole() ?? ""))
         .ToDictionary(t => t.Definition.Name);
 
-    public async Task<AssistantReply> AskAsync(string userText, string systemPrompt, CancellationToken ct)
+    public Task<AssistantReply> AskAsync(string userText, string systemPrompt, CancellationToken ct) =>
+        AskAsync([], userText, systemPrompt, ct);
+
+    // earlier: the chat so far, whole exchanges (AssistantHistory.ToTurns), oldest first.
+    public async Task<AssistantReply> AskAsync(
+        IReadOnlyList<ChatTurn> earlier, string userText, string systemPrompt, CancellationToken ct)
     {
         var definitions = _tools.Values.Select(t => t.Definition).ToList();
-        var history = new List<ChatTurn> { new(ChatRole.User, Text: userText) };
+        var history = new List<ChatTurn>(earlier) { new(ChatRole.User, Text: userText) };
         var toolsUsed = new List<string>();
         proposals.Clear();
 
@@ -36,7 +44,11 @@ public class AssistantService(
 
             // 2. No tool requests means this is the final answer.
             if (turn.ToolCalls is not { Count: > 0 })
-                return new AssistantReply(turn.Text ?? "", toolsUsed, proposals.Items.ToList());
+            {
+                var text = turn.Text ?? "";
+                var cards = proposals.Items.ToList();
+                return new AssistantReply(text, toolsUsed, cards, AssistantHistory.ForHistory(text, cards));
+            }
 
             // 3. Run every requested tool and collect the results.
             var results = new List<ToolResult>();
@@ -51,8 +63,8 @@ public class AssistantService(
         }
 
         // No cards from an unfinished answer: the user could not tell what they were for.
-        return new AssistantReply(
-            "I couldn't finish that request. Please try again with a simpler question.", toolsUsed, []);
+        const string unfinished = "I couldn't finish that request. Please try again with a simpler question.";
+        return new AssistantReply(unfinished, toolsUsed, [], unfinished);
     }
 
     private async Task<ToolResult> RunToolAsync(ToolCall call, CancellationToken ct)

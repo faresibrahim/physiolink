@@ -13,6 +13,10 @@ public class AssistantController : BaseController
     // The API refuses anything longer.
     public const int MaxMessageLength = 2000;
 
+    // The chat the script sends back with each question: the API's AssistantHistory limits.
+    public const int MaxHistoryTurns = 10;
+    public const int MaxHistoryLength = 16000;
+
     // As many request cards as the API's list_appointment_requests shows at once.
     public const int RequestPageSize = 5;
     private const int MaxShownRequests = 500;
@@ -25,7 +29,7 @@ public class AssistantController : BaseController
         _apiClient = apiClient;
     }
 
-    public record SendForm(string? Message);
+    public record SendForm(string? Message, List<AssistantHistoryItem>? History = null);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -35,12 +39,22 @@ public class AssistantController : BaseController
         if (string.IsNullOrEmpty(message) || message.Length > MaxMessageLength)
             return BadRequest(new { message = L["Write a message of up to 2000 characters."].Value });
 
-        var reply = await _apiClient.AskAssistantAsync(message);
+        // The API checks the history's shape; this only keeps an oversized one from being sent.
+        var history = form!.History ?? [];
+        if (history.Count > MaxHistoryTurns || history.Sum(h => h?.Text?.Length ?? 0) > MaxHistoryLength)
+            return BadRequest(new { message = L["Something went wrong. Please try again."].Value });
+
+        var reply = await _apiClient.AskAssistantAsync(message, history);
         if (reply is null)
             return StatusCode(StatusCodes.Status502BadGateway,
                 new { message = L["Something went wrong. Please try again."].Value });
 
-        return Json(new { text = reply.Text, proposals = reply.Proposals });
+        return Json(new
+        {
+            text = reply.Text,
+            proposals = reply.Proposals,
+            historyText = string.IsNullOrEmpty(reply.HistoryText) ? reply.Text : reply.HistoryText
+        });
     }
 
     // The assignment card's Confirm. Sina only proposed it: this is the user's own action,
@@ -160,6 +174,30 @@ public class AssistantController : BaseController
             ? parsed.Date
             : null;
         return day is not null;
+    }
+
+    // A booking card's Confirm: the New Appointment modal's call (POST admin/appointments with
+    // the slot), which checks the patient and the slot again and claims the slot only while
+    // it is open. The title is the card's, kept to what the appointment can hold.
+    public const int MaxBookingTitleLength = 200;
+
+    public record BookForm(Guid PatientId, Guid SlotId, DateTime ScheduledAt, string? Title);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Book([FromBody] BookForm? form)
+    {
+        var title = string.IsNullOrWhiteSpace(form?.Title) ? "Appointment" : form.Title.Trim();
+        if (form is null || form.PatientId == Guid.Empty || form.SlotId == Guid.Empty || title.Length > MaxBookingTitleLength)
+            return BadRequest(new { message = L["Could not book the appointment. Please try again."].Value });
+
+        return await _apiClient.BookAppointmentAsync(form.PatientId, form.SlotId, AsUtc(form.ScheduledAt), title) switch
+        {
+            BookingResult.Done => Json(new { appointmentsUrl = Url.Action("Index", "Appointments") }),
+            BookingResult.Unavailable => Conflict(new { message = L["This time can no longer be booked. Ask Sina for another time."].Value }),
+            _ => StatusCode(StatusCodes.Status502BadGateway,
+                new { message = L["Could not book the appointment. Please try again."].Value })
+        };
     }
 
     // An openings card's Confirm: one call per hour, the same ones as the schedule page's

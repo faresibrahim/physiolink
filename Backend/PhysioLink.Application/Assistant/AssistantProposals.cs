@@ -10,6 +10,7 @@ namespace PhysioLink.Application.Assistant;
 [JsonDerivedType(typeof(RequestDecisionProposal), "requestDecision")]
 [JsonDerivedType(typeof(RequestQueueProposal), "requestQueue")]
 [JsonDerivedType(typeof(OpeningsProposal), "openings")]
+[JsonDerivedType(typeof(AppointmentProposal), "appointment")]
 public abstract record AssistantProposal;
 
 // For POST admin/patients/{patientId}/assignments. TherapistName is what that endpoint
@@ -69,6 +70,23 @@ public sealed record OpeningsProposal(
 
 public sealed record OpeningHour(int Hour, DateTime ScheduledAt);
 
+// Booking one open slot for one patient: POST admin/appointments with SlotId, as the
+// New Appointment modal sends it. The API claims the slot only while it is still open, so
+// two bookings can never take the same hour. ScheduledAt (UTC) is for the card; the
+// slot decides the time and the therapist.
+public sealed record AppointmentProposal(
+    Guid PatientId,
+    string PatientName,
+    Guid TherapistId,
+    string TherapistName,
+    Guid SlotId,
+    DateTime ScheduledAt,
+    string Title) : AssistantProposal
+{
+    public const string DefaultTitle = "Appointment";
+    public const int MaxTitleLength = 200;
+}
+
 // The proposals made while answering one message (scoped: one per request).
 public class AssistantProposals
 {
@@ -105,6 +123,7 @@ public class AssistantProposals
         RequestDecisionProposal d => $"request:{d.Request.AppointmentId}",
         RequestQueueProposal => "requestQueue",
         OpeningsProposal o => $"openings:{o.TherapistId}:{o.Day}:{o.Action}",
+        AppointmentProposal b => $"appointment:{b.SlotId}",
         _ => throw new NotSupportedException(proposal.GetType().Name)
     };
 
