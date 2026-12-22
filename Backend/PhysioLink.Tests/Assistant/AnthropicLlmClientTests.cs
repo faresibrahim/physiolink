@@ -70,6 +70,18 @@ public class AnthropicLlmClientTests
         Assert.DoesNotContain("tool_use", messages[1].GetRawText());
     }
 
+    [Fact]
+    public async Task Reports_what_the_call_cost_counting_cached_input_as_input()
+    {
+        var api = new ScriptedApi("""{"id":"msg_1","type":"message","role":"assistant","model":"m","content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn","stop_sequence":null,"usage":{"input_tokens":100,"output_tokens":20,"cache_creation_input_tokens":5,"cache_read_input_tokens":7}}""");
+        var sdk = new AnthropicClient { HttpClient = new HttpClient(api), ApiKey = "not-a-real-key", MaxRetries = 0 };
+        var llm = new AnthropicLlmClient(sdk, Options.Create(new AssistantOptions { Model = "m" }));
+
+        var turn = await llm.CompleteAsync("system", [new ChatTurn(ChatRole.User, Text: "hi")], [], default);
+
+        Assert.Equal(new TokenUsage(112, 20), turn.Usage);
+    }
+
     private static AssistantService Service(ScriptedApi api, params IAssistantTool[] tools)
     {
         var sdk = new AnthropicClient { HttpClient = new HttpClient(api), ApiKey = "not-a-real-key", MaxRetries = 0 };

@@ -44,10 +44,19 @@ public class AssistantController : BaseController
         if (history.Count > MaxHistoryTurns || history.Sum(h => h?.Text?.Length ?? 0) > MaxHistoryLength)
             return BadRequest(new { message = L["Something went wrong. Please try again."].Value });
 
-        var reply = await _apiClient.AskAssistantAsync(message, history);
+        var (reply, refusal) = await _apiClient.AskAssistantAsync(message, history);
         if (reply is null)
-            return StatusCode(StatusCodes.Status502BadGateway,
-                new { message = L["Something went wrong. Please try again."].Value });
+            return refusal switch
+            {
+                AssistantRefusal.DailyLimit => StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = L["Sina has answered as many questions as it can today for this clinic. Try again tomorrow."].Value }),
+                AssistantRefusal.TooFast => StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = L["That's a lot of questions in a minute. Wait a moment, then try again."].Value }),
+                AssistantRefusal.TurnedOff => StatusCode(StatusCodes.Status403Forbidden,
+                    new { message = L["Sina is turned off for this clinic."].Value }),
+                _ => StatusCode(StatusCodes.Status502BadGateway,
+                    new { message = L["Something went wrong. Please try again."].Value })
+            };
 
         return Json(new
         {

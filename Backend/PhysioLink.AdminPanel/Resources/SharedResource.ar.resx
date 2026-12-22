@@ -2623,4 +2623,13 @@
   <data name="This time can no longer be booked. Ask Sina for another time." xml:space="preserve">
     <value>لم يعد بالإمكان حجز هذا الوقت. اطلب من سينا وقتًا آخر.</value>
   </data>
+  <data name="Sina has answered as many questions as it can today for this clinic. Try again tomorrow." xml:space="preserve">
+    <value>وصل سينا إلى حدّ الأسئلة اليومي لهذه العيادة. حاول مرة أخرى غدًا.</value>
+  </data>
+  <data name="That's a lot of questions in a minute. Wait a moment, then try again." xml:space="preserve">
+    <value>أسئلة كثيرة خلال دقيقة واحدة. انتظر قليلًا ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Sina is turned off for this clinic." xml:space="preserve">
+    <value>سينا متوقف في هذه العيادة.</value>
+  </data>
 </root>

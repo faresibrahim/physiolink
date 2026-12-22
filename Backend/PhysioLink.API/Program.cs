@@ -172,8 +172,20 @@ builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
 builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.Section));
+// Without the key the API still runs; only Sina fails, and the panel just says "Something
+// went wrong". Say so at startup.
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+    Console.WriteLine("[warn] ANTHROPIC_API_KEY not set — Sina (the assistant) will fail for this run.");
 builder.Services.AddSingleton(new AnthropicClient());           // reads ANTHROPIC_API_KEY
-builder.Services.AddSingleton<ILlmClient, AnthropicLlmClient>();
+// The loop gets the metered client, which adds each call's tokens to the clinic's usage;
+// the model behind it is the keyed one.
+builder.Services.AddKeyedSingleton<ILlmClient, AnthropicLlmClient>(MeteredLlmClient.ModelKey);
+builder.Services.AddScoped<ILlmClient>(sp => new MeteredLlmClient(
+    sp.GetRequiredKeyedService<ILlmClient>(MeteredLlmClient.ModelKey),
+    sp.GetRequiredService<IAssistantUsage>(),
+    sp.GetRequiredService<ILogger<MeteredLlmClient>>()));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IAssistantUsage, AssistantUsageService>();
 builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();
 builder.Services.AddScoped<IAssistantTool, SearchPatientsTool>();
 builder.Services.AddScoped<IAssistantTool, GetPatientProgressTool>();

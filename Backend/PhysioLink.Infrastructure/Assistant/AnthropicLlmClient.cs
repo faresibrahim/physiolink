@@ -127,10 +127,17 @@ public class AnthropicLlmClient(AnthropicClient client, IOptions<AssistantOption
         // Keep the SDK's own blocks so we can replay them on the next request.
         var replay = response.Content.Select(b => new ContentBlockParam(b.Json)).ToList();
 
+        // Everything the model read counts as input, from the cache or not.
+        var usage = response.Usage;
+        var spent = new TokenUsage(
+            usage.InputTokens + (usage.CacheCreationInputTokens ?? 0) + (usage.CacheReadInputTokens ?? 0),
+            usage.OutputTokens);
+
         return new ChatTurn(
             ChatRole.Assistant,
             Text: texts.Count > 0 ? string.Join("\n", texts) : null,
             ToolCalls: calls,
-            ProviderState: replay);
+            ProviderState: replay,
+            Usage: spent);
     }
 }

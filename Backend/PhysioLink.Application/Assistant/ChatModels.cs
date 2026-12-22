@@ -24,4 +24,9 @@ public record ChatTurn(
     string? Text = null,
     IReadOnlyList<ToolCall>? ToolCalls = null,
     IReadOnlyList<ToolResult>? ToolResults = null,
-    object? ProviderState = null);
+    object? ProviderState = null,
+    TokenUsage? Usage = null);
+
+/// <summary>What one model call cost, on an assistant turn the adapter made. Input is
+/// everything the model read, cached or not.</summary>
+public record TokenUsage(long InputTokens, long OutputTokens);

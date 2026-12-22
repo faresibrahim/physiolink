@@ -28,3 +28,19 @@ public class AssistantReplyResponse
 public record AssistantHistoryItem(
     [property: JsonPropertyName("role")] string Role,
     [property: JsonPropertyName("text")] string Text);
+
+// Why ApiClient.AskAssistantAsync has no reply.
+public enum AssistantRefusal
+{
+    None,
+    // The clinic asked as many questions today as its cap allows.
+    DailyLimit,
+    // This profile sent too many in the last minute.
+    TooFast,
+    // The owner turned Sina off (the button can still be on a page opened before that).
+    TurnedOff,
+    // Anything else: an error, the time limit.
+    Failed
+}
+
+public record AssistantAskResult(AssistantReplyResponse? Reply, AssistantRefusal Refusal);

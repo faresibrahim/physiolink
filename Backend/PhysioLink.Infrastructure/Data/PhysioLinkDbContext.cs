@@ -57,6 +57,7 @@ namespace PhysioLink.Infrastructure.Data
         public DbSet<ProfilePhoto> ProfilePhotos => Set<ProfilePhoto>();
         public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
         public DbSet<PatientAssignmentHistory> PatientAssignmentHistory => Set<PatientAssignmentHistory>();
+        public DbSet<AssistantUsage> AssistantUsage => Set<AssistantUsage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

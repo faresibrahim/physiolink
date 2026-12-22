@@ -157,12 +157,21 @@ public class ApiClient
         return response;
     }
 
-    // The API's { code }, or null when the body has none.
+    // The API's { code }, or null when the body has none. Can be called again on the same
+    // response (ExecuteRawWithRefreshAsync reads a 403's code first): the body is buffered
+    // and read as a string, not as a stream that a first read leaves at its end.
     private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response)
     {
-        try { return (await response.Content.ReadFromJsonAsync<ErrorMessageResponse>())?.Code; }
+        try
+        {
+            await response.Content.LoadIntoBufferAsync();
+            var body = await response.Content.ReadAsStringAsync();
+            return System.Text.Json.JsonSerializer.Deserialize<ErrorMessageResponse>(body, ErrorJson)?.Code;
+        }
         catch { return null; /* empty or non-JSON body */ }
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     // Returns a deserialized T, or null on a non-auth failure. Throws on expired session.
     private async Task<T?> ExecuteWithRefreshAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
@@ -875,12 +884,32 @@ public class ApiClient
     // never log them.
     // -------------------------------------------------------------------------
 
-    // Null when the API could not answer (an error, the time limit).
     // history: the chat so far, whole exchanges, oldest first; the API checks it.
-    public Task<AssistantReplyResponse?> AskAssistantAsync(string message, IReadOnlyList<AssistantHistoryItem>? history = null)
-        => ExecuteWithRefreshAsync<AssistantReplyResponse>(
-               c => c.PostAsJsonAsync("api/v1/admin/assistant/messages",
-                   new { Message = message, History = history ?? [] }));
+    // The reply, or why there is none: the refusals the user can do something about get
+    // their own message in the panel.
+    public async Task<AssistantAskResult> AskAssistantAsync(string message, IReadOnlyList<AssistantHistoryItem>? history = null)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PostAsJsonAsync("api/v1/admin/assistant/messages", new { Message = message, History = history ?? [] }));
+
+        if (response.IsSuccessStatusCode)
+        {
+            var reply = await response.Content.ReadFromJsonAsync<AssistantReplyResponse>();
+            return new AssistantAskResult(reply, reply is null ? AssistantRefusal.Failed : AssistantRefusal.None);
+        }
+
+        var code = await ReadErrorCodeAsync(response);
+        var refusal = (response.StatusCode, code) switch
+        {
+            // The clinic's cap for today (the API's AssistantController).
+            (System.Net.HttpStatusCode.TooManyRequests, "assistant_daily_limit") => AssistantRefusal.DailyLimit,
+            // The per-profile limit: the rate limiter answers with no body.
+            (System.Net.HttpStatusCode.TooManyRequests, _) => AssistantRefusal.TooFast,
+            (System.Net.HttpStatusCode.Forbidden, "assistant_disabled") => AssistantRefusal.TurnedOff,
+            _ => AssistantRefusal.Failed
+        };
+        return new AssistantAskResult(null, refusal);
+    }
 
     // -------------------------------------------------------------------------
     // Clinical notes

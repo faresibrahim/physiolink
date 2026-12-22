@@ -126,6 +126,14 @@ _Done when:_ on an iPad-sized viewport and desktop, in Arabic (RTL) and English,
 
 _Done when:_ disabling hides the button and blocks the endpoint; a therapist cannot enable it; the cap blocks after N messages; usage rows appear.
 
+> **Built (caps):**
+> - **Usage.** `AssistantUsage` is one row per clinic and clinic-local day: questions, plus input and output tokens. Input includes cached tokens. Migration `AddAssistantUsage` adds only that table and a unique (ClinicId, Day) index.
+> - **Daily cap.** `Assistant:DailyMessagesPerClinic` (default 200) counts a question before the model is called, in one upsert, so questions arriving together can't pass the cap. A bad request isn't counted. Over the cap the API returns 429 `assistant_daily_limit`.
+> - **Tokens.** `MeteredLlmClient` wraps the model client and adds each call's tokens as soon as it returns, so a question that times out later is still counted. The model client is registered under the key `MeteredLlmClient.ModelKey`.
+> - **Per-profile limit.** `Assistant:MessagesPerMinutePerProfile` (default 10) is the rate-limit policy `assistant`, keyed on the profile. The internal key doesn't exempt it.
+> - **Panel messages.** The panel tells the daily cap ("Try again tomorrow."), the per-minute limit and a switched-off clinic apart from "Something went wrong".
+> - **Later.** A per-clinic cap (premium tier) would be a column on Clinic, read before the config value.
+
 ---
 
 ## Phase 2: Read tools

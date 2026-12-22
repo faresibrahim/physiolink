@@ -205,6 +205,43 @@ public class AssistantPanelTests
         Assert.Contains("Something went wrong. Please try again.", await response.Content.ReadAsStringAsync());
     }
 
+    // The refusals a person can act on get their own words, not "Something went wrong".
+    [Fact]
+    public async Task The_clinics_daily_cap_says_to_try_again_tomorrow()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Replies[ApiKey] = (HttpStatusCode.TooManyRequests, new { message = "x", code = "assistant_daily_limit" });
+
+        var response = await panel.AskAssistantAsync("How many appointments today?");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Contains("Try again tomorrow.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Too_many_questions_in_a_minute_says_to_wait()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Status[ApiKey] = HttpStatusCode.TooManyRequests;   // the rate limiter: no body
+
+        var response = await panel.AskAssistantAsync("How many appointments today?");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Contains("a lot of questions in a minute", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Sina_turned_off_after_the_page_opened_says_so()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Replies[ApiKey] = (HttpStatusCode.Forbidden, new { message = "x", code = "assistant_disabled" });
+
+        var response = await panel.AskAssistantAsync("How many appointments today?");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains("Sina is turned off for this clinic.", await response.Content.ReadAsStringAsync());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]

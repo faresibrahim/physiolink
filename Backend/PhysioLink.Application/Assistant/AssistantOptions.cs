@@ -11,4 +11,12 @@ public class AssistantOptions
 
     // For the whole request, every model call and tool included.
     public int TimeoutSeconds { get; set; } = 30;
+
+    // Questions a clinic may ask in one day (clinic local time), all profiles together:
+    // the cap on what one clinic can cost. 0 or less turns Sina off for every clinic.
+    public int DailyMessagesPerClinic { get; set; } = 200;
+
+    // Questions one profile may send a minute: stops a stuck key or a script, not a
+    // person typing.
+    public int MessagesPerMinutePerProfile { get; set; } = 10;
 }

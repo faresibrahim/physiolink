@@ -209,6 +209,34 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.ToTable("AppointmentSlots", (string)null);
                 });
 
+            modelBuilder.Entity("PhysioLink.Domain.Entities.AssistantUsage", b =>
+                {
+                    b.Property<Guid>("AssistantUsageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("MessageCount")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AssistantUsageId");
+
+                    b.HasIndex("ClinicId", "Day")
+                        .IsUnique();
+
+                    b.ToTable("AssistantUsage", (string)null);
+                });
+
             modelBuilder.Entity("PhysioLink.Domain.Entities.AuthSession", b =>
                 {
                     b.Property<Guid>("AuthSessionId")
@@ -1102,6 +1130,15 @@ namespace PhysioLink.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Therapist");
+                });
+
+            modelBuilder.Entity("PhysioLink.Domain.Entities.AssistantUsage", b =>
+                {
+                    b.HasOne("PhysioLink.Domain.Entities.Clinic", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PhysioLink.Domain.Entities.AuthSession", b =>
