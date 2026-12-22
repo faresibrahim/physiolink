@@ -104,10 +104,12 @@ namespace PhysioLink.Infrastructure.Services
         {
             if (!await PatientExistsAsync(patientId)) return null;
 
+            // A removed or unknown exercise is not found (404), not a foreign-key error.
             var exerciseName = await _dbContext.Exercises.AsNoTracking()
                 .Where(e => e.ExerciseId == dto.ExerciseId)
                 .Select(e => e.Name)
-                .FirstOrDefaultAsync() ?? string.Empty;
+                .FirstOrDefaultAsync();
+            if (exerciseName is null) return null;
 
             var assignment = new ExerciseAssignment(
                 dto.TherapistName,

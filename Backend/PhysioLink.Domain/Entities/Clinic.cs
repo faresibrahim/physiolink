@@ -14,6 +14,10 @@ namespace PhysioLink.Domain.Entities
         public int OpenHour { get; set; }
         public int CloseHour { get; set; }
 
+        // The owner's switch for the AI assistant. Off until the owner turns it on:
+        // it sends clinic data to an outside model provider.
+        public bool AssistantEnabled { get; set; }
+
         public Clinic(string name, string address, string phoneNumber, string email, bool isActive, int openHour = 8, int closeHour = 18)
         {
             ClinicId = Guid.NewGuid();

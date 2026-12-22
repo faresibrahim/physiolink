@@ -1,4 +1,5 @@
 using System.Text;
+using Anthropic;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,11 +12,14 @@ using PhysioLink.API.BackgroundServices;
 using PhysioLink.API.Middleware;
 using PhysioLink.API.RateLimiting;
 using PhysioLink.API.Support;
+using PhysioLink.Application.Assistant;
 using PhysioLink.Application.ClinicalNotes.Templates;
 using PhysioLink.Application.Interfaces;
 using PhysioLink.Application.Profiles;
 using PhysioLink.Application.Services;
 using PhysioLink.Domain.Entities;
+using PhysioLink.Infrastructure.Assistant;
+using PhysioLink.Infrastructure.Assistant.Tools;
 using PhysioLink.Infrastructure.Data;
 using PhysioLink.Infrastructure.Repositories;
 using FluentValidation.AspNetCore;
@@ -167,6 +171,35 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.Section));
+// Without the key the API still runs; only Sina fails, and the panel just says "Something
+// went wrong". Say so at startup.
+if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")))
+    Console.WriteLine("[warn] ANTHROPIC_API_KEY not set — Sina (the assistant) will fail for this run.");
+builder.Services.AddSingleton(new AnthropicClient());           // reads ANTHROPIC_API_KEY
+// The loop gets the metered client, which adds each call's tokens to the clinic's usage;
+// the model behind it is the keyed one.
+builder.Services.AddKeyedSingleton<ILlmClient, AnthropicLlmClient>(MeteredLlmClient.ModelKey);
+builder.Services.AddScoped<ILlmClient>(sp => new MeteredLlmClient(
+    sp.GetRequiredKeyedService<ILlmClient>(MeteredLlmClient.ModelKey),
+    sp.GetRequiredService<IAssistantUsage>(),
+    sp.GetRequiredService<ILogger<MeteredLlmClient>>()));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IAssistantUsage, AssistantUsageService>();
+builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();
+builder.Services.AddScoped<IAssistantTool, SearchPatientsTool>();
+builder.Services.AddScoped<IAssistantTool, GetPatientProgressTool>();
+builder.Services.AddScoped<IAssistantTool, ListAppointmentRequestsTool>();
+builder.Services.AddScoped<IAssistantTool, GetClinicOverviewTool>();
+builder.Services.AddScoped<IAssistantTool, SearchExercisesTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeAssignmentTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeRequestDecisionTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeOpeningsTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeCloseOpeningsTool>();
+builder.Services.AddScoped<IAssistantTool, ProposeAppointmentTool>();
+// One per request: the cards the tools prepare travel back with the reply.
+builder.Services.AddScoped<AssistantProposals>();
+builder.Services.AddScoped<AssistantService>();
 builder.Services.AddSingleton<IPushNotificationSender, FirebasePushNotificationSender>();
 
 // Clinical note templates are defined in code. Built here (not lazily) so a broken

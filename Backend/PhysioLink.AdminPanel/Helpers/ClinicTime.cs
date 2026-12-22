@@ -9,8 +9,10 @@ public static class ClinicTime
 {
     // IANA id — verified to resolve in this .NET runtime, unlike the Windows-style
     // "Jerusalem Standard Time" id, which threw TimeZoneNotFoundException here.
+    public const string ZoneId = "Asia/Hebron";
+
     private static readonly TimeZoneInfo Zone =
-        TimeZoneInfo.FindSystemTimeZoneById("Asia/Hebron");
+        TimeZoneInfo.FindSystemTimeZoneById(ZoneId);
 
     public static DateTime ToLocal(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);

@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using PhysioLink.API.Support;
+using PhysioLink.Application.Assistant;
+using PhysioLink.Application.Profiles;
 
 namespace PhysioLink.API.RateLimiting;
 
@@ -34,6 +37,9 @@ public static class RateLimitingExtensions
 
     /// <summary>Named policy applied to the PhysioLink support endpoints.</summary>
     public const string SupportPolicy = "support";
+
+    /// <summary>Named policy for questions to the assistant: per profile, not per IP.</summary>
+    public const string AssistantPolicy = "assistant";
 
     /// <summary>Header a trusted first-party server sends to bypass rate limiting.</summary>
     public const string InternalApiKeyHeader = "X-Internal-Api-Key";
@@ -115,6 +121,33 @@ public static class RateLimitingExtensions
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    });
+            });
+
+            // Assistant questions: each one can cost several model calls, so a profile gets
+            // a few a minute (Assistant:MessagesPerMinutePerProfile). Keyed on the profile,
+            // because all panel traffic comes from one IP with the internal key, which
+            // doesn't exempt this. Authorization runs first, so only profile tokens get here.
+            // The clinic's daily cap is in AssistantController.
+            options.AddPolicy(AssistantPolicy, httpContext =>
+            {
+                var profileId = httpContext.User.FindFirst(AuthClaims.ProfileId)?.Value;
+                if (string.IsNullOrEmpty(profileId))
+                {
+                    return RateLimitPartition.GetNoLimiter("no-profile");
+                }
+
+                var perMinute = httpContext.RequestServices
+                    .GetRequiredService<IOptions<AssistantOptions>>().Value.MessagesPerMinutePerProfile;
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: "profile:" + profileId,
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = Math.Max(1, perMinute),
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0

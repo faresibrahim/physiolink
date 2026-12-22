@@ -7826,6 +7826,27 @@ button.dt-page {
     margin: 0 0 1rem;
 }
 
+/* AI assistant card: the explanation beside its on/off switch */
+.st-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.st-switch-text {
+    margin: 0;
+    max-width: 60ch;
+}
+
+@media (max-width: 575.98px) {
+    .st-switch-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+    }
+}
+
 .st-grid + .st-hint {
     margin-top: 1rem;
 }
@@ -9372,4 +9393,706 @@ html[lang="en"] .nr-meta {
 
 .rp-sub .rp-table {
     margin-bottom: 4px;
+}
+
+/* =============================================================================
+   ASSISTANT
+   The launcher at the bottom corner and the pane it opens (_AssistantPanel.cshtml).
+   ≥1200px: docked beside the page, which makes room for it; "Expand" widens it.
+   768–1199px: over the page. <768px: full screen. inset-inline-end puts it on the
+   right in English and on the left in Arabic.
+   ============================================================================= */
+
+:root {
+    --assistant-w: 420px;
+}
+
+body.assistant-wide {
+    --assistant-w: 640px;
+}
+
+/* ---- Launcher ---- */
+.assistant-launcher {
+    position: fixed;
+    bottom: var(--space-4);
+    inset-inline-end: var(--space-4);
+    z-index: 180;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 48px;
+    padding-inline: var(--space-3) 20px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-pop);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms, transform 150ms;
+}
+
+    .assistant-launcher svg {
+        color: var(--primary);
+    }
+
+    .assistant-launcher:hover {
+        border-color: var(--border-hover);
+        transform: translateY(-1px);
+    }
+
+    .assistant-launcher:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-pop), 0 0 0 3px var(--primary-ring);
+    }
+
+/* ---- Pane ---- */
+.assistant {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-end: 0;
+    z-index: 190;
+    display: flex;
+    flex-direction: column;
+    width: var(--assistant-w);
+    max-width: 100vw;
+    background: var(--surface);
+    border-inline-start: 1px solid var(--divider);
+    box-shadow: var(--shadow-modal);
+    /* Hidden (and out of the tab order) until opened */
+    transform: translate3d(100%, 0, 0);
+    visibility: hidden;
+    transition: transform 0.25s ease, width 0.2s ease, visibility 0s linear 0.25s;
+}
+
+[dir="rtl"] .assistant {
+    transform: translate3d(-100%, 0, 0);
+}
+
+.assistant.is-open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease, width 0.2s ease;
+}
+
+/* ---- Header ---- */
+.assistant-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    height: 56px;
+    padding-inline: var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--divider);
+}
+
+.assistant-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.assistant-title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.assistant-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.assistant-icon-btn {
+    width: 40px;
+    height: 40px;
+}
+
+.assistant-expand-off,
+.assistant.is-wide .assistant-expand-on {
+    display: none;
+}
+
+.assistant.is-wide .assistant-expand-off {
+    display: block;
+}
+
+/* ---- Conversation ---- */
+.assistant-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) 20px;
+}
+
+.assistant-welcome {
+    margin-top: auto;
+}
+
+.assistant-greeting {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+    letter-spacing: -0.01em;
+}
+
+.assistant-welcome-text {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.assistant-prompts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
+.assistant-prompt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px var(--space-3);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms;
+}
+
+    .assistant-prompt svg {
+        flex-shrink: 0;
+        color: var(--text-secondary);
+    }
+
+    .assistant-prompt:hover {
+        background: var(--surface-sunken);
+        border-color: var(--border-hover);
+    }
+
+    .assistant-prompt:focus-visible {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+.assistant-messages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .assistant-messages:empty {
+        display: none;
+    }
+
+.assistant-msg {
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+}
+
+.assistant-msg-user {
+    align-self: flex-end;
+    max-width: 85%;
+}
+
+.assistant-bubble {
+    padding: 10px 14px;
+    border-radius: var(--radius-lg);
+    border-start-end-radius: 4px;
+    background: var(--primary-soft);
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.assistant-msg-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+}
+
+.assistant-msg-content {
+    margin-top: var(--space-2);
+}
+
+.assistant-answer {
+    overflow-wrap: anywhere;
+}
+
+    .assistant-answer p,
+    .assistant-answer ul,
+    .assistant-answer ol {
+        margin: 0 0 var(--space-2);
+    }
+
+    .assistant-answer ul,
+    .assistant-answer ol {
+        padding-inline-start: 20px;
+    }
+
+    .assistant-answer li + li {
+        margin-top: var(--space-1);
+    }
+
+    .assistant-answer > :last-child {
+        margin-bottom: 0;
+    }
+
+    .assistant-answer strong {
+        font-weight: 600;
+    }
+
+.assistant-msg-actions {
+    display: flex;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+    margin-inline-start: -6px;
+}
+
+.assistant-copy {
+    width: 36px;
+    height: 36px;
+}
+
+.assistant-error {
+    margin: 0 0 var(--space-2);
+    color: var(--danger-text);
+}
+
+.assistant-stopped {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+/* A proposal Sina prepared: nothing is saved until Confirm. Neutral, like a list row. */
+.assistant-card {
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.assistant-card-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.assistant-card-sub {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.assistant-card-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+    .assistant-card-fields label {
+        display: block;
+        margin-bottom: var(--space-1);
+        color: var(--text-secondary);
+        font-size: var(--font-size-xs);
+    }
+
+    .assistant-card-fields .form-input {
+        padding-inline: var(--space-2);
+        text-align: center;
+    }
+
+.assistant-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.assistant-card-status {
+    margin: var(--space-3) 0 0;
+    color: var(--text-secondary);
+}
+
+    .assistant-card-status.is-done {
+        color: var(--success-text);
+    }
+
+    .assistant-card-status.is-error {
+        color: var(--danger-text);
+    }
+
+    .assistant-card-status a {
+        margin-inline-start: var(--space-2);
+        font-weight: 600;
+    }
+
+/* Appointment request cards: who and when, beside Reject and Accept */
+.assistant-request {
+    padding: var(--space-3) var(--space-4);
+}
+
+.assistant-request-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+}
+
+    .assistant-request-row .assistant-card-actions {
+        margin-top: 0;
+        margin-inline-start: auto;
+    }
+
+.assistant-request-info {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.assistant-requests .assistant-request + .assistant-request {
+    margin-top: var(--space-2);
+}
+
+.assistant-card.is-gone .assistant-card-title,
+.assistant-card.is-gone .assistant-card-sub {
+    color: var(--text-tertiary);
+}
+
+.assistant-requests-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-2);
+}
+
+    .assistant-requests-footer a {
+        margin-inline-start: auto;
+        font-weight: 600;
+    }
+
+/* Openings card: the hours as chips (.cn-chip) */
+.assistant-card-hours {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+    .assistant-card-hours .cn-chip input:disabled + span {
+        opacity: 0.6;
+        cursor: default;
+    }
+
+/* Sina's orb (assistant.js): hidden until it has drawn */
+.assistant-orb {
+    display: none;
+    flex-shrink: 0;
+}
+
+    .assistant-orb.is-ready {
+        display: block;
+    }
+
+        .assistant-orb.is-ready + .assistant-typing {
+            display: none;
+        }
+
+.assistant-welcome-orb {
+    width: 88px;
+    height: 88px;
+    margin-bottom: var(--space-3);
+}
+
+.assistant-thinking {
+    display: inline-flex;
+    align-items: center;
+    margin-top: var(--space-1);
+}
+
+    .assistant-thinking .assistant-orb {
+        width: 32px;
+        height: 32px;
+    }
+
+/* Until then "Thinking" is three dots that pulse in turn */
+.assistant-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+}
+
+    .assistant-typing span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-secondary);
+        opacity: 0.3;
+        animation: assistant-dot 1.2s infinite ease-in-out;
+    }
+
+        .assistant-typing span:nth-child(2) {
+            animation-delay: 0.15s;
+        }
+
+        .assistant-typing span:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+@keyframes assistant-dot {
+    0%, 60%, 100% { opacity: 0.3; transform: none; }
+    30% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* ---- Composer ---- */
+.assistant-footer {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 12px var(--space-3) var(--space-3);
+}
+
+.assistant-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    padding: 6px;
+    padding-inline-start: 14px;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: border-color 150ms, box-shadow 150ms;
+}
+
+    .assistant-composer:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+.assistant-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    max-height: 160px;
+    padding: 9px 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    /* 16px keeps iPad Safari from zooming in when the box is tapped */
+    font-size: var(--font-size-base);
+    line-height: 22px;
+    resize: none;
+    /* assistant.js turns scrolling on once the box stops growing */
+    overflow-y: hidden;
+}
+
+    /* The composer around it shows the focus */
+    .assistant-input:focus,
+    .assistant-input:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .assistant-input::placeholder {
+        color: var(--text-tertiary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+.assistant-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--primary);
+    color: #fff;
+    cursor: pointer;
+    transition: background 150ms, color 150ms;
+}
+
+    .assistant-send:hover:not(:disabled) {
+        background: var(--primary-hover);
+    }
+
+    .assistant-send:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+    .assistant-send:disabled {
+        background: var(--divider-soft);
+        color: var(--text-tertiary);
+        cursor: default;
+    }
+
+    .assistant-send .assistant-stop-icon,
+    .assistant-send.is-stop .assistant-send-icon {
+        display: none;
+    }
+
+    .assistant-send.is-stop .assistant-stop-icon {
+        display: block;
+    }
+
+.assistant-hint {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    text-align: center;
+}
+
+/* ---- Desktop: docked, the page makes room ---- */
+@media (min-width: 1200px) {
+    .assistant {
+        box-shadow: none;
+    }
+
+    .main {
+        transition: padding 0.25s ease;
+    }
+
+    body.assistant-open .main {
+        padding-inline-end: var(--assistant-w);
+    }
+}
+
+/* Too narrow to widen */
+@media (max-width: 1199.98px) {
+    .assistant-expand {
+        display: none;
+    }
+
+    body.assistant-wide {
+        --assistant-w: 420px;
+    }
+}
+
+/* ---- Phones: full screen ---- */
+@media (max-width: 767.98px) {
+    .assistant-launcher {
+        bottom: max(var(--space-3), env(safe-area-inset-bottom));
+        inset-inline-end: var(--space-3);
+        width: 56px;
+        height: 56px;
+        padding: 0;
+        justify-content: center;
+    }
+
+        .assistant-launcher svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    /* Still read out, only not shown */
+    .assistant-launcher-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .assistant,
+    [dir="rtl"] .assistant {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        border-inline-start: 0;
+        box-shadow: none;
+        transform: translate3d(0, 100%, 0);
+    }
+
+    .assistant.is-open {
+        transform: none;
+    }
+
+    .assistant-header {
+        height: calc(56px + env(safe-area-inset-top));
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .assistant-body {
+        padding: 20px var(--space-3);
+    }
+
+    .assistant-msg {
+        font-size: var(--font-size-base);
+    }
+
+    .assistant-footer {
+        padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    }
+
+    .assistant-icon-btn,
+    .assistant-send {
+        width: 44px;
+        height: 44px;
+    }
+
+    body.assistant-open {
+        overflow: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .assistant,
+    .assistant.is-open,
+    .main {
+        transition: none;
+    }
+
+    .assistant-typing span {
+        animation: none;
+        opacity: 0.6;
+    }
+}
+
+@media print {
+    .assistant-launcher,
+    .assistant {
+        display: none !important;
+    }
+
+    body.assistant-open .main {
+        padding-inline-end: 0;
+    }
 }

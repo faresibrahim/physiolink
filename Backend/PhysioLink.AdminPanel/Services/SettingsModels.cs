@@ -14,6 +14,7 @@ public class ClinicSettingsResponse
     [JsonPropertyName("logoUpdatedAt")] public DateTime? LogoUpdatedAt { get; set; }
     [JsonPropertyName("openHour")] public int OpenHour { get; set; } = 8;
     [JsonPropertyName("closeHour")] public int CloseHour { get; set; } = 18;
+    [JsonPropertyName("assistantEnabled")] public bool AssistantEnabled { get; set; }
 }
 
 public class UpdateWorkingHoursRequest

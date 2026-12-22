@@ -157,12 +157,21 @@ public class ApiClient
         return response;
     }
 
-    // The API's { code }, or null when the body has none.
+    // The API's { code }, or null when the body has none. Can be called again on the same
+    // response (ExecuteRawWithRefreshAsync reads a 403's code first): the body is buffered
+    // and read as a string, not as a stream that a first read leaves at its end.
     private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response)
     {
-        try { return (await response.Content.ReadFromJsonAsync<ErrorMessageResponse>())?.Code; }
+        try
+        {
+            await response.Content.LoadIntoBufferAsync();
+            var body = await response.Content.ReadAsStringAsync();
+            return System.Text.Json.JsonSerializer.Deserialize<ErrorMessageResponse>(body, ErrorJson)?.Code;
+        }
         catch { return null; /* empty or non-JSON body */ }
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions ErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     // Returns a deserialized T, or null on a non-auth failure. Throws on expired session.
     private async Task<T?> ExecuteWithRefreshAsync<T>(Func<HttpClient, Task<HttpResponseMessage>> call)
@@ -545,6 +554,11 @@ public class ApiClient
         => ExecuteWithRefreshAsync<ClinicSettingsResponse>(
                c => c.GetAsync("api/v1/admin/settings/clinic"));
 
+    // The owner's switch for the AI assistant.
+    public Task<bool> SetAssistantEnabledAsync(bool enabled)
+        => ExecuteWithRefreshAsync(
+               c => c.PutAsJsonAsync("api/v1/admin/settings/clinic/assistant", new { Enabled = enabled }));
+
     public async Task<(bool Success, string? Error)> UpdateClinicSettingsAsync(UpdateClinicSettingsRequest request)
     {
         using var response = await ExecuteRawWithRefreshAsync(
@@ -829,10 +843,73 @@ public class ApiClient
     public Task<bool> RejectAppointmentRequestAsync(Guid id)
         => ExecuteWithRefreshAsync(c => c.PutAsync($"api/v1/admin/appointments/{id}/reject", null));
 
+    // The assistant's request cards: like the two calls above, but a request someone else
+    // already decided (or that expired) is told apart from a failure, so the card can say so.
+    // A Sina booking card's Confirm: the New Appointment modal's call, with the slot the card
+    // shows. The API claims the slot only while it is still open, so this can't double-book.
+    public async Task<BookingResult> BookAppointmentAsync(Guid patientId, Guid slotId, DateTime scheduledAtUtc, string title)
+    {
+        var request = new CreateAppointmentRequest
+        {
+            PatientId = patientId,
+            SlotId = slotId,
+            AppointmentTime = scheduledAtUtc,
+            Title = title
+        };
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PostAsJsonAsync("api/v1/admin/appointments", request));
+        if (response.IsSuccessStatusCode) return BookingResult.Done;
+        return response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict
+            ? BookingResult.Unavailable
+            : BookingResult.Failed;
+    }
+
+    public async Task<RequestDecisionResult> DecideAppointmentRequestAsync(Guid id, bool accept)
+    {
+        var url = $"api/v1/admin/appointments/{id}/{(accept ? "accept" : "reject")}";
+        using var response = await ExecuteRawWithRefreshAsync(c => c.PutAsync(url, null));
+        if (response.IsSuccessStatusCode) return RequestDecisionResult.Done;
+        return response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict
+            ? RequestDecisionResult.NotPending
+            : RequestDecisionResult.Failed;
+    }
+
     // Cancels a previously-confirmed appointment (-> CancelledByClinic, slot freed).
     // Distinct from CancelAppointmentAsync which soft-deletes via the legacy endpoint.
     public Task<bool> CancelConfirmedAppointmentAsync(Guid id)
         => ExecuteWithRefreshAsync(c => c.PutAsync($"api/v1/admin/appointments/{id}/cancel", null));
+
+    // -------------------------------------------------------------------------
+    // Assistant
+    // The API runs the agent as the unlocked profile. Messages can name patients:
+    // never log them.
+    // -------------------------------------------------------------------------
+
+    // history: the chat so far, whole exchanges, oldest first; the API checks it.
+    // The reply, or why there is none: the refusals the user can do something about get
+    // their own message in the panel.
+    public async Task<AssistantAskResult> AskAssistantAsync(string message, IReadOnlyList<AssistantHistoryItem>? history = null)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PostAsJsonAsync("api/v1/admin/assistant/messages", new { Message = message, History = history ?? [] }));
+
+        if (response.IsSuccessStatusCode)
+        {
+            var reply = await response.Content.ReadFromJsonAsync<AssistantReplyResponse>();
+            return new AssistantAskResult(reply, reply is null ? AssistantRefusal.Failed : AssistantRefusal.None);
+        }
+
+        var code = await ReadErrorCodeAsync(response);
+        var refusal = (response.StatusCode, code) switch
+        {
+            // The clinic's cap for today (the API's AssistantController).
+            (System.Net.HttpStatusCode.TooManyRequests, "assistant_daily_limit") => AssistantRefusal.DailyLimit,
+            // The per-profile limit: the rate limiter answers with no body.
+            (System.Net.HttpStatusCode.TooManyRequests, _) => AssistantRefusal.TooFast,
+            (System.Net.HttpStatusCode.Forbidden, "assistant_disabled") => AssistantRefusal.TurnedOff,
+            _ => AssistantRefusal.Failed
+        };
+        return new AssistantAskResult(null, refusal);
+    }
 
     // -------------------------------------------------------------------------
     // Clinical notes

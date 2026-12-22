@@ -34,6 +34,8 @@ internal static class TestClinic
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "ClinicProfiles" WHERE "ClinicId" = ANY({clinicIds})""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Users" WHERE "ClinicId" = ANY({clinicIds})""");
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Therapists" WHERE "ClinicId" = ANY({clinicIds})""");
+        // Takes the assistant usage rows with it (cascade). Not deleted by name: tests that
+        // don't start the API can run before the migration that adds that table.
         await db.Database.ExecuteSqlAsync($"""DELETE FROM "Clinics" WHERE "ClinicId" = ANY({clinicIds})""");
     }
 }

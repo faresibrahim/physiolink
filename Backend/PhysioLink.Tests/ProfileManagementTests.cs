@@ -188,8 +188,10 @@ public class ProfileManagementTests
         Assert.Equal(HttpStatusCode.OK, (await clinic.TryUnlockAsync(clinic.TherapistProfile, SignInFixture.Pin)).StatusCode);
     }
 
+    // Removing no longer waits for the patients to be moved (RemoveTherapistTests has the
+    // rest): without ?moveTo they are left unassigned, an inactive one too.
     [Fact]
-    public async Task ATherapistWithPatients_CantBeRemoved_InactiveOnesIncluded()
+    public async Task ATherapistWithPatients_IsRemoved_AndTheirPatients_InactiveOnesIncluded_BecomeUnassigned()
     {
         await using var clinic = await SignInFixture.CreateAsync();
         await using (var db = clinic.Db())
@@ -202,12 +204,11 @@ public class ProfileManagementTests
 
         var response = await owner.DeleteAsync($"api/v1/admin/therapists/{clinic.Therapist.TherapistId}");
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("has_patients", body.GetProperty("code").GetString());
-        Assert.Equal(1, body.GetProperty("patients").GetInt32());
-        Assert.True((await clinic.ReloadAsync(clinic.TherapistProfile)).IsActive);
-        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"api/v1/admin/therapists/{clinic.Therapist.TherapistId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await using (var db = clinic.Db())
+            Assert.Null((await db.Patients.SingleAsync()).TherapistId);
+        Assert.False((await clinic.ReloadAsync(clinic.TherapistProfile)).IsActive);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"api/v1/admin/therapists/{clinic.Therapist.TherapistId}")).StatusCode);
     }
 
     [Fact]

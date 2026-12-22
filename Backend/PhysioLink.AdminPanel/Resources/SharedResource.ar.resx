@@ -2455,4 +2455,181 @@
   <data name="Go to the home page" xml:space="preserve">
     <value>الذهاب إلى الصفحة الرئيسية</value>
   </data>
+  <data name="Send" xml:space="preserve">
+    <value>إرسال</value>
+  </data>
+  <data name="Thinking…" xml:space="preserve">
+    <value>جارٍ التفكير…</value>
+  </data>
+  <data name="How many appointments do I have today?" xml:space="preserve">
+    <value>كم موعدًا لدي اليوم؟</value>
+  </data>
+  <data name="Who is coming tomorrow?" xml:space="preserve">
+    <value>من لديه موعد غدًا؟</value>
+  </data>
+  <data name="Answers can be wrong. Check before acting on them." xml:space="preserve">
+    <value>قد تكون الإجابات خاطئة. تحقّق منها قبل الاعتماد عليها.</value>
+  </data>
+  <data name="Write a message of up to 2000 characters." xml:space="preserve">
+    <value>اكتب رسالة لا تزيد عن 2000 حرف.</value>
+  </data>
+  <data name="How can I help?" xml:space="preserve">
+    <value>كيف يمكنني المساعدة؟</value>
+  </data>
+  <data name="Ask about your appointments in Arabic or English." xml:space="preserve">
+    <value>اسأل عن مواعيدك بالعربية أو الإنجليزية.</value>
+  </data>
+  <data name="Do I have anything this afternoon?" xml:space="preserve">
+    <value>هل لدي مواعيد بعد الظهر؟</value>
+  </data>
+  <data name="New chat" xml:space="preserve">
+    <value>محادثة جديدة</value>
+  </data>
+  <data name="Expand" xml:space="preserve">
+    <value>توسيع</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>تم النسخ</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="Stopped." xml:space="preserve">
+    <value>تم الإيقاف.</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="Sina" xml:space="preserve">
+    <value>سينا</value>
+  </data>
+  <data name="Message Sina" xml:space="preserve">
+    <value>اكتب رسالة إلى سينا</value>
+  </data>
+  <data name="Sina is an AI assistant that answers staff questions about appointments. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider." xml:space="preserve">
+    <value>سينا مساعد ذكي يجيب عن أسئلة الطاقم حول المواعيد. تُرسل أسئلتهم وبيانات العيادة اللازمة للإجابة إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
+  </data>
+  <data name="Sina is on." xml:space="preserve">
+    <value>تم تفعيل سينا.</value>
+  </data>
+  <data name="Sina is off." xml:space="preserve">
+    <value>تم إيقاف سينا.</value>
+  </data>
+  <data name="Could not turn Sina on or off. Please try again." xml:space="preserve">
+    <value>تعذّر تفعيل سينا أو إيقافه. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Assign to {0}" xml:space="preserve">
+    <value>تعيين لـ {0}</value>
+  </data>
+  <data name="Assigning…" xml:space="preserve">
+    <value>جارٍ التعيين…</value>
+  </data>
+  <data name="Exercise assigned." xml:space="preserve">
+    <value>تم تعيين التمرين.</value>
+  </data>
+  <data name="Cancelled. Nothing was saved." xml:space="preserve">
+    <value>أُلغي. لم يُحفظ شيء.</value>
+  </data>
+  <data name="Open patient" xml:space="preserve">
+    <value>فتح ملف المريض</value>
+  </data>
+  <data name="Could not assign the exercise. Please try again." xml:space="preserve">
+    <value>تعذّر تعيين التمرين. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Check the numbers and try again." xml:space="preserve">
+    <value>تحقّق من الأرقام وحاول مرة أخرى.</value>
+  </data>
+  <data name="Request accepted." xml:space="preserve">
+    <value>تم قبول الطلب.</value>
+  </data>
+  <data name="Request rejected." xml:space="preserve">
+    <value>تم رفض الطلب.</value>
+  </data>
+  <data name="Could not update the request. Please try again." xml:space="preserve">
+    <value>تعذّر تحديث الطلب. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="This request was already decided or is no longer pending." xml:space="preserve">
+    <value>تم البت في هذا الطلب مسبقًا أو لم يعد قيد الانتظار.</value>
+  </data>
+  <data name="Show {0} more" xml:space="preserve">
+    <value>عرض {0} أخرى</value>
+  </data>
+  <data name="Could not load more requests. Please try again." xml:space="preserve">
+    <value>تعذّر تحميل المزيد من الطلبات. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open Requests" xml:space="preserve">
+    <value>فتح الطلبات</value>
+  </data>
+  <data name="Open hours on {0}" xml:space="preserve">
+    <value>فتح ساعات يوم {0}</value>
+  </data>
+  <data name="Close hours on {0}" xml:space="preserve">
+    <value>إغلاق ساعات يوم {0}</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>الساعات</value>
+  </data>
+  <data name="Choose at least one hour." xml:space="preserve">
+    <value>اختر ساعة واحدة على الأقل.</value>
+  </data>
+  <data name="Hours opened." xml:space="preserve">
+    <value>تم فتح الساعات.</value>
+  </data>
+  <data name="Hours closed." xml:space="preserve">
+    <value>تم إغلاق الساعات.</value>
+  </data>
+  <data name="Not done: {0}. Please try again." xml:space="preserve">
+    <value>لم يتم: {0}. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Could not change the schedule. Please try again." xml:space="preserve">
+    <value>تعذّر تغيير الجدول. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open schedule" xml:space="preserve">
+    <value>فتح الجدول</value>
+  </data>
+  <data name="Ask in Arabic or English. Nothing changes until you confirm it." xml:space="preserve">
+    <value>اسأل بالعربية أو الإنجليزية. لا يتغيّر شيء حتى تؤكّده.</value>
+  </data>
+  <data name="Any appointment requests?" xml:space="preserve">
+    <value>هل توجد طلبات مواعيد؟</value>
+  </data>
+  <data name="Add an opening on Thursday at 12" xml:space="preserve">
+    <value>أضف موعدًا متاحًا يوم الخميس الساعة 12</value>
+  </data>
+  <data name="Book {0}" xml:space="preserve">
+    <value>حجز {0}</value>
+  </data>
+  <data name="{0} with {1}" xml:space="preserve">
+    <value>{0} مع {1}</value>
+  </data>
+  <data name="Booking…" xml:space="preserve">
+    <value>جارٍ الحجز…</value>
+  </data>
+  <data name="Appointment booked. The patient is notified." xml:space="preserve">
+    <value>تم حجز الموعد. تم إشعار المريض.</value>
+  </data>
+  <data name="Could not book the appointment. Please try again." xml:space="preserve">
+    <value>تعذّر حجز الموعد. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Open Appointments" xml:space="preserve">
+    <value>فتح المواعيد</value>
+  </data>
+  <data name="This time can no longer be booked. Ask Sina for another time." xml:space="preserve">
+    <value>لم يعد بالإمكان حجز هذا الوقت. اطلب من سينا وقتًا آخر.</value>
+  </data>
+  <data name="Sina has answered as many questions as it can today for this clinic. Try again tomorrow." xml:space="preserve">
+    <value>وصل سينا إلى حدّ الأسئلة اليومي لهذه العيادة. حاول مرة أخرى غدًا.</value>
+  </data>
+  <data name="That's a lot of questions in a minute. Wait a moment, then try again." xml:space="preserve">
+    <value>أسئلة كثيرة خلال دقيقة واحدة. انتظر قليلًا ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Sina is turned off for this clinic." xml:space="preserve">
+    <value>سينا متوقف في هذه العيادة.</value>
+  </data>
 </root>

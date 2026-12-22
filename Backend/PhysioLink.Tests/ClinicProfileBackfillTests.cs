@@ -43,8 +43,14 @@ public class ClinicProfileBackfillTests
             {
                 await db.GetService<IMigrator>().MigrateAsync("AddClinicLogos"); // the version before
 
-                db.Clinics.Add(new Clinic("Backfill Test", "Addr", "+970599400002", "clinic@example.test", true) { ClinicId = clinicId });
-                await db.SaveChangesAsync();
+                // In SQL: today's Clinic has columns that this older version doesn't.
+                var now = DateTime.UtcNow;
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO "Clinics" ("ClinicId", "Name", "Address", "PhoneNumber", "Email", "IsActive",
+                                           "OpenHour", "CloseHour", "CreatedAt", "UpdatedAt", "IsDeleted")
+                    VALUES ({clinicId}, 'Backfill Test', 'Addr', '+970599400002', 'clinic@example.test', true,
+                            8, 20, {now}, {now}, false)
+                    """);
                 db.Therapists.AddRange(working, onLeave, longName, left);
                 await db.SaveChangesAsync();
 

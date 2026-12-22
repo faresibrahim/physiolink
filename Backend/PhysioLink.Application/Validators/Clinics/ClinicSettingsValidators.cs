@@ -16,6 +16,14 @@ namespace PhysioLink.Application.Validators.Clinics
         }
     }
 
+    public class UpdateAssistantSettingsValidator : AbstractValidator<UpdateAssistantSettingsDto>
+    {
+        public UpdateAssistantSettingsValidator()
+        {
+            RuleFor(x => x.Enabled).NotNull();
+        }
+    }
+
     public class UpdateWorkingHoursValidator : AbstractValidator<UpdateWorkingHoursDto>
     {
         public UpdateWorkingHoursValidator()

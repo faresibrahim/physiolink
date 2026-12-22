@@ -51,6 +51,7 @@ public class EndpointAccessTests
         "DELETE api/v1/admin/patients/{id:guid}",
         "PUT api/v1/admin/settings/clinic",
         "PUT api/v1/admin/settings/clinic/hours",
+        "PUT api/v1/admin/settings/clinic/assistant",
         "PUT api/v1/admin/settings/clinic/logo",
         "DELETE api/v1/admin/settings/clinic/logo",
         "POST api/v1/admin/settings/password",
@@ -137,6 +138,8 @@ public class EndpointAccessTests
     public async Task AnUnlockedOwner_ReachesEveryStaffEndpoint_ExceptWritingNotes()
     {
         await using var clinic = await SignInFixture.CreateAsync();
+        // Otherwise the assistant refuses everyone, which is the switch and not the role.
+        await clinic.SetAssistantAsync(true);
         var owner = await clinic.UnlockAsync(clinic.Owner, SignInFixture.OwnerPassword);
 
         Assert.Equal(TherapistOnly.Order(), await RefusedStaffEndpointsAsync(clinic, owner.AccessToken));
@@ -146,6 +149,7 @@ public class EndpointAccessTests
     public async Task AnUnlockedTherapist_ReachesEveryStaffEndpoint_ExceptManagement()
     {
         await using var clinic = await SignInFixture.CreateAsync();
+        await clinic.SetAssistantAsync(true);
         var therapist = await clinic.UnlockAsync(clinic.TherapistProfile, SignInFixture.Pin);
 
         Assert.Equal(OwnerOnly.Order(), await RefusedStaffEndpointsAsync(clinic, therapist.AccessToken));

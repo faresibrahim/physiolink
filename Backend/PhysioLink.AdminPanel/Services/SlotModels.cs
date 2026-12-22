@@ -46,3 +46,21 @@ public class AppointmentRequestResponse
     // Set when the patient is asking to move a confirmed session: its current time.
     [JsonPropertyName("rescheduleFrom")] public DateTime? RescheduleFrom { get; set; }
 }
+
+// What became of an Accept or Reject from the assistant's request cards.
+// A Sina booking card's Confirm (ApiClient.BookAppointmentAsync).
+public enum BookingResult
+{
+    Done,
+    // 404 or 409: the slot was taken meanwhile, or the patient or therapist can't be booked.
+    Unavailable,
+    Failed
+}
+
+public enum RequestDecisionResult
+{
+    Done,
+    // 404 or 409: decided by someone else meanwhile, expired, or not this profile's.
+    NotPending,
+    Failed
+}

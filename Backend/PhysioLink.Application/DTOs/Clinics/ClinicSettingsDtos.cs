@@ -17,6 +17,9 @@ namespace PhysioLink.Application.DTOs.Clinics
         // in [OpenHour, CloseHour).
         public int OpenHour { get; set; } = PhysioLink.Application.Common.ClinicOperatingHours.DefaultOpenHour;
         public int CloseHour { get; set; } = PhysioLink.Application.Common.ClinicOperatingHours.DefaultCloseHour;
+
+        // The owner's switch for the AI assistant. Off until the owner turns it on.
+        public bool AssistantEnabled { get; set; }
     }
 
     public class UpdateClinicSettingsDto
@@ -32,6 +35,13 @@ namespace PhysioLink.Application.DTOs.Clinics
     {
         public int OpenHour { get; set; }
         public int CloseHour { get; set; }
+    }
+
+    // The owner turning the AI assistant on or off. Nullable so a body without it is
+    // a validation error rather than a quiet "off".
+    public class UpdateAssistantSettingsDto
+    {
+        public bool? Enabled { get; set; }
     }
 
     public class WorkingHoursSavedDto

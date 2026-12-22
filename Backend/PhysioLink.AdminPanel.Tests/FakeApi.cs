@@ -20,7 +20,7 @@ public class FakeApi : HttpMessageHandler
     private static readonly string[] ListPaths =
         ["/api/v1/admin/dashboard/activity", "/api/v1/admin/appointments/requests", "/api/v1/admin/exercises"];
 
-    public record Call(string Method, string Path, string? Token, string Body);
+    public record Call(string Method, string Path, string? Token, string Body, string Query = "");
 
     private readonly object _gate = new();
     private readonly List<Call> _calls = [];
@@ -69,7 +69,7 @@ public class FakeApi : HttpMessageHandler
 
         lock (_gate)
         {
-            _calls.Add(new Call(request.Method.Method, path, token, body));
+            _calls.Add(new Call(request.Method.Method, path, token, body, Uri.UnescapeDataString(request.RequestUri.Query)));
 
             switch (path)
             {
