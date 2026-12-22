@@ -22,6 +22,7 @@
          data-book-url="@Url.Action("Book", "Assistant")"
          data-time-zone="@PhysioLink.AdminPanel.Helpers.ClinicTime.ZoneId"
          data-logo="@Url.Content("~/images/physiolink_logo.svg")"
+         data-orb="@Url.Content("~/animations/sina-orb.json")"
          data-name="@L["Sina"]"
          data-thinking="@L["Thinking…"]"
          data-error="@L["Something went wrong. Please try again."]"
@@ -90,6 +91,7 @@
 
     <div id="plAssistantBody" class="assistant-body">
         <div id="plAssistantWelcome" class="assistant-welcome">
+            <div id="plAssistantOrb" class="assistant-orb assistant-welcome-orb" aria-hidden="true"></div>
             <h3 class="assistant-greeting">@L["How can I help?"]</h3>
             <p class="assistant-welcome-text">@L["Ask in Arabic or English. Nothing changes until you confirm it."]</p>
             <div class="assistant-prompts">

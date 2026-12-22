@@ -9815,7 +9815,38 @@ body.assistant-wide {
         cursor: default;
     }
 
-/* "Thinking": three dots that pulse in turn */
+/* Sina's orb (assistant.js): hidden until it has drawn */
+.assistant-orb {
+    display: none;
+    flex-shrink: 0;
+}
+
+    .assistant-orb.is-ready {
+        display: block;
+    }
+
+        .assistant-orb.is-ready + .assistant-typing {
+            display: none;
+        }
+
+.assistant-welcome-orb {
+    width: 88px;
+    height: 88px;
+    margin-bottom: var(--space-3);
+}
+
+.assistant-thinking {
+    display: inline-flex;
+    align-items: center;
+    margin-top: var(--space-1);
+}
+
+    .assistant-thinking .assistant-orb {
+        width: 32px;
+        height: 32px;
+    }
+
+/* Until then "Thinking" is three dots that pulse in turn */
 .assistant-typing {
     display: inline-flex;
     align-items: center;

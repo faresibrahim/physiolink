@@ -54,6 +54,73 @@
     var MAX_HISTORY_TEXT = 4000;
     var MAX_HISTORY_TOTAL = 16000;
 
+    // Sina's orb. The player is fetched the first time it is needed, not on every page.
+    // lottie_svg, not lottie_light: the light build drops the orb's blur and tint.
+    var PLAYER_SRC = 'https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie_svg.min.js';
+    var PLAYER_HASH = 'sha384-gZgJkD8f0KpQuQBM0SDQkaRCoUcn9/VgbtdgMrQUkv7uvR3cO+GXoFo4EUeMEl3f';
+    // The orb only fills the middle of its canvas.
+    var ORB_VIEWBOX = '145 148 414 414';
+    var ORB_STILL_FRAME = 30;   // shown when the device asks for reduced motion
+    var playerLoading = null;
+
+    function loadPlayer() {
+        if (!playerLoading) {
+            playerLoading = new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = PLAYER_SRC;
+                script.integrity = PLAYER_HASH;
+                script.crossOrigin = 'anonymous';
+                script.onload = function () { resolve(window.lottie); };
+                script.onerror = function () {
+                    playerLoading = null;   // the next orb tries again
+                    script.remove();
+                    reject(new Error('player'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return playerLoading;
+    }
+
+    // Draws the orb in box. The box stays hidden until it has drawn, so a load that fails
+    // leaves nothing behind (and "Thinking" keeps its three dots).
+    function orb(box, path) {
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var animation = null;
+        var playing = true;
+        var destroyed = false;
+
+        loadPlayer().then(function (lottie) {
+            if (destroyed) return;
+            animation = lottie.loadAnimation({
+                container: box,
+                renderer: 'svg',
+                loop: true,
+                autoplay: false,
+                path: path,
+                rendererSettings: { viewBoxSize: ORB_VIEWBOX }
+            });
+            animation.addEventListener('DOMLoaded', function () {
+                box.classList.add('is-ready');
+                if (still) animation.goToAndStop(ORB_STILL_FRAME, true);
+                else if (playing) animation.play();
+            });
+        }).catch(function () { /* no orb */ });
+
+        return {
+            setPlaying: function (on) {
+                playing = on;
+                if (!animation || still) return;
+                if (on) animation.play(); else animation.pause();
+            },
+            destroy: function () {
+                destroyed = true;
+                if (animation) animation.destroy();
+                animation = null;
+            }
+        };
+    }
+
     // **bold** inside a line; everything else stays plain text.
     function appendInline(el, line) {
         line.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
@@ -121,14 +188,22 @@
         var pending = null;   // { controller, item } while a question is out
         var cardCount = 0;    // for unique input ids
         var chat = [];        // [{ role: 'user' | 'assistant', text }], whole exchanges, oldest first
+        var welcomeOrb = null;
 
         // ---- Open, close, wide ----------------------------------------------
+
+        // The welcome orb only moves while it can be seen.
+        function syncOrb() {
+            if (welcomeOrb) welcomeOrb.setPlaying(pane.classList.contains('is-open') && !welcome.hidden);
+        }
 
         function open() {
             pane.classList.add('is-open');
             document.body.classList.add('assistant-open');
             launcher.setAttribute('aria-expanded', 'true');
             launcher.hidden = true;
+            if (!welcomeOrb) welcomeOrb = orb(document.getElementById('plAssistantOrb'), text.orb);
+            syncOrb();
             input.focus();
         }
 
@@ -137,6 +212,7 @@
             document.body.classList.remove('assistant-open');
             launcher.setAttribute('aria-expanded', 'false');
             launcher.hidden = false;
+            syncOrb();
             launcher.focus();
         }
 
@@ -158,6 +234,7 @@
         function hideWelcome() {
             welcome.hidden = true;
             newChat.disabled = false;
+            syncOrb();
         }
 
         function addUser(question) {
@@ -194,14 +271,23 @@
             return content;
         }
 
+        // The orb, with three dots until it has drawn. The caller destroys what is returned.
         function showThinking(content) {
             content.textContent = '';
+            var thinking = document.createElement('span');
+            thinking.className = 'assistant-thinking';
+            thinking.setAttribute('role', 'status');
+            thinking.setAttribute('aria-label', text.thinking);
+            var box = document.createElement('span');
+            box.className = 'assistant-orb';
+            box.setAttribute('aria-hidden', 'true');
             var dots = document.createElement('span');
             dots.className = 'assistant-typing';
-            dots.setAttribute('role', 'status');
-            dots.setAttribute('aria-label', text.thinking);
             for (var i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
-            content.appendChild(dots);
+            thinking.appendChild(box);
+            thinking.appendChild(dots);
+            content.appendChild(thinking);
+            return orb(box, text.orb);
         }
 
         // ---- Proposal cards ---------------------------------------------------
@@ -815,7 +901,7 @@
             hideWelcome();
             if (showQuestion) addUser(question);
             var content = addTurn();
-            showThinking(content);
+            var thinking = showThinking(content);
 
             var controller = new AbortController();
             pending = { controller: controller, content: content };
@@ -852,6 +938,7 @@
                     showError(content, text.error, question);
                 }
             } finally {
+                thinking.destroy();
                 if (pending && pending.controller === controller) pending = null;
                 syncSend();
                 scrollToEnd();
@@ -877,6 +964,7 @@
             chat = [];
             list.replaceChildren();
             welcome.hidden = false;
+            syncOrb();
             newChat.disabled = true;
             input.value = '';
             fitInput();
