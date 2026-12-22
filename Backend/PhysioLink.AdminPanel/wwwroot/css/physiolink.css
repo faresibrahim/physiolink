@@ -7827,23 +7827,131 @@ button.dt-page {
 }
 
 /* AI assistant card: the explanation beside its on/off switch */
-.st-switch-row {
+/* A setting that is on or off (the Sina card): its name and one grey sentence, the
+   switch at the end of the row, and short facts under a hairline. */
+.st-setting {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
 }
 
-.st-switch-text {
-    margin: 0;
+.st-setting-text {
+    min-width: 0;
     max-width: 60ch;
 }
 
+.st-setting-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--st-heading);
+}
+
+.st-setting-hint {
+    margin: 0.25rem 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--st-body);
+}
+
+.st-setting-control {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.st-toggle {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--border-hover);
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+    /* A 44px target around the smaller track */
+    .st-toggle::before {
+        content: "";
+        position: absolute;
+        inset: -9px 0;
+    }
+
+    .st-toggle:hover {
+        background: #B5BBC5;
+    }
+
+    .st-toggle[aria-checked="true"] {
+        background: var(--primary);
+    }
+
+        .st-toggle[aria-checked="true"]:hover {
+            background: #003F94;
+        }
+
+    .st-toggle:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--primary-ring);
+    }
+
+.st-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    inset-inline-start: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    transition: inset-inline-start 150ms ease;
+}
+
+.st-toggle[aria-checked="true"] .st-toggle-thumb {
+    inset-inline-start: 21px;
+}
+
+.st-facts {
+    margin: 1.25rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--divider);
+    display: grid;
+    gap: 0.75rem;
+}
+
+.st-fact {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-4);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+    .st-fact dt {
+        font-weight: 500;
+        color: var(--st-heading);
+    }
+
+    .st-fact dd {
+        margin: 0;
+        color: var(--st-body);
+    }
+
 @media (max-width: 575.98px) {
-    .st-switch-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-2);
+    .st-fact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.125rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .st-toggle,
+    .st-toggle-thumb {
+        transition: none;
     }
 }
 
@@ -9534,8 +9642,10 @@ body.assistant-wide {
     padding: var(--space-4) 20px;
 }
 
+/* Centred: the orb, then the greeting under it. The prompts stay full width. */
 .assistant-welcome {
     margin-top: auto;
+    text-align: center;
 }
 
 .assistant-greeting {
@@ -9832,7 +9942,7 @@ body.assistant-wide {
 .assistant-welcome-orb {
     width: 88px;
     height: 88px;
-    margin-bottom: var(--space-3);
+    margin: 0 auto var(--space-3);
 }
 
 .assistant-thinking {

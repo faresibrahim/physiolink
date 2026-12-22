@@ -159,19 +159,31 @@
     <section class="st-card" aria-labelledby="assistantTitle">
         <h2 class="st-card-header" id="assistantTitle">@L["Sina"]</h2>
         <div class="st-card-body">
-            <div class="st-switch-row">
-                <p class="st-hint st-switch-text" id="assistantHint">@L["Sina is an AI assistant that answers staff questions about appointments. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider."]</p>
-                <form method="post" asp-action="UpdateAssistant" class="active-switch-form">
+            <div class="st-setting">
+                <div class="st-setting-text">
+                    <p class="st-setting-title" id="assistantLabel">@L["Let staff use Sina"]</p>
+                    <p class="st-setting-hint" id="assistantHint">@L["Staff ask about appointments, patients and schedules from any page, and Sina prepares changes for them to confirm."]</p>
+                </div>
+                <form method="post" asp-action="UpdateAssistant" class="st-setting-control">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="enabled" value="@(Model.AssistantEnabled ? "false" : "true")" />
-                    <button type="submit" class="active-switch" role="switch" id="assistantSwitch"
+                    <button type="submit" class="st-toggle" role="switch" id="assistantSwitch"
                             aria-checked="@(Model.AssistantEnabled ? "true" : "false")"
-                            aria-labelledby="assistantTitle" aria-describedby="assistantHint">
-                        <span class="active-switch-track" aria-hidden="true"><span class="active-switch-thumb"></span></span>
-                        <span class="active-switch-label">@L[Model.AssistantEnabled ? "On" : "Off"]</span>
+                            aria-labelledby="assistantLabel" aria-describedby="assistantHint">
+                        <span class="st-toggle-thumb" aria-hidden="true"></span>
                     </button>
                 </form>
             </div>
+            <dl class="st-facts">
+                <div class="st-fact">
+                    <dt>@L["Who can use it"]</dt>
+                    <dd>@L["The owner and every therapist. Each sees only what their own profile can open."]</dd>
+                </div>
+                <div class="st-fact">
+                    <dt>@L["Data"]</dt>
+                    <dd>@L["Questions, and the clinic data needed to answer them, are sent to Anthropic, the AI provider."]</dd>
+                </div>
+            </dl>
         </div>
     </section>
 

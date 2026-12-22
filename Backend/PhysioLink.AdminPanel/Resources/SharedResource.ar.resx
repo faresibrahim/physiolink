@@ -2512,9 +2512,6 @@
   <data name="Message Sina" xml:space="preserve">
     <value>اكتب رسالة إلى سينا</value>
   </data>
-  <data name="Sina is an AI assistant that answers staff questions about appointments. Their questions and the clinic data needed to answer them are sent to Anthropic, the AI provider." xml:space="preserve">
-    <value>سينا مساعد ذكي يجيب عن أسئلة الطاقم حول المواعيد. تُرسل أسئلتهم وبيانات العيادة اللازمة للإجابة إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
-  </data>
   <data name="Sina is on." xml:space="preserve">
     <value>تم تفعيل سينا.</value>
   </data>
@@ -2631,5 +2628,23 @@
   </data>
   <data name="Sina is turned off for this clinic." xml:space="preserve">
     <value>سينا متوقف في هذه العيادة.</value>
+  </data>
+  <data name="Let staff use Sina" xml:space="preserve">
+    <value>السماح للطاقم باستخدام سينا</value>
+  </data>
+  <data name="Staff ask about appointments, patients and schedules from any page, and Sina prepares changes for them to confirm." xml:space="preserve">
+    <value>يسأل الطاقم عن المواعيد والمرضى والجداول من أي صفحة، ويُعِدّ سينا التغييرات ليؤكدوها.</value>
+  </data>
+  <data name="Who can use it" xml:space="preserve">
+    <value>من يمكنه استخدامه</value>
+  </data>
+  <data name="The owner and every therapist. Each sees only what their own profile can open." xml:space="preserve">
+    <value>المالك وكل معالج. يرى كلٌّ منهم فقط ما يمكن لملفه فتحه.</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>البيانات</value>
+  </data>
+  <data name="Questions, and the clinic data needed to answer them, are sent to Anthropic, the AI provider." xml:space="preserve">
+    <value>تُرسل الأسئلة وبيانات العيادة اللازمة للإجابة عنها إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
   </data>
 </root>
