@@ -255,12 +255,6 @@
             li.className = 'assistant-msg assistant-msg-bot';
             var meta = document.createElement('div');
             meta.className = 'assistant-msg-meta';
-            var logo = document.createElement('img');
-            logo.src = text.logo;
-            logo.alt = '';
-            logo.width = 20;
-            logo.height = 20;
-            meta.appendChild(logo);
             meta.appendChild(document.createTextNode(text.name));
             li.appendChild(meta);
             var content = document.createElement('div');
