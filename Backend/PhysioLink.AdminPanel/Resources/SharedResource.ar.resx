@@ -2647,4 +2647,43 @@
   <data name="Questions, and the clinic data needed to answer them, are sent to Anthropic, the AI provider." xml:space="preserve">
     <value>تُرسل الأسئلة وبيانات العيادة اللازمة للإجابة عنها إلى Anthropic، مزوّد الذكاء الاصطناعي.</value>
   </data>
+  <data name="Speak" xml:space="preserve">
+    <value>تحدّث</value>
+  </data>
+  <data name="Stop listening" xml:space="preserve">
+    <value>إيقاف الاستماع</value>
+  </data>
+  <data name="Listening…" xml:space="preserve">
+    <value>يستمع…</value>
+  </data>
+  <data name="Speaking Arabic. Switch to English" xml:space="preserve">
+    <value>التحدث بالعربية. التبديل إلى الإنجليزية</value>
+  </data>
+  <data name="Speaking English. Switch to Arabic" xml:space="preserve">
+    <value>التحدث بالإنجليزية. التبديل إلى العربية</value>
+  </data>
+  <data name="Allow the microphone for this site to talk to Sina." xml:space="preserve">
+    <value>اسمح لهذا الموقع باستخدام الميكروفون للتحدث إلى سينا.</value>
+  </data>
+  <data name="Didn't catch anything. Try again." xml:space="preserve">
+    <value>لم يُلتقط أي كلام. حاول مرة أخرى.</value>
+  </data>
+  <data name="No microphone found." xml:space="preserve">
+    <value>لم يُعثر على ميكروفون.</value>
+  </data>
+  <data name="Voice needs an internet connection." xml:space="preserve">
+    <value>يحتاج الصوت إلى اتصال بالإنترنت.</value>
+  </data>
+  <data name="This browser can't take voice in this language. Type your question instead." xml:space="preserve">
+    <value>لا يدعم هذا المتصفح الصوت بهذه اللغة. اكتب سؤالك بدلًا من ذلك.</value>
+  </data>
+  <data name="Voice didn't work. Try again or type your question." xml:space="preserve">
+    <value>لم يعمل الصوت. حاول مرة أخرى أو اكتب سؤالك.</value>
+  </data>
+  <data name="Voice" xml:space="preserve">
+    <value>الصوت</value>
+  </data>
+  <data name="Spoken questions are turned into text by the browser: Google in Chrome and Edge, Apple in Safari." xml:space="preserve">
+    <value>يحوّل المتصفح الأسئلة المنطوقة إلى نص: Google في Chrome وEdge، وApple في Safari.</value>
+  </data>
 </root>

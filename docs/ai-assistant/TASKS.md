@@ -222,6 +222,8 @@ _Done when:_ a provider is chosen with measured accuracy, or voice is postponed 
 
 _Done when:_ speaking on an iPad fills the box in Arabic and English; a wrong transcript can be edited before it is sent.
 
+_Built first (browser speech), 2026-12-22:_ the panel uses the browser's own speech recognition (Web Speech API: Google in Chrome and Edge, Apple in Safari) instead of an upload to the API. No audio reaches our servers and there is no new key or cost. The mic and an AR/EN switch sit in the message box (one language per recording; Arabic asks for ar-PS, then ar-JO, then ar-SA; the choice is remembered on the device). Words go into the box as they are heard and nothing is sent until Send; Send, New chat and closing the panel stop listening. Hidden where the browser has none (Firefox). Settings > Sina says who turns speech into text. Not yet measured: accuracy with mixed Arabic and English, which is what task 13 decides. If it is poor, the endpoint above replaces the browser and the panel side stays.
+
 - [ ] **15. Dialect tuning.** Expand evals with real transcripts; add a glossary of colloquial exercise/body-part terms to the tool descriptions or system prompt; re-run evals.
 
 _Done when:_ the voice eval pass rate is recorded and acceptable.
