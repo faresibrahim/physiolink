@@ -68,7 +68,18 @@
          data-booking="@L["Booking…"]"
          data-booked="@L["Appointment booked. The patient is notified."]"
          data-book-error="@L["Could not book the appointment. Please try again."]"
-         data-open-appointments="@L["Open Appointments"]">
+         data-open-appointments="@L["Open Appointments"]"
+         data-listen="@L["Speak"]"
+         data-stop-listening="@L["Stop listening"]"
+         data-listening="@L["Listening…"]"
+         data-voice-ar="@L["Speaking Arabic. Switch to English"]"
+         data-voice-en="@L["Speaking English. Switch to Arabic"]"
+         data-voice-denied="@L["Allow the microphone for this site to talk to Sina."]"
+         data-voice-silent="@L["Didn't catch anything. Try again."]"
+         data-voice-no-mic="@L["No microphone found."]"
+         data-voice-offline="@L["Voice needs an internet connection."]"
+         data-voice-language="@L["This browser can't take voice in this language. Type your question instead."]"
+         data-voice-error="@L["Voice didn't work. Try again or type your question."]">
     <header class="assistant-header">
         <div class="assistant-heading">
             <h2 id="plAssistantTitle" class="assistant-title">@L["Sina"]</h2>
@@ -117,11 +128,19 @@
                       maxlength="@AssistantController.MaxMessageLength"
                       aria-label="@L["Message Sina"]"
                       placeholder="@L["Message Sina"]"></textarea>
+            @* Voice, where the browser can turn speech into text (assistant.js shows them).
+               What was said goes in the box, to be checked before it is sent. *@
+            <button type="button" id="plAssistantVoiceLang" class="assistant-voice-lang" hidden></button>
+            <button type="button" id="plAssistantMic" class="assistant-mic" aria-pressed="false"
+                    aria-label="@L["Speak"]" title="@L["Speak"]" hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M19 10v1a7 7 0 0 1-14 0v-1" /><path d="M12 18v4" /></svg>
+            </button>
             <button type="submit" id="plAssistantSend" class="assistant-send" aria-label="@L["Send"]" title="@L["Send"]" disabled>
                 <svg class="assistant-send-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>
                 <svg class="assistant-stop-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>
             </button>
         </div>
+        <p id="plAssistantVoiceStatus" class="assistant-voice-status" role="status" hidden></p>
         <p class="assistant-hint">@L["Answers can be wrong. Check before acting on them."]</p>
     </form>
 </section>

@@ -13,6 +13,10 @@
     'use strict';
 
     var WIDE_KEY = 'plAssistantWide';
+    var VOICE_LANG_KEY = 'plAssistantVoiceLang';
+    // One language per recording. Arabic tries the Palestinian locale first; a browser
+    // that doesn't know it gets the next one.
+    var VOICE_LOCALES = { ar: ['ar-PS', 'ar-JO', 'ar-SA'], en: ['en-US'] };
     var MAX_INPUT_HEIGHT = 160;
 
     function svg(paths, size) {
@@ -208,6 +212,7 @@
         }
 
         function close() {
+            stopListening(true);
             pane.classList.remove('is-open');
             document.body.classList.remove('assistant-open');
             launcher.setAttribute('aria-expanded', 'false');
@@ -954,6 +959,8 @@
 
         function reset() {
             stop();
+            stopListening(true);
+            setVoiceStatus('');
             pending = null;
             chat = [];
             list.replaceChildren();
@@ -973,6 +980,132 @@
             input.style.overflowY = input.scrollHeight > MAX_INPUT_HEIGHT ? 'auto' : 'hidden';
         }
 
+        // ---- Voice -----------------------------------------------------------
+        // The browser's own speech recognition (Google in Chrome and Edge, Apple in
+        // Safari) turns speech into text in the box; nothing is sent until Send. Where
+        // the browser has none (Firefox) the buttons stay hidden.
+
+        var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var mic = document.getElementById('plAssistantMic');
+        var voiceLang = document.getElementById('plAssistantVoiceLang');
+        var voiceStatus = document.getElementById('plAssistantVoiceStatus');
+        var placeholder = input.placeholder;
+        var listening = null;   // the SpeechRecognition while it listens
+        var lang = (document.documentElement.lang || '').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
+        try { var saved = localStorage.getItem(VOICE_LANG_KEY); if (saved === 'ar' || saved === 'en') lang = saved; } catch (e) { /* private mode */ }
+
+        var VOICE_ERRORS = {
+            'not-allowed': 'voiceDenied',
+            'service-not-allowed': 'voiceDenied',
+            'no-speech': 'voiceSilent',
+            'audio-capture': 'voiceNoMic',
+            'network': 'voiceOffline',
+            'language-not-supported': 'voiceLanguage'
+        };
+
+        function setVoiceStatus(message) {
+            voiceStatus.textContent = message || '';
+            voiceStatus.hidden = !message;
+        }
+
+        function syncVoice() {
+            var on = !!listening;
+            mic.classList.toggle('is-listening', on);
+            mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+            mic.setAttribute('aria-label', on ? text.stopListening : text.listen);
+            mic.title = on ? text.stopListening : text.listen;
+            input.placeholder = on ? text.listening : placeholder;
+            voiceLang.textContent = lang === 'ar' ? 'AR' : 'EN';
+            voiceLang.setAttribute('aria-label', lang === 'ar' ? text.voiceAr : text.voiceEn);
+            voiceLang.title = voiceLang.getAttribute('aria-label');
+            voiceLang.disabled = on;
+        }
+
+        // What was said goes after what is already in the box.
+        function putInBox(before, said) {
+            said = said.replace(/\s+/g, ' ').trim();
+            input.value = (before && said ? before + ' ' + said : before + said).slice(0, input.maxLength);
+            fitInput();
+            syncSend();
+            input.scrollTop = input.scrollHeight;
+        }
+
+        function listen(locales) {
+            var recognition = new Recognition();
+            recognition.lang = locales[0];
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            var before = input.value.trim();
+            var heard = '';
+            var retrying = false;
+
+            recognition.onresult = function (e) {
+                if (listening !== recognition) return;   // dropped by Send, New chat or close
+                var guess = '';
+                for (var i = e.resultIndex; i < e.results.length; i++) {
+                    var said = e.results[i][0].transcript;
+                    if (e.results[i].isFinal) heard += ' ' + said; else guess += ' ' + said;
+                }
+                putInBox(before, heard + guess);
+            };
+            recognition.onerror = function (e) {
+                if (e.error === 'language-not-supported' && locales.length > 1) {
+                    retrying = true;
+                    return;
+                }
+                if (e.error !== 'aborted') setVoiceStatus(text[VOICE_ERRORS[e.error] || 'voiceError']);
+            };
+            recognition.onend = function () {
+                if (listening !== recognition) return;
+                listening = null;
+                if (retrying) { listen(locales.slice(1)); return; }
+                putInBox(before, heard);   // drops a guess that never became final
+                syncVoice();
+                input.focus();
+            };
+
+            listening = recognition;
+            setVoiceStatus('');
+            syncVoice();
+            try {
+                recognition.start();
+            } catch (e) {
+                listening = null;
+                syncVoice();
+                setVoiceStatus(text.voiceError);
+            }
+        }
+
+        // Stop keeps what was heard; abort (Send, New chat, close) drops the rest.
+        function stopListening(drop) {
+            if (!listening) return;
+            var recognition = listening;
+            if (drop) {
+                listening = null;
+                recognition.abort();
+                input.placeholder = placeholder;
+                syncVoice();
+            } else {
+                recognition.stop();
+            }
+        }
+
+        if (Recognition) {
+            mic.hidden = false;
+            voiceLang.hidden = false;
+            syncVoice();
+            mic.addEventListener('click', function () {
+                if (listening) stopListening(false); else listen(VOICE_LOCALES[lang]);
+            });
+            voiceLang.addEventListener('click', function () {
+                lang = lang === 'ar' ? 'en' : 'ar';
+                try { localStorage.setItem(VOICE_LANG_KEY, lang); } catch (e) { /* private mode */ }
+                syncVoice();
+            });
+        }
+
         // ---- Wiring ----------------------------------------------------------
 
         launcher.addEventListener('click', open);
@@ -986,6 +1119,8 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (pending) { stop(); return; }
+            stopListening(true);
+            setVoiceStatus('');
             var question = input.value.trim();
             if (!question) return;
             input.value = '';
@@ -1001,6 +1136,7 @@
             }
         });
         input.addEventListener('input', function () {
+            if (!listening) setVoiceStatus('');
             fitInput();
             syncSend();
         });

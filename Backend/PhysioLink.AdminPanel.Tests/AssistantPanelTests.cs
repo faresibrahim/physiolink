@@ -191,6 +191,34 @@ public class AssistantPanelTests
         Assert.Contains("Add an opening on Thursday at 12", html);
     }
 
+    // Voice is the browser's own speech recognition: the script shows the mic only where
+    // the browser has it, and what was said goes in the box, never straight to the API.
+    [Fact]
+    public async Task The_mic_starts_hidden_and_the_pane_has_its_labels()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+        panel.Api.Bodies[ClinicGet] = Clinic(assistantEnabled: true);
+
+        var html = await panel.Browser.GetStringAsync("/Patients");
+
+        Assert.Matches("id=\"plAssistantMic\"[^>]*hidden", html);
+        Assert.Matches("id=\"plAssistantVoiceLang\"[^>]*hidden", html);
+        Assert.Contains("id=\"plAssistantVoiceStatus\"", html);
+        Assert.Contains("data-voice-denied=\"Allow the microphone for this site to talk to Sina.\"", html);
+        Assert.Contains("data-voice-ar=\"Speaking Arabic. Switch to English\"", html);
+    }
+
+    [Fact]
+    public async Task Settings_says_who_turns_speech_into_text()
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+        panel.Api.Bodies[ClinicGet] = Clinic(assistantEnabled: true);
+
+        var settings = await panel.Browser.GetStringAsync("/Settings");
+
+        Assert.Contains("Spoken questions are turned into text by the browser", settings);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.GatewayTimeout)]
