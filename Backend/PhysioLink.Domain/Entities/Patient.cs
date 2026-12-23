@@ -41,6 +41,10 @@ public class Patient : ClinicScopedEntity
     // skipped). Guarantees at most one reminder per patient per clinic day.
     public DateOnly? LastReminderSentOn { get; set; }
 
+    // CLINIC-local date their therapist last sent a reminder from the patient page
+    // (once a day). Separate from the patient's own daily reminder above.
+    public DateOnly? TherapistReminderSentOn { get; set; }
+
     public Patient(string firstName, string lastName, string phoneNumber, Guid applicationUserId, string username, string? email, string diagnosis)
         {
             PatientId = Guid.NewGuid();

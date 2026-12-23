@@ -132,6 +132,7 @@ namespace PhysioLink.Infrastructure.Services
                     DateOfBirth = p.DateOfBirth,
                     Gender = p.Gender,
                     IsActive = p.IsActive,
+                    TherapistReminderSentOn = p.TherapistReminderSentOn,
                     TherapistName = p.TherapistId != null
                         ? _dbContext.Therapists
                             .Where(t => t.TherapistId == p.TherapistId)

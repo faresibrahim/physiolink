@@ -18,15 +18,18 @@ namespace PhysioLink.API.Controllers.Admin
         private readonly IAdminPatientService _adminPatientService;
         private readonly IPatientAttachmentService _attachmentService;
         private readonly IPatientProgressService _progressService;
+        private readonly ITherapistReminderService _reminderService;
 
         public AdminPatientsController(
             IAdminPatientService adminPatientService,
             IPatientAttachmentService attachmentService,
-            IPatientProgressService progressService)
+            IPatientProgressService progressService,
+            ITherapistReminderService reminderService)
         {
             _adminPatientService = adminPatientService;
             _attachmentService = attachmentService;
             _progressService = progressService;
+            _reminderService = reminderService;
         }
 
         // Exercise adherence for the patient progress page. weekOffset picks the
@@ -106,6 +109,26 @@ namespace PhysioLink.API.Controllers.Admin
             if (!result) return NotFound();
             return NoContent();
         }
+
+        // Pushes "your therapist is reminding you" to the patient's phone, once per clinic
+        // day. Therapist only: that is who the message says it is from.
+        [Authorize(Roles = ProfileRoles.Therapist)]
+        [HttpPost("{id:guid}/exercise-reminder")]
+        public async Task<IActionResult> SendExerciseReminder(Guid id) =>
+            await _reminderService.SendAsync(id) switch
+            {
+                TherapistReminderResult.Sent => NoContent(),
+                TherapistReminderResult.PatientNotFound => NotFound(),
+                TherapistReminderResult.PatientInactive =>
+                    Conflict(new { message = "This patient is inactive, so no reminder was sent." }),
+                TherapistReminderResult.NoActiveExercises =>
+                    Conflict(new { message = "This patient has no active exercises to be reminded about." }),
+                TherapistReminderResult.NoDevice =>
+                    Conflict(new { message = "This patient can't get notifications yet. They need to sign in to the app and allow notifications." }),
+                TherapistReminderResult.AlreadySentToday =>
+                    Conflict(new { message = "A reminder was already sent today. You can send another one tomorrow." }),
+                _ => StatusCode(StatusCodes.Status502BadGateway, new { message = "The notification could not be sent." })
+            };
 
         [Authorize(Roles = ProfileRoles.Owner)]
         [HttpDelete("{id:guid}")]

@@ -211,7 +211,7 @@ public class CrossClinicWriteTests : IAsyncLifetime
 
     private AdminPatientsController Patients(PhysioLinkDbContext db) =>
         new(new AdminPatientService(db, new FakeClinicService(_clinicA), new PasswordHasher<ApplicationUser>()),
-            null!, null!); // attachments and progress aren't used here
+            null!, null!, null!); // attachments, progress and reminders aren't used here
 
     private CreateAssignmentDto NewAssignmentRequest() => new()
     {

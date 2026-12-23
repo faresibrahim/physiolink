@@ -533,6 +533,7 @@ public class TherapistScopingTests : IAsyncLifetime
             (HttpMethod.Post, $"{patient}/attachments", "file"),
             (HttpMethod.Delete, $"{patient}/attachments/{_attachment.PatientAttachmentId}", null),
             (HttpMethod.Post, $"{patient}/assignments", assignment),
+            (HttpMethod.Post, $"{patient}/exercise-reminder", null),
             (HttpMethod.Put, $"assignments/{_assignment.ExerciseAssignmentId}", assignment),
             (HttpMethod.Delete, $"assignments/{_assignment.ExerciseAssignmentId}", null),
             (HttpMethod.Post, "appointments", new { title = "x", patientId = BaselsPatientId, appointmentTime = At(15) }),

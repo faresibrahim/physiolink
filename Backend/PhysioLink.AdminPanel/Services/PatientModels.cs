@@ -123,6 +123,9 @@ public class CreatePatientRequest
         public List<AppointmentSummaryResponse> Appointments { get; set; } = [];
         [JsonPropertyName("therapistHistory")]
         public List<TherapistChangeResponse> TherapistHistory { get; set; } = [];
+        // Clinic date of the last reminder their therapist sent (one a day).
+        [JsonPropertyName("therapistReminderSentOn")]
+        public DateOnly? TherapistReminderSentOn { get; set; }
         [JsonPropertyName("isActive")]
         public bool IsActive { get; set; }
     }

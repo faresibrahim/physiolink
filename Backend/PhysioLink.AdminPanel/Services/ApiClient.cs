@@ -473,6 +473,15 @@ public class ApiClient
         => ExecuteWithRefreshAsync(
                c => c.PutAsJsonAsync($"api/v1/admin/patients/{id}/active", new { isActive }));
 
+    public async Task<(bool Success, string? Error)> SendExerciseReminderAsync(Guid patientId)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PostAsync($"api/v1/admin/patients/{patientId}/exercise-reminder", null));
+        if (response.IsSuccessStatusCode) return (true, null);
+
+        return (false, await ReadErrorMessageAsync(response));
+    }
+
     public Task<bool> DeactivatePatientAsync(Guid id)
         => ExecuteWithRefreshAsync(
                c => c.DeleteAsync($"api/v1/admin/patients/{id}"));
