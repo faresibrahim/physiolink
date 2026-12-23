@@ -400,6 +400,7 @@
             stopped: @Json.Serialize(L["Autosave stopped"].Value),
             sessionExpired: @Json.Serialize(L["Your session has expired. Sign in again in the new tab, then press Save draft. Don't close this page: your changes are still here."].Value),
             otherProfile: @Json.Serialize(L["Another profile is open now. Switch back to {0} in the new tab, then press Save draft. Don't close this page: your changes are still here.", Iso(User.ProfileName())].Value),
+            remove: @Json.Serialize(L["Remove"].Value),
             row: @Json.Serialize(L["Row {0}"].Value),
             attest: @Json.Serialize(L["Confirm the note is accurate to sign it."].Value),
             fixFirst: @Json.Serialize(L["The latest changes couldn't be saved. Fix the highlighted fields, then sign."].Value),

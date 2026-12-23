@@ -1,0 +1,57 @@
+@model BodyMapViewModel
+@* The body illustration: front, back and both sides. A shape's data-region is the option
+   value it stands for; the same muscle can be in several views and lights up in all of
+   them. Right and left are the patient's own, so the picture is never mirrored in RTL.
+   Hidden from screen readers: the list of names next to it says the same. *@
+@{
+    var chosen = ClinicalNoteText.AsSet(Model.Value);
+    var labels = (Model.Field.Options ?? []).ToDictionary(o => o.Value, o => ClinicalNoteText.Pick(o.LabelEn, o.LabelAr));
+    var views = BodyMapArt.Views
+        .Where(v => Model.Interactive || v.Areas.Concat(v.Muscles).Any(s => chosen.Contains(s.Value)))
+        .ToList();
+
+    string Caption(string view) => view switch
+    {
+        "front" => L["Front view"].Value,
+        "back" => L["Back view"].Value,
+        "right" => L["Right side"].Value,
+        _ => L["Left side"].Value
+    };
+}
+<div class="bodymap @(Model.Interactive ? "bodymap-interactive" : "")" aria-hidden="true">
+    @foreach (var view in views)
+    {
+        var clipId = $"bodymap-clip-{view.Key}";
+        <figure class="bodymap-view">
+            <svg viewBox="@view.ViewBox" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                <defs><clipPath id="@clipId"><path clip-rule="evenodd" d="@view.Body" /></clipPath></defs>
+                <g transform="@view.Transform">
+                    <path class="bodymap-outline" d="@view.Outline" />
+                    <path class="bodymap-body" d="@view.Body" />
+                    <g clip-path="url(#@clipId)">
+                        @foreach (var shape in view.Areas.Where(s => labels.ContainsKey(s.Value)))
+                        {
+                            <path class="bodymap-area @(chosen.Contains(shape.Value) ? "is-on" : "")" data-region="@shape.Value" d="@shape.Path" />
+                        }
+                    </g>
+                    @foreach (var shape in view.Muscles.Where(s => labels.ContainsKey(s.Value)))
+                    {
+                        <path class="bodymap-muscle @(chosen.Contains(shape.Value) ? "is-on" : "")" data-region="@shape.Value" d="@shape.Path" />
+                    }
+                </g>
+            </svg>
+            <figcaption>
+                @if (view.Key is "front" or "back")
+                {
+                    <span>@(view.Key == "front" ? L["Right"] : L["Left"])</span>
+                    <strong>@Caption(view.Key)</strong>
+                    <span>@(view.Key == "front" ? L["Left"] : L["Right"])</span>
+                }
+                else
+                {
+                    <strong>@Caption(view.Key)</strong>
+                }
+            </figcaption>
+        </figure>
+    }
+</div>

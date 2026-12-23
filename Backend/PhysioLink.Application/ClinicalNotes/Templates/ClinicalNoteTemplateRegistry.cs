@@ -13,6 +13,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
             InitialAssessmentV1.Definition,
             InitialAssessmentV2.Definition,
             InitialAssessmentV3.Definition,
+            InitialAssessmentV4.Definition,
             SoapNoteV1.Definition,
             SoapNoteV2.Definition,
             SoapNoteV3.Definition,

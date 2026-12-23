@@ -20,6 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The body illustration's shapes, checked against the note template. -->
+    <Compile Include="..\PhysioLink.AdminPanel\Helpers\BodyMapArt.cs" Link="BodyMapArt.cs" />
     <ProjectReference Include="..\PhysioLink.API\PhysioLink.API.csproj" />
     <ProjectReference Include="..\PhysioLink.Application\PhysioLink.Application.csproj" />
     <ProjectReference Include="..\PhysioLink.Infrastructure\PhysioLink.Infrastructure.csproj" />

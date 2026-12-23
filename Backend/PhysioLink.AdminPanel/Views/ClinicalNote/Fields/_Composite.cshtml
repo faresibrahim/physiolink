@@ -1,5 +1,5 @@
 @model ClinicalNoteCompositeViewModel
-@* The value of a textgroup, region_tests or home_exercises field, read-only. Prefix
+@* The value of a textgroup, region_tests, home_exercises or body_map field, read-only. Prefix
    picks the page's style set: cn-display, nr or rp. *@
 @{
     var p = Model.Prefix;
@@ -53,6 +53,22 @@
                 </div>
             </div>
         }
+        break;
+
+    case "body_map":
+        @* The names in the form's order; the side panel is too narrow for the picture. *@
+        var highlighted = ClinicalNoteText.AsSet(Model.Value);
+        var listClass = p == "cn-display" ? "cn-display-list" : p == "rp" ? "rp-chips" : "nr-list";
+        if (p != "cn-display")
+        {
+            <partial name="~/Views/ClinicalNote/Fields/_BodyMap.cshtml" model="new BodyMapViewModel { Field = field, Value = Model.Value }" />
+        }
+        <ul class="@listClass">
+            @foreach (var option in (field.Options ?? []).Where(o => highlighted.Contains(o.Value)))
+            {
+                <li>@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</li>
+            }
+        </ul>
         break;
 
     case "home_exercises":
