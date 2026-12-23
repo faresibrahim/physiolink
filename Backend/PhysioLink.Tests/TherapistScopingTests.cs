@@ -166,6 +166,36 @@ public class TherapistScopingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CalendarColours_AreTheSameForEveryone_AndANewTherapistChangesNone()
+    {
+        var before = await ColoursAsync(_owner);
+        Assert.Equal([0, 1], before.Values.Order());
+        // A therapist's list holds only themselves, with the colour the owner sees.
+        Assert.Equal(before[LinaId], Assert.Single(await ColoursAsync(_lina)).Value);
+        Assert.Equal(before[BaselId], Assert.Single(await ColoursAsync(_basel)).Value);
+
+        // Aaron comes first by name, but joined last.
+        var newcomer = new Therapist(_clinic.ClinicId, "Aaron", "New", $"aaron.{Guid.NewGuid():N}@example.test", "+970599400009", "Test", isActive: true);
+        await using (var db = _clinic.Db())
+        {
+            db.Therapists.Add(newcomer);
+            await db.SaveChangesAsync();
+        }
+
+        var after = await ColoursAsync(_owner);
+        Assert.Equal(before[LinaId], after[LinaId]);
+        Assert.Equal(before[BaselId], after[BaselId]);
+        Assert.Equal(2, after[newcomer.TherapistId]);
+    }
+
+    private static async Task<Dictionary<Guid, int>> ColoursAsync(HttpClient client)
+    {
+        var page = await client.GetFromJsonAsync<JsonElement>(Admin("therapists?pageSize=100"));
+        return page.GetProperty("items").EnumerateArray()
+            .ToDictionary(t => t.GetProperty("therapistId").GetGuid(), t => t.GetProperty("colorIndex").GetInt32());
+    }
+
+    [Fact]
     public async Task APatientWithoutATherapist_IsTheOwnersOnly()
     {
         var url = Admin($"patients/{_unassigned.PatientId}");

@@ -10,5 +10,8 @@ namespace PhysioLink.Application.DTOs.Therapists
         public required string Speciality { get; set; }
         public bool IsActive { get; set; }
 
+        // Which calendar colour is theirs: how many of the clinic's therapists joined
+        // before them, so a new therapist never changes anyone else's. Filled by the list.
+        public int ColorIndex { get; set; }
     }
 }

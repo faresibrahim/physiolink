@@ -2734,4 +2734,61 @@
   <data name="A reminder was already sent today. You can send another one tomorrow." xml:space="preserve">
     <value>أُرسل تذكير اليوم بالفعل. يمكنك إرسال تذكير آخر غدًا.</value>
   </data>
+  <data name="Month" xml:space="preserve">
+    <value>الشهر</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>القائمة</value>
+  </data>
+  <data name="Calendar view" xml:space="preserve">
+    <value>طريقة عرض التقويم</value>
+  </data>
+  <data name="Next month" xml:space="preserve">
+    <value>الشهر التالي</value>
+  </data>
+  <data name="Previous month" xml:space="preserve">
+    <value>الشهر السابق</value>
+  </data>
+  <data name="+{0} more" xml:space="preserve">
+    <value>+{0} أخرى</value>
+  </data>
+  <data name="Open the week of {0}" xml:space="preserve">
+    <value>فتح أسبوع {0}</value>
+  </data>
+  <data name="Nothing booked this month" xml:space="preserve">
+    <value>لا توجد مواعيد هذا الشهر</value>
+  </data>
+  <data name="No appointments match the filters" xml:space="preserve">
+    <value>لا توجد مواعيد تطابق عوامل التصفية</value>
+  </data>
+  <data name="Show earlier this month" xml:space="preserve">
+    <value>عرض الأيام السابقة من هذا الشهر</value>
+  </data>
+  <data name="Cancelled, rejected or expired" xml:space="preserve">
+    <value>ملغى أو مرفوض أو منتهٍ</value>
+  </data>
+  <data name="Show all" xml:space="preserve">
+    <value>عرض الكل</value>
+  </data>
+  <data name="Only" xml:space="preserve">
+    <value>فقط</value>
+  </data>
+  <data name="Show only {0}" xml:space="preserve">
+    <value>عرض {0} فقط</value>
+  </data>
+  <data name="Former therapists" xml:space="preserve">
+    <value>معالجون سابقون</value>
+  </data>
+  <data name="Loading…" xml:space="preserve">
+    <value>جارٍ التحميل…</value>
+  </data>
+  <data name="The appointments couldn't be loaded." xml:space="preserve">
+    <value>تعذّر تحميل المواعيد.</value>
+  </data>
+  <data name="No open times on {0}. This is the first open day." xml:space="preserve">
+    <value>لا توجد أوقات متاحة يوم {0}. هذا أول يوم متاح.</value>
+  </data>
+  <data name="Filters" xml:space="preserve">
+    <value>عوامل التصفية</value>
+  </data>
 </root>

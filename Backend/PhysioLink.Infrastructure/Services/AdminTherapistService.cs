@@ -46,6 +46,11 @@ namespace PhysioLink.Infrastructure.Services //should live in infrastructure bec
                 PhoneNumber = ea.PhoneNumber,
                 Speciality = ea.Speciality,
                 IsActive = ea.IsActive,
+                // Counted over the whole clinic, so a therapist (who gets only their own
+                // row) has the same colour the owner sees.
+                ColorIndex = _dbContext.Therapists.Count(o =>
+                    o.CreatedAt < ea.CreatedAt
+                    || (o.CreatedAt == ea.CreatedAt && o.TherapistId.CompareTo(ea.TherapistId) < 0)),
             })
             .Skip((page - 1) * pageSize)
             .Take(pageSize).ToListAsync();

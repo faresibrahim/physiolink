@@ -18,6 +18,9 @@ namespace PhysioLink.AdminPanel.Services
         public string PhoneNumber { get; set; } = string.Empty;
         [JsonPropertyName("isActive")]
         public bool IsActive { get; set; }
+        // Which calendar colour is theirs (.tc-0 to .tc-9 in physiolink.css).
+        [JsonPropertyName("colorIndex")]
+        public int ColorIndex { get; set; }
     }
 
     // Request models do not need [JsonPropertyName] attributes.
