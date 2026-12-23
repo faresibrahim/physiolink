@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhysioLink.AdminPanel.Helpers;
 using PhysioLink.AdminPanel.Localization;
@@ -18,90 +19,92 @@ public class AppointmentsController : BaseController
         _apiClient = apiClient;
     }
 
-    private const int AppointmentsPageSize = 50;
+    private const int CalendarPageSize = 500;
+    // A month on the calendar is at most six whole weeks.
+    private const int CalendarMaxDays = 42;
     private const int HistoryPageSize = 20;
 
-    // GET /Appointment?weekStart=&page=1&status=&therapistFilter=&viewMode=list
+    private static readonly string[] CalendarViews = ["month", "week", "list"];
+
+    // GET /Appointments?view=week&date=2026-12-23
     [HttpGet]
-    public async Task<IActionResult> Index(
-        DateTime? weekStart = null,
-        int page = 1,
-        string? status = null,
-        string? therapistFilter = null,
-        string viewMode = "list")
+    public async Task<IActionResult> Index(string? view = null, DateTime? date = null)
     {
-        // Weeks and "today" are clinic calendar dates; the API filter takes UTC instants.
-        var today = ClinicTime.Today;
-        var daysFromMonday = ((int)today.DayOfWeek + 6) % 7;
-        var computedWeekStart = weekStart ?? today.AddDays(-daysFromMonday);
-
-        // Appointments drop off the board once their due date has passed — they live in
-        // History from then on. Clamping the window's start to today enforces that even
-        // when the user pages back to (part of) a week that has already begun; a fully
-        // past week yields an empty board.
-        var from = computedWeekStart < today ? today : computedWeekStart;
-        var to = computedWeekStart.AddDays(7);
-
-        var appointmentsTask = _apiClient.GetAppointmentsAsync(
-            page, AppointmentsPageSize, status: status, from: ClinicTime.ToUtc(from), to: ClinicTime.ToUtc(to),
-            therapistName: therapistFilter);
         var therapistsTask = _apiClient.GetTherapistsAsync(1, 100);
         var patientsTask = _apiClient.GetPatientsAsync(1, 200, null);
+        var clinicTask = _apiClient.GetClinicSettingsAsync();
 
-        await Task.WhenAll(appointmentsTask, therapistsTask, patientsTask);
+        await Task.WhenAll(therapistsTask, patientsTask, clinicTask);
 
-        var appointments = await appointmentsTask;
         var therapists = await therapistsTask;
         var patients = await patientsTask;
+        var clinic = await clinicTask ?? new ClinicSettingsResponse();
 
-        // This is a therapist's first page, so there is nowhere else to send them: show
-        // the empty board with the message.
-        if (appointments == null)
+        return View(new AppointmentCalendarViewModel
         {
-            TempData["ErrorMessage"] = "Failed to load appointments. Please try again.";
-            appointments = new PagedResult<AppointmentSummaryResponse>();
-        }
-
-        var filters = new Dictionary<string, string>
-        {
-            ["weekStart"]      = computedWeekStart.ToString("yyyy-MM-dd"),
-            ["viewMode"]       = viewMode,
-        };
-        if (!string.IsNullOrWhiteSpace(status))          filters["status"]          = status;
-        if (!string.IsNullOrWhiteSpace(therapistFilter)) filters["therapistFilter"] = therapistFilter;
-
-        var viewModel = new AppointmentListViewModel
-        {
-            Appointments = appointments.Items,
-            CurrentPage = page,
-            TotalPages = appointments.TotalPages,
-            TotalAppointmentCount = appointments.TotalCount,
-            PageSize = AppointmentsPageSize,
-            WeekStart = computedWeekStart,
-            StatusFilter = status,
-            TherapistFilter = therapistFilter,
-            ViewMode = viewMode,
+            Date = date?.Date ?? ClinicTime.Today,
+            Today = ClinicTime.Today,
+            View = CalendarViews.Contains(view) ? view : null,
+            OpenHour = clinic.OpenHour,
+            CloseHour = clinic.CloseHour,
             Therapists = therapists?.Items ?? [],
             Patients = patients?.Items ?? [],
-            Pagination = new PaginationViewModel
-            {
-                TotalPages  = appointments.TotalPages,
-                CurrentPage = page,
-                Filters     = filters,
-            },
-        };
-
-        return View(viewModel);
+        });
     }
+
+    // GET /Appointments/Calendar?from=2026-11-30&to=2027-01-04 (to is exclusive): the
+    // calendar's appointments, as JSON. Only what it draws; the dialog loads the rest.
+    [HttpGet]
+    public async Task<IActionResult> Calendar(DateTime from, DateTime to)
+    {
+        from = from.Date;
+        to = to.Date;
+        if (to <= from || (to - from).TotalDays > CalendarMaxDays) return BadRequest();
+
+        var appointments = new List<AppointmentSummaryResponse>();
+        for (var page = 1; ; page++)
+        {
+            var result = await _apiClient.GetAppointmentsAsync(
+                page, CalendarPageSize, from: ClinicTime.ToUtc(from), to: ClinicTime.ToUtc(to));
+            // A calendar with a page missing would look complete, so show none of it.
+            if (result == null) return StatusCode(StatusCodes.Status502BadGateway);
+
+            appointments.AddRange(result.Items);
+            if (page >= result.TotalPages) break;
+        }
+
+        return Json(appointments.Select(a =>
+        {
+            var local = ClinicTime.ToLocal(a.AppointmentTime);
+            return new CalendarAppointment(
+                a.AppointmentId,
+                local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                local.ToString("HH:mm", CultureInfo.InvariantCulture),
+                a.PatientName,
+                a.TherapistName,
+                a.TherapistId,
+                a.Title,
+                a.Status,
+                AppointmentNoteRules.IsMissing(a));
+        }));
+    }
+
+    // Back to the calendar as it was when the form was sent.
+    private RedirectToActionResult RedirectToCalendar(string? view, DateTime? date) =>
+        RedirectToAction(nameof(Index), new
+        {
+            view,
+            date = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        });
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateAppointmentViewModel model)
+    public async Task<IActionResult> Create(CreateAppointmentViewModel model, string? view, DateTime? date)
     {
         if (!ModelState.IsValid)
         {
                 TempData["ErrorMessage"] = "Please fill in all required fields.";
-                return RedirectToAction("Index", "Appointments");
+                return RedirectToCalendar(view, date);
         }
 
         var appointment = new CreateAppointmentRequest
@@ -120,21 +123,22 @@ public class AppointmentsController : BaseController
         if (!ok)
         {
             TempData["ErrorMessage"] = $"{L["Failed to create a new appointment."]} {error}".TrimEnd();
-            return RedirectToAction("Index", "Appointments");
+            return RedirectToCalendar(view, date);
         }
 
         TempData["SuccessMessage"] = "Appointment is created successfully.";
-        return RedirectToAction("Index", "Appointments");
+        // Open the calendar on the new booking.
+        return RedirectToCalendar(view, model.AppointmentTime);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(EditAppointmentViewModel model)
+    public async Task<IActionResult> Edit(EditAppointmentViewModel model, string? view, DateTime? date)
     {
         if (!ModelState.IsValid) 
         {
             TempData["ErrorMessage"] = "Please fill in all required fields.";
-            return RedirectToAction("Index", "Appointments");
+            return RedirectToCalendar(view, date);
         }
 
         var appointment = new UpdateAppointmentRequest
@@ -151,11 +155,11 @@ public class AppointmentsController : BaseController
         if (!ok)
         {
             TempData["ErrorMessage"] = $"{L["Failed to update the appointment."]} {error}".TrimEnd();
-            return RedirectToAction("Index", "Appointments");
+            return RedirectToCalendar(view, date);
         }
 
         TempData["SuccessMessage"] = "Appointment is updated successfully.";
-        return RedirectToAction("Index", "Appointments");
+        return RedirectToCalendar(view, date);
     }
 
     [HttpGet]
@@ -320,43 +324,43 @@ public class AppointmentsController : BaseController
         return RedirectToAction(nameof(Requests), new { therapistFilter });
     }
 
-    // POST /Appointments/Confirm — confirm a pending request from the week list.
-    // Mirrors AcceptRequest but returns to the appointments week the action came from.
+    // POST /Appointments/Confirm — confirm a pending request from the calendar.
+    // Mirrors AcceptRequest but returns to the calendar the action came from.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Confirm(Guid id, DateTime? weekStart, string? status, string? therapistFilter)
+    public async Task<IActionResult> Confirm(Guid id, string? view, DateTime? date)
     {
         var success = await _apiClient.AcceptAppointmentRequestAsync(id);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Appointment confirmed."
             : "Could not confirm this appointment. It may have expired or already been decided.";
 
-        return RedirectToAction(nameof(Index), new { weekStart, status, therapistFilter });
+        return RedirectToCalendar(view, date);
     }
 
-    // POST /Appointments/Reject — reject a pending request from the week list.
+    // POST /Appointments/Reject — reject a pending request from the calendar.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(Guid id, DateTime? weekStart, string? status, string? therapistFilter)
+    public async Task<IActionResult> Reject(Guid id, string? view, DateTime? date)
     {
         var success = await _apiClient.RejectAppointmentRequestAsync(id);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Request rejected — the slot is free again."
             : "Could not reject this appointment. It may have expired or already been decided.";
 
-        return RedirectToAction(nameof(Index), new { weekStart, status, therapistFilter });
+        return RedirectToCalendar(view, date);
     }
 
     // POST /Appointments/CancelConfirmed — clinic cancels a confirmed booking (D8)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelConfirmed(Guid id, DateTime? weekStart, string? status, string? therapistFilter)
+    public async Task<IActionResult> CancelConfirmed(Guid id, string? view, DateTime? date)
     {
         var success = await _apiClient.CancelConfirmedAppointmentAsync(id);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Appointment cancelled — the slot is free again."
             : "Could not cancel this appointment. It may not be confirmed.";
 
-        return RedirectToAction(nameof(Index), new { weekStart, status, therapistFilter });
+        return RedirectToCalendar(view, date);
     }
 }

@@ -88,9 +88,8 @@ namespace PhysioLink.Infrastructure.Services
             // already Completed/Expired before we read the archive.
             await _expiryService.SweepAsync();
 
-            // History = every appointment whose due date is in the past. Using the same
-            // date boundary the board uses keeps the two views complementary: an
-            // appointment shows on the board OR in History, never both.
+            // History = every appointment whose due date is in the past. The calendar
+            // shows those days too; this is the searchable list of them.
             var todayUtc = ClinicTime.TodayStartUtc;
 
             var baseQuery = _dbContext.Appointments.AsNoTracking()

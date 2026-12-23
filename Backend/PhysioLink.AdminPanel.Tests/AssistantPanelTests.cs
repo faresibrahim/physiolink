@@ -66,8 +66,9 @@ public class AssistantPanelTests
         using var panel = await Panel.UnlockedAsync("Therapist");
         panel.Api.Bodies[ClinicGet] = Clinic(assistantEnabled: true);
 
+        // Not /Appointments: the calendar reads the clinic's hours from the same place.
         await panel.Browser.GetStringAsync("/Patients");
-        await panel.Browser.GetStringAsync("/Appointments");
+        await panel.Browser.GetStringAsync("/Appointments/History");
         await panel.Browser.GetStringAsync("/Exercises");
 
         Assert.Single(panel.Api.Calls("admin/settings/clinic"));

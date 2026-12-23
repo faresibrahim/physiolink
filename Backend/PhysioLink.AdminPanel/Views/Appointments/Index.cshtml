@@ -1,17 +1,59 @@
-@model PhysioLink.AdminPanel.ViewModels.AppointmentListViewModel
+@model PhysioLink.AdminPanel.ViewModels.AppointmentCalendarViewModel
+@using System.Globalization
 @using PhysioLink.AdminPanel.Helpers
 @{
     ViewData["Title"] = "Appointments";
     ViewData["ActivePage"] = "Appointments";
 
-    var prevWeek = Model.WeekStart.AddDays(-7);
-    var nextWeek = Model.WeekStart.AddDays(7);
-    var weekEnd  = Model.WeekStart.AddDays(6);
+    string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    // What appointments-calendar.js needs from the server.
+    var calendar = new
+    {
+        url = Url.Action("Calendar", "Appointments"),
+        date = Day(Model.Date),
+        today = Day(Model.Today),
+        view = Model.View,
+        openHour = Model.OpenHour,
+        closeHour = Model.CloseHour,
+        // Latin digits and the Gregorian calendar in Arabic too, as in the rest of the panel.
+        locale = PanelLanguages.IsArabic ? "ar-PS-u-ca-gregory-nu-latn" : "en-US",
+        therapists = Model.Therapists.Select(t => new
+        {
+            id = t.Id,
+            name = $"{t.FirstName.Trim()} {t.LastName.Trim()}",
+            color = t.ColorIndex
+        }),
+        statuses = new[] { "Requested", "Confirmed", "Completed", "CancelledByClinic", "CancelledByPatient", "Rejected", "Expired", "Rescheduled" }
+            .ToDictionary(s => s, s => L[s == "Requested" ? "Pending" : s == "CancelledByClinic" ? "Cancelled" : s == "CancelledByPatient" ? "Cancelled by patient" : s].Value),
+        text = new
+        {
+            more = L["+{0} more"].Value,
+            noNote = L["No note"].Value,
+            today = L["Today"].Value,
+            previousMonth = L["Previous month"].Value,
+            nextMonth = L["Next month"].Value,
+            previousWeek = L["Previous week"].Value,
+            nextWeek = L["Next week"].Value,
+            openWeek = L["Open the week of {0}"].Value,
+            empty = L["Nothing booked this month"].Value,
+            emptyFiltered = L["No appointments match the filters"].Value,
+            earlier = L["Show earlier this month"].Value
+        }
+    };
+
+    var statusGroups = new[]
+    {
+        (Key: "confirmed", Label: "Confirmed", On: true),
+        (Key: "pending", Label: "Pending", On: true),
+        (Key: "done", Label: "Completed", On: true),
+        (Key: "closed", Label: "Cancelled, rejected or expired", On: false)
+    };
 }
 
-@* Appointments table — same data-table card as Patients (datatable-export
-   design). Header row: title + History + New appointment. Second row: week
-   navigator, Today and the filters. *@
+@* Appointments calendar, adapted from calendar-export: month, week and list views.
+   The colour is the therapist's; the shape of a chip (filled, dashed, paler, struck
+   through) is its status. appointments-calendar.js draws it. *@
 <div class="dt-card">
 
     <div class="dt-header">
@@ -26,187 +68,88 @@
         </div>
     </div>
 
-    <form method="get" asp-action="Index" class="dt-subbar">
+    <div class="cal-container">
+        <div class="cal" id="apptCalendar">
+            <aside class="cal-side">
+                <div class="cal-mini" id="calMini"></div>
 
-        @* Week navigator *@
-        <div class="dt-week">
-            <a asp-action="Index"
-               asp-route-weekStart="@prevWeek.ToString("yyyy-MM-dd")"
-               asp-route-status="@Model.StatusFilter"
-               asp-route-therapistFilter="@Model.TherapistFilter"
-               asp-route-viewMode="@Model.ViewMode"
-               class="dt-page dt-page-icon" aria-label="@L["Previous week"]">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-            </a>
+                @* Phones only: the filters would push the calendar off the screen. *@
+                <button type="button" class="dt-btn dt-btn-outline cal-filters-toggle" id="calFiltersToggle" aria-expanded="false">@L["Filters"]</button>
 
-            <span class="dt-week-label">
-                @Model.WeekStart.ToString(DatePatterns.MonthDay) – @weekEnd.ToString(DatePatterns.MonthDayYear)
-            </span>
-
-            <a asp-action="Index"
-               asp-route-weekStart="@nextWeek.ToString("yyyy-MM-dd")"
-               asp-route-status="@Model.StatusFilter"
-               asp-route-therapistFilter="@Model.TherapistFilter"
-               asp-route-viewMode="@Model.ViewMode"
-               class="dt-page dt-page-icon" aria-label="@L["Next week"]">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-            </a>
-        </div>
-
-        <a asp-action="Index"
-           asp-route-status="@Model.StatusFilter"
-           asp-route-therapistFilter="@Model.TherapistFilter"
-           asp-route-viewMode="@Model.ViewMode"
-           class="dt-btn dt-btn-outline">@L["Today"]</a>
-
-        <div class="dt-subbar-filters">
-            @* Status filter *@
-            <select name="status" class="dt-input dt-select" aria-label="@L["Filter by status"]" onchange="this.form.submit()">
-                <option value="">@L["Status"]</option>
-                @{
-                    // Values must match PhysioLink.Domain.Enums.AppointmentStatus member
-                    // names exactly — the API parses this filter with Enum.TryParse.
-                    // Completed is intentionally omitted — a completed appointment is always
-                    // past its due date, so it lives in History, never on the board.
-                    var statusOptions = new[]
-                    {
-                        ("Requested", "Pending"),
-                        ("Confirmed", "Confirmed"),
-                        ("Rejected", "Rejected"),
-                        ("Expired", "Expired"),
-                        ("CancelledByClinic", "Cancelled"),
-                        ("CancelledByPatient", "Cancelled by patient"),
-                        ("Rescheduled", "Rescheduled")
-                    };
-                }
-                @foreach (var (value, label) in statusOptions)
+                @if (User.IsOwner() && Model.Therapists.Count > 0)
                 {
-                    if (Model.StatusFilter == value)
-                    {
-                        <option value="@value" selected>@L[label]</option>
-                    }
-                    else
-                    {
-                        <option value="@value">@L[label]</option>
-                    }
-                }
-            </select>
-
-            @if (User.IsOwner())
-            {
-                @* Therapist filter *@
-                <select name="therapistFilter" class="dt-input dt-select" aria-label="@L["Filter by therapist"]" onchange="this.form.submit()">
-                    <option value="">@L["All therapists"]</option>
-                    @foreach (var t in Model.Therapists)
-                    {
-                        var tName = $"{t.FirstName.Trim()} {t.LastName.Trim()}";
-                        if (Model.TherapistFilter == tName)
+                    <fieldset class="cal-filters" id="calTherapists">
+                        <legend class="cal-filters-title">@L["Therapists"]</legend>
+                        <button type="button" class="cal-link cal-filters-all" id="calAllTherapists" hidden>@L["Show all"]</button>
+                        @foreach (var t in Model.Therapists)
                         {
-                            <option value="@tName" selected>@tName</option>
-                        }
-                        else
-                        {
-                            <option value="@tName">@tName</option>
-                        }
-                    }
-                </select>
-            }
-        </div>
-
-        <input type="hidden" name="weekStart"  value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
-        <input type="hidden" name="viewMode"   value="@Model.ViewMode" />
-        <input type="hidden" name="page"       value="1" />
-    </form>
-
-    <div class="dt-scroll">
-        <table class="dt-table">
-            <thead>
-                <tr>
-                    <th>@L["Date & Time"]</th>
-                    <th>@L["Patient"]</th>
-                    <th>@L["Therapist"]</th>
-                    <th>@L["Title"]</th>
-                    <th>@L["Status"]</th>
-                    <th>@L["Clinical note"]</th>
-                    <th class="dt-col-actions">@L["Actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-            @if (!Model.Appointments.Any())
-            {
-                <tr>
-                    <td colspan="7" class="empty-row">
-                        <div class="empty-state">
-                            <h2 class="empty-state-title">@L["Nothing booked this week"]</h2>
-                            <p class="empty-state-subtitle">@L["Use the week arrows to look around, or book an appointment."]</p>
-                        </div>
-                    </td>
-                </tr>
-            }
-            @foreach (var appt in Model.Appointments)
-            {
-                var local = ClinicTime.ToLocal(appt.AppointmentTime);
-                <tr>
-                    <td>
-                        <span class="dt-cell-main">@local.ToString(DatePatterns.MonthDay)</span>
-                        <span class="dt-cell-sub" dir="ltr">@local.ToString("HH:mm")</span>
-                    </td>
-                    <td>
-                        <a asp-controller="Patients" asp-action="Detail" asp-route-id="@appt.PatientId" class="dt-name">@appt.PatientName</a>
-                    </td>
-                    <td>
-                        @if (string.IsNullOrEmpty(appt.TherapistName))
-                        {
-                            <span class="unassigned-text">—</span>
-                        }
-                        else
-                        {
-                            @appt.TherapistName
-                        }
-                    </td>
-                    <td>@appt.Title</td>
-                    <td>
-                        @await Html.PartialAsync("_DataTableBadge", appt.Status)
-                    </td>
-                    <td>
-                        <partial name="_AppointmentNoteCell" model="appt" />
-                    </td>
-                    <td class="dt-col-actions">
-                        <div class="dt-menu" data-dt-menu>
-                            <button type="button" class="dt-menu-toggle" data-dt-menu-toggle
-                                    aria-haspopup="menu" aria-expanded="false"
-                                    aria-label="@L["Actions for {0}", appt.PatientName]">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="12" cy="19" r="1.75" /></svg>
-                            </button>
-                            <div class="dt-menu-list" role="menu" hidden>
-                                <button type="button" role="menuitem" class="dt-menu-item"
-                                        onclick="openEditAppointmentModal('@appt.AppointmentId', this)">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></svg>
-                                    @L["Edit appointment"]
-                                </button>
-                                <a role="menuitem" class="dt-menu-item" asp-controller="Patients" asp-action="Detail" asp-route-id="@appt.PatientId">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
-                                    @L["View patient"]
-                                </a>
+                            <div class="cal-filter-row">
+                                <label class="cal-filter tc-@(t.ColorIndex % 10)">
+                                    <input type="checkbox" data-cal-therapist="@t.Id" checked />
+                                    <bdi>@t.FirstName.Trim() @t.LastName.Trim()</bdi>
+                                </label>
+                                <button type="button" class="cal-link cal-only" data-cal-only="@t.Id"
+                                        aria-label="@L["Show only {0}", $"{t.FirstName.Trim()} {t.LastName.Trim()}"]">@L["Only"]</button>
                             </div>
+                        }
+                        @* Shown when the calendar holds appointments of someone no longer on the list. *@
+                        <div class="cal-filter-row" id="calFormerTherapists" hidden>
+                            <label class="cal-filter tc-other">
+                                <input type="checkbox" data-cal-therapist="other" checked />
+                                <span>@L["Former therapists"]</span>
+                            </label>
                         </div>
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
+                    </fieldset>
+                }
 
-    @await Html.PartialAsync("_DataTableFooter", new PhysioLink.AdminPanel.ViewModels.Shared.DataTableFooterViewModel
-    {
-        TotalCount = Model.TotalAppointmentCount,
-        PageSize = Model.PageSize,
-        ItemCount = Model.Appointments.Count,
-        Pagination = Model.Pagination
-    })
+                <fieldset class="cal-filters">
+                    <legend class="cal-filters-title">@L["Status"]</legend>
+                    @foreach (var group in statusGroups)
+                    {
+                        <label class="cal-filter">
+                            <input type="checkbox" data-cal-status="@group.Key" checked="@group.On" />
+                            <span class="cal-swatch is-@group.Key" aria-hidden="true"></span>
+                            <span>@L[group.Label]</span>
+                        </label>
+                    }
+                </fieldset>
+            </aside>
+
+            <section class="cal-main">
+                <div class="cal-toolbar">
+                    <div class="cal-nav">
+                        <button type="button" class="dt-page dt-page-icon" id="calPrev">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                        </button>
+                        <button type="button" class="dt-page dt-page-icon" id="calNext">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                        </button>
+                        <h2 class="cal-title" id="calTitle" aria-live="polite"></h2>
+                        <span class="spinner spinner-sm spinner-primary" id="calLoading" role="status" hidden><span class="visually-hidden">@L["Loading…"]</span></span>
+                    </div>
+                    <div class="cal-actions">
+                        <button type="button" class="dt-btn dt-btn-outline" id="calToday">@L["Today"]</button>
+                        <div class="cal-views" role="group" aria-label="@L["Calendar view"]">
+                            <button type="button" data-cal-view-button="month">@L["Month"]</button>
+                            <button type="button" data-cal-view-button="week">@L["Week"]</button>
+                            <button type="button" data-cal-view-button="list">@L["List"]</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-danger cal-error" id="calError" role="alert" hidden>
+                    @L["The appointments couldn't be loaded."]
+                    <button type="button" class="cal-link" id="calRetry">@L["Try again"]</button>
+                </div>
+
+                <div id="calBody"></div>
+            </section>
+        </div>
+    </div>
 </div>
 
-
+<script type="application/json" id="apptCalendarData">@Json.Serialize(calendar)</script>
+<script src="~/js/appointments-calendar.js" asp-append-version="true" defer></script>
 
 <div class="modal-overlay" id="appointmentModal" aria-modal="true" role="dialog" aria-labelledby="appointmentModalTitle">
     <div class="modal">
@@ -238,18 +181,16 @@
                 <form asp-action="Confirm" method="post" class="inline-form" id="confirmForm" style="display:none;">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" id="confirmId" />
-                    <input type="hidden" name="weekStart" value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
-                    <input type="hidden" name="status" value="@Model.StatusFilter" />
-                    <input type="hidden" name="therapistFilter" value="@Model.TherapistFilter" />
+                    <input type="hidden" name="view" data-cal-field="view" />
+                    <input type="hidden" name="date" data-cal-field="date" />
                     <button type="submit" class="btn btn-success btn-sm">@L["Confirm"]</button>
                 </form>
                 <form asp-action="Reject" method="post" class="inline-form" id="rejectForm" style="display:none;"
                       data-confirm="@L["Reject this request and free the slot?"]" onsubmit="return confirm(this.dataset.confirm);">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" id="rejectId" />
-                    <input type="hidden" name="weekStart" value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
-                    <input type="hidden" name="status" value="@Model.StatusFilter" />
-                    <input type="hidden" name="therapistFilter" value="@Model.TherapistFilter" />
+                    <input type="hidden" name="view" data-cal-field="view" />
+                    <input type="hidden" name="date" data-cal-field="date" />
                     <button type="submit" class="btn btn-danger-outline btn-sm">@L["Reject"]</button>
                 </form>
                 @* Backing form for the footer "Cancel appointment" button (submitted
@@ -258,9 +199,8 @@
                       data-confirm="@L["Cancel this confirmed appointment and free the slot?"]" onsubmit="return confirm(this.dataset.confirm);">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" id="cancelId" />
-                    <input type="hidden" name="weekStart" value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
-                    <input type="hidden" name="status" value="@Model.StatusFilter" />
-                    <input type="hidden" name="therapistFilter" value="@Model.TherapistFilter" />
+                    <input type="hidden" name="view" data-cal-field="view" />
+                    <input type="hidden" name="date" data-cal-field="date" />
                 </form>
                 <span id="statusActionNone" class="modal-status-note" style="display:none;">@L["No further actions available."]</span>
             </div>
@@ -290,6 +230,8 @@
 
             @* Hidden fields *@
             <input type="hidden" id="AppointmentId" name="AppointmentId" value="" disabled />
+            <input type="hidden" name="view" data-cal-field="view" />
+            <input type="hidden" name="date" data-cal-field="date" />
 
             @* --- Patient picker (create mode only) --- *@
             <div class="form-group" id="patientPickerGroup">
@@ -308,7 +250,7 @@
             @* --- Patient name display (edit mode only) --- *@
             <div class="form-group" id="patientNameGroup" style="display:none;">
                 <label class="form-label">@L["Patient"]</label>
-                <p id="EditPatientName" class="static-value"></p>
+                <p class="static-value"><a id="EditPatientName" class="dt-name" dir="auto"></a></p>
             </div>
 
             @* --- Title --- *@
@@ -356,6 +298,7 @@
             <div class="form-group" id="slotPickerGroup" style="display:none;">
                 <label class="form-label">@L["Select a date & time"]</label>
 
+                <p class="form-hint" id="slotPreferredNote" role="status" style="display:none;"></p>
                 <div id="slotCalendar" class="slot-cal"></div>
 
                 <div id="slotDaySection" style="display:none;">
@@ -388,7 +331,7 @@
             </div>
 
             @* Status is never edited from this form — it changes only through the
-               Confirm / Reject / Cancel actions in the table. The current value is
+               Confirm / Reject / Cancel actions above. The current value is
                carried through unchanged so saving details doesn't reset it. *@
             <input type="hidden" id="ApptStatus" name="Status" value="Requested" />
 
@@ -453,6 +396,7 @@
             var calYear = 0, calMonth = 0;    // displayed month (calMonth is 1-12)
             var minKey = null, maxKey = null; // first / last available day (yyyy-MM-dd)
             var selectedDate = null;
+            var preferred = null;             // {date, time?} clicked on the calendar
 
             var WD = @Json.Serialize(new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }.Select(d => L[d].Value));
             var MONTHS = @Json.Serialize(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames.Take(12));
@@ -586,6 +530,21 @@
                 cal.appendChild(grid);
             }
 
+            // The day clicked on the calendar is open already; pick the clicked hour too
+            // when it is free, and say so when the day has nothing open.
+            function applyPreferred() {
+                if (!preferred) return;
+                if (selectedDate !== preferred.date) {
+                    var note = document.getElementById('slotPreferredNote');
+                    note.textContent = @Json.Serialize(L["No open times on {0}. This is the first open day."].Value)
+                        .replace('{0}', window.plCalendarDay(preferred.date));
+                    note.style.display = 'block';
+                    return;
+                }
+                var index = slotsByDate[selectedDate].findIndex(function (s) { return s.timeLabel === preferred.time; });
+                if (index !== -1) document.querySelectorAll('#slotDayBody .slot-chip')[index].click();
+            }
+
             async function loadTherapistSlots() {
                 // Slot picker is create-mode only.
                 var isEdit = formEl.action.indexOf('Edit') !== -1;
@@ -609,6 +568,7 @@
                 cal.innerHTML = '';
                 daySection.style.display = 'none';
                 emptyAll.style.display = 'none';
+                document.getElementById('slotPreferredNote').style.display = 'none';
                 loading.style.display = 'block';
 
                 try {
@@ -622,11 +582,12 @@
                     });
                     var keys = Object.keys(slotsByDate).sort();
                     minKey = keys[0]; maxKey = keys[keys.length - 1];
-                    selectedDate = keys[0];
-                    calYear = +minKey.substring(0, 4);
-                    calMonth = +minKey.substring(5, 7);
+                    selectedDate = preferred && slotsByDate[preferred.date] ? preferred.date : keys[0];
+                    calYear = +selectedDate.substring(0, 4);
+                    calMonth = +selectedDate.substring(5, 7);
                     renderCalendar();
                     renderDaySlots(selectedDate);
+                    applyPreferred();
                 } catch (err) {
                     console.error('[appt] failed to load slots:', err);
                     loading.style.display = 'none';
@@ -773,8 +734,10 @@
             }
 
             // --- Open create mode ----------------------------------------
-            function openAppointmentModal() {
+            // when: {date, time?}, the day and hour clicked on the calendar.
+            function openAppointmentModal(when) {
                 clearFormError();
+                preferred = when || null;
                 setModalMode('create');
                 modalEl.classList.add('modal-visible');
                 window.plModal.opened(modalEl);
@@ -802,7 +765,9 @@
                     var data = body.appointment;
 
                     document.getElementById('AppointmentId').value        = data.appointmentId;
-                    document.getElementById('EditPatientName').textContent = data.patientName;
+                    var patientLink = document.getElementById('EditPatientName');
+                    patientLink.textContent = data.patientName;
+                    patientLink.href = @Json.Serialize(Url.Action("Detail", "Patients")) + '/' + encodeURIComponent(data.patientId);
                     document.getElementById('ApptTitle').value             = data.title          || '';
                     if (therapistSelect) therapistSelect.value             = data.therapistName  || '';
                     else document.querySelector('#apptTherapistShown .static-value').textContent = data.therapistName || '—';
@@ -835,6 +800,7 @@
                 formEl.reset();
                 if (patientTomSelect) patientTomSelect.clear();
                 if (therapistSelect) therapistSelect.value = '';
+                preferred = null;
                 clearFormError();
                 setModalMode('create');
             }

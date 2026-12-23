@@ -3,21 +3,32 @@ using PhysioLink.AdminPanel.ViewModels.Shared;
 
 namespace PhysioLink.AdminPanel.ViewModels
 {
-    public class AppointmentListViewModel
+    // The calendar page. Its appointments come separately, a month at a time, from
+    // Appointments/Calendar.
+    public class AppointmentCalendarViewModel
     {
-        public List<AppointmentSummaryResponse> Appointments { get; set; } = [];
-        public int CurrentPage { get; set; }
-        public int TotalPages { get; set; }
-        public string? TherapistFilter { get; set; }
-        public string? StatusFilter { get; set; }
-        public DateTime WeekStart { get; set; }
-        public required string ViewMode { get; set; }
+        // The day the calendar opens on, and "today", as clinic calendar dates.
+        public DateTime Date { get; set; }
+        public DateTime Today { get; set; }
+        // "month", "week" or "list"; null leaves it to the browser's last choice.
+        public string? View { get; set; }
+        public int OpenHour { get; set; }
+        public int CloseHour { get; set; }
         public List<TherapistResponse> Therapists { get; set; } = [];
-        public int TotalAppointmentCount { get; set; }
-        public int PageSize { get; set; }
         public List<PatientResponse> Patients { get; set; } = [];
-        public PaginationViewModel Pagination { get; set; } = new();
     }
+
+    // One appointment on the calendar. Times are clinic wall-clock.
+    public record CalendarAppointment(
+        Guid Id,
+        string Date,
+        string Time,
+        string Patient,
+        string? Therapist,
+        Guid? TherapistId,
+        string Title,
+        string Status,
+        bool MissingNote);
 
     public class AppointmentHistoryViewModel
     {
