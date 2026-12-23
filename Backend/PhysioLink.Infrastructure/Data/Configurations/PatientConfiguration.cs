@@ -66,6 +66,9 @@ namespace PhysioLink.Infrastructure.Data.Configurations
             builder.Property(p => p.LastReminderSentOn)
             .HasColumnType("date");
 
+            builder.Property(p => p.TherapistReminderSentOn)
+            .HasColumnType("date");
+
             // The reminder scheduler scans "enabled and due by now" every minute.
             // Partial index: only the (few) opted-in patients are indexed.
             builder.HasIndex(p => p.ReminderTime)

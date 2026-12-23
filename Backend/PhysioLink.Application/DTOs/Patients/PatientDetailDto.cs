@@ -20,5 +20,8 @@ namespace PhysioLink.Application.DTOs.Patients
         public required List<AppointmentSummaryDto> Appointments { get; set; }
         public List<TherapistChangeDto> TherapistHistory { get; set; } = [];
         public bool IsActive { get; set; }
+
+        // Clinic-local date of the last reminder their therapist sent (one a day).
+        public DateOnly? TherapistReminderSentOn { get; set; }
     }
 }

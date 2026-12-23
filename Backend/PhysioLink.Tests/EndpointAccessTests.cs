@@ -71,9 +71,11 @@ public class EndpointAccessTests
         "POST api/v1/profiles/switch",
     ];
 
-    // The owner reads clinical notes and never writes them.
+    // The owner reads clinical notes and never writes them, and a reminder "from your
+    // therapist" comes from the therapist.
     private static readonly string[] TherapistOnly =
     [
+        "POST api/v1/admin/patients/{id:guid}/exercise-reminder",
         "POST api/v1/admin/patients/{patientId:guid}/clinical-notes",
         "PUT api/v1/admin/clinical-notes/{id:guid}",
         "DELETE api/v1/admin/clinical-notes/{id:guid}",
@@ -135,7 +137,7 @@ public class EndpointAccessTests
     // The same calls with a profile token get through, so the refusals above come from
     // the token and not from calling the endpoints wrongly.
     [Fact]
-    public async Task AnUnlockedOwner_ReachesEveryStaffEndpoint_ExceptWritingNotes()
+    public async Task AnUnlockedOwner_ReachesEveryStaffEndpoint_ExceptTheTherapistsOwn()
     {
         await using var clinic = await SignInFixture.CreateAsync();
         // Otherwise the assistant refuses everyone, which is the switch and not the role.

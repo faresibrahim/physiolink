@@ -335,6 +335,22 @@ public class PatientsController : BaseController
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    // POST /Patients/SendExerciseReminder/{id}
+    // Notifies the patient's phone, once a day (the API keeps count).
+    [Authorize(Roles = PanelUser.Therapist)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendExerciseReminder(Guid id)
+    {
+        var (success, error) = await _apiClient.SendExerciseReminderAsync(id);
+        if (success)
+            TempData["SuccessMessage"] = "Reminder sent to the patient's phone.";
+        else
+            TempData["ErrorMessage"] = error ?? "The reminder couldn't be sent. Please try again.";
+
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
     // POST /Patients/SetActive/{id}
     // The Active switch on the patients list and patient page. Inactive pauses the
     // patient: no new bookings and no exercise reminders, while their record,
