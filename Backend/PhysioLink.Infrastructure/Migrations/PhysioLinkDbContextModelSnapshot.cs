@@ -807,6 +807,9 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<Guid?>("TherapistId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("TherapistReminderSentOn")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

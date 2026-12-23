@@ -132,6 +132,7 @@ namespace PhysioLink.Infrastructure.Services
                     DateOfBirth = p.DateOfBirth,
                     Gender = p.Gender,
                     IsActive = p.IsActive,
+                    TherapistReminderSentOn = p.TherapistReminderSentOn,
                     TherapistName = p.TherapistId != null
                         ? _dbContext.Therapists
                             .Where(t => t.TherapistId == p.TherapistId)
@@ -412,7 +413,9 @@ namespace PhysioLink.Infrastructure.Services
                 throw new TherapistNotFoundException();
         }
 
-        private static string GeneratePassword(int length = 10)
+        // Read out or typed by hand, then replaced at first login. 6 is the shortest
+        // the patient app's login form accepts.
+        private static string GeneratePassword(int length = 6)
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
             return RandomNumberGenerator.GetString(chars, length);

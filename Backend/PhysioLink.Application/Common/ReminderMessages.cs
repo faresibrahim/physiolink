@@ -2,7 +2,7 @@ namespace PhysioLink.Application.Common
 {
     public record ReminderMessage(string Title, string Body);
 
-    // All copy for the daily exercise reminder push lives here so it is easy to
+    // All copy for the exercise reminder pushes lives here so it is easy to
     // edit. Keep it short, warm and free of medical claims.
     //
     // English only: the patient's language isn't stored server-side. An Arabic
@@ -28,6 +28,11 @@ namespace PhysioLink.Application.Common
             "Nice work today! Just a few exercises left to finish.",
             "Great start today. A few more exercises and you're done!",
         };
+
+        // Sent by the therapist from the patient page.
+        public static readonly ReminderMessage FromTherapist = new(
+            "Reminder from your therapist",
+            "Your therapist is reminding you to do your exercises today.");
 
         // Rotates the body by clinic-local day so the same patient doesn't get the
         // identical sentence every evening.

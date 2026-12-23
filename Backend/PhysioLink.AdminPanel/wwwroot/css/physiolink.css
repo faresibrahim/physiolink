@@ -3978,6 +3978,16 @@ textarea.input {
         box-shadow: none;
     }
 
+    .dt-btn:disabled {
+        background: var(--dt-btn-bg);
+        border-color: var(--dt-btn-border);
+        color: var(--dt-btn-color);
+        box-shadow: none;
+        opacity: 0.6;
+        cursor: default;
+        transform: none;
+    }
+
 .dt-btn-primary {
     --dt-btn-bg: var(--primary);
     --dt-btn-color: #fff;

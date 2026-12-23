@@ -162,6 +162,7 @@ builder.Services.AddScoped<IAdminPatientService, AdminPatientService>();
 builder.Services.AddScoped<IPatientAttachmentService, PatientAttachmentService>();
 builder.Services.AddScoped<IPatientProgressService, PatientProgressService>();
 builder.Services.AddScoped<IAdminAssignmentService, AdminAssignmentService>();
+builder.Services.AddScoped<ITherapistReminderService, TherapistReminderService>();
 builder.Services.AddScoped<IAdminAppointmentService, AdminAppointmentService>();
 builder.Services.AddScoped<IAdminSlotService, AdminSlotService>();
 builder.Services.AddScoped<ISlotExpiryService, SlotExpiryService>();
