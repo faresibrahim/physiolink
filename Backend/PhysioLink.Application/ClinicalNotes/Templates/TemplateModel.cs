@@ -48,7 +48,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         // Copied into a new note started "from previous note".
         public bool CopyForward { get; init; }
 
-        // select / multiselect / checklist.
+        // select / multiselect / checklist / body_map.
         public IReadOnlyList<FieldOption>? Options { get; init; }
 
         // number / scale / vas.
@@ -130,14 +130,18 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         // { exercise, sets, reps, minutes, per_week, per_day, is_new } rows.
         public const string HomeExercises = "home_exercises";
 
+        // Muscles and areas highlighted on the body illustration. The options are what can
+        // be highlighted; content is a list of their values, like a multiselect.
+        public const string BodyMap = "body_map";
+
         public static readonly IReadOnlySet<string> All = new HashSet<string>
         {
             Text, Textarea, Number, Scale, Vas, Select, MultiSelect, Checklist, Date, Table,
-            TextGroup, RegionTests, HomeExercises
+            TextGroup, RegionTests, HomeExercises, BodyMap
         };
 
         public static bool HasOptions(string type) =>
-            type is Select or MultiSelect or Checklist or TextGroup or RegionTests;
+            type is Select or MultiSelect or Checklist or TextGroup or RegionTests or BodyMap;
     }
 
     // Column types inside a table field. "date" is an addition to the plan's

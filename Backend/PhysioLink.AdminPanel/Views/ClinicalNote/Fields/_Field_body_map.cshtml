@@ -1,0 +1,18 @@
+@model ClinicalNoteFieldViewModel
+@* Tap a muscle or area on the illustration to highlight it, tap it again to clear it.
+   The list under it holds the value (and is the keyboard and screen-reader way in);
+   clinical-note-editor.js keeps the two in step. *@
+@{
+    var chosen = ClinicalNoteText.AsSet(Model.Value);
+}
+<div class="cn-bodymap" data-cn-bodymap>
+    <p class="form-hint cn-bodymap-hint">@L["Tap a muscle or area to highlight it. Tap it again to clear it."]</p>
+    <partial name="~/Views/ClinicalNote/Fields/_BodyMap.cshtml" model="new BodyMapViewModel { Field = Model.Field, Value = Model.Value, Interactive = true }" />
+    <div class="cn-bodymap-tip" data-cn-bodymap-tip aria-hidden="true" hidden></div>
+    <select multiple class="input" id="@Model.InputId" placeholder="@L["Add by name"]" autocomplete="off">
+        @foreach (var option in Model.Field.Options ?? [])
+        {
+            <option value="@option.Value" selected="@chosen.Contains(option.Value)">@ClinicalNoteText.Pick(option.LabelEn, option.LabelAr)</option>
+        }
+    </select>
+</div>

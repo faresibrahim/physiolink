@@ -2686,4 +2686,28 @@
   <data name="Spoken questions are turned into text by the browser: Google in Chrome and Edge, Apple in Safari." xml:space="preserve">
     <value>يحوّل المتصفح الأسئلة المنطوقة إلى نص: Google في Chrome وEdge، وApple في Safari.</value>
   </data>
+  <data name="Front view" xml:space="preserve">
+    <value>الأمام</value>
+  </data>
+  <data name="Back view" xml:space="preserve">
+    <value>الخلف</value>
+  </data>
+  <data name="Right side" xml:space="preserve">
+    <value>الجانب الأيمن</value>
+  </data>
+  <data name="Left side" xml:space="preserve">
+    <value>الجانب الأيسر</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>يمين</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>يسار</value>
+  </data>
+  <data name="Add by name" xml:space="preserve">
+    <value>أضف بالاسم</value>
+  </data>
+  <data name="Tap a muscle or area to highlight it. Tap it again to clear it." xml:space="preserve">
+    <value>اضغط على عضلة أو منطقة لتظليلها، واضغط عليها مرة أخرى لإزالة التظليل.</value>
+  </data>
 </root>

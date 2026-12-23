@@ -133,8 +133,17 @@ public class ClinicalNoteFieldViewModel
     public bool HasValue => !ClinicalNoteText.IsEmpty(Value);
 }
 
+// The body illustration (_BodyMap): every view with its shapes, clickable, in the editor;
+// only the views that have something highlighted when read-only.
+public class BodyMapViewModel
+{
+    public required ClinicalNoteFieldResponse Field { get; init; }
+    public System.Text.Json.JsonElement Value { get; init; }
+    public bool Interactive { get; init; }
+}
+
 // One read-only value of the three composite field types (textgroup, region_tests,
-// home_exercises). Prefix picks the style set of the page it is on: "cn-display"
+// home_exercises) or of a body_map. Prefix picks the style set of the page it is on: "cn-display"
 // (side panel), "nr" (note page) or "rp" (printed report).
 public class ClinicalNoteCompositeViewModel
 {

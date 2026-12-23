@@ -10303,3 +10303,161 @@ body.assistant-wide {
         padding-inline-end: 0;
     }
 }
+
+/* ---- Clinical notes, form v4: the body illustration ---- */
+
+.bodymap {
+    display: flex;
+    gap: var(--space-4);
+}
+
+.bodymap-view {
+    flex: none;
+    margin: 0;
+}
+
+    .bodymap-view svg {
+        display: block;
+        margin: 0 auto;
+        width: auto;
+        height: 340px;
+    }
+
+    .bodymap-view figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-2);
+        margin-top: var(--space-1);
+        font-size: var(--font-size-xs, 12px);
+        color: var(--text-secondary);
+        direction: ltr; /* right and left match the picture in Arabic too */
+    }
+
+        .bodymap-view figcaption strong {
+            margin: 0 auto;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+.bodymap-outline {
+    fill: #878787;
+    fill-rule: evenodd;
+}
+
+.bodymap-body {
+    fill: #C6C6C6;
+    fill-rule: evenodd;
+}
+
+.bodymap-muscle {
+    fill: #EBEBEB;
+}
+
+.bodymap-area {
+    fill: transparent;
+}
+
+    .bodymap-muscle.is-on,
+    .bodymap-area.is-on {
+        fill: #E30613; /* the artwork's own highlight colour */
+    }
+
+.nr-row .bodymap {
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+}
+
+/* In the form: all the views in one row, which scrolls sideways when it doesn't fit */
+.cn-bodymap-hint {
+    margin: 0 0 var(--space-2);
+}
+
+.bodymap-interactive {
+    justify-content: safe center;
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    overflow-x: auto;
+}
+
+    .bodymap-interactive .bodymap-view svg {
+        height: 600px;
+    }
+
+    /* The see-through edge makes the thin muscles easier to hit */
+    .bodymap-interactive [data-region] {
+        cursor: pointer;
+        pointer-events: all;
+        stroke: transparent;
+        stroke-width: 3;
+        transition: fill 120ms;
+    }
+
+    .bodymap-interactive .bodymap-muscle.is-hover:not(.is-on),
+    .bodymap-interactive .bodymap-area.is-hover:not(.is-on) {
+        fill: #F2A0A5;
+    }
+
+/* The name of the muscle under the mouse */
+.cn-bodymap-tip {
+    position: fixed;
+    z-index: 60;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--text-primary);
+    color: #FFFFFF;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+}
+
+    .cn-bodymap-tip[hidden] {
+        display: none;
+    }
+
+/* The names of what is highlighted: as many lines as it takes */
+.cn-bodymap .ts-control {
+    height: auto !important;
+    min-height: var(--control-h);
+    padding: 6px var(--space-3) !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+}
+
+    .cn-bodymap .ts-control > .item {
+        padding: 2px 0 2px 8px !important;
+        border: 1px solid var(--divider) !important;
+        border-radius: var(--radius-sm) !important;
+        background: var(--surface-sunken) !important;
+    }
+
+[dir="rtl"] .cn-bodymap .ts-control > .item {
+    padding: 2px 8px 2px 0 !important;
+}
+
+.cn-bodymap .ts-control > .item .remove {
+    border: 0 !important;
+    color: var(--text-secondary) !important;
+}
+
+/* Opens upwards when the save bar is in the way (clinical-note-editor.js) */
+.cn-bodymap .ts-wrapper {
+    position: relative;
+}
+
+.cn-bodymap .ts-dropdown.cn-list-up {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 var(--space-2) !important;
+}
+
+/* Printed report */
+.rp-block .bodymap {
+    margin-bottom: 3mm;
+    break-inside: avoid;
+}
+
+    .rp-block .bodymap-view svg {
+        height: 75mm;
+    }

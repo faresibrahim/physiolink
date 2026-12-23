@@ -133,6 +133,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
 
                 case FieldTypes.MultiSelect:
                 case FieldTypes.Checklist:
+                case FieldTypes.BodyMap:
                     ValidateOptionList(value, field.Options!, path, errors);
                     break;
 

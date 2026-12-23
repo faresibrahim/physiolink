@@ -115,6 +115,9 @@
                 case 'checklist':
                     var values = Array.prototype.map.call(el.querySelectorAll('input[type="checkbox"]:checked'), function (c) { return c.value; });
                     return values.length ? values : undefined;
+                case 'body_map':
+                    var regions = Array.prototype.map.call(el.querySelector('select').selectedOptions, function (o) { return o.value; });
+                    return regions.length ? regions : undefined;
                 case 'textgroup':
                     // { part: text } for the parts that have text.
                     var parts = {};
@@ -475,6 +478,92 @@
             });
         }
         refreshRegionTests();
+
+        // Body map: the <select> under the illustration holds the value, and the shapes
+        // follow it. One value can be several shapes (the same muscle in two views).
+        function initBodyMap(map) {
+            var select = map.querySelector('select');
+            var tip = map.querySelector('[data-cn-bodymap-tip]');
+            var shapes = Array.prototype.slice.call(map.querySelectorAll('[data-region]'));
+            var list = null;
+
+            function optionOf(region) {
+                return Array.prototype.filter.call(select.options, function (o) { return o.value === region; })[0];
+            }
+
+            function paint() {
+                var on = Array.prototype.map.call(select.selectedOptions, function (o) { return o.value; });
+                shapes.forEach(function (s) { s.classList.toggle('is-on', on.indexOf(s.getAttribute('data-region')) >= 0); });
+            }
+
+            // The muscle under the mouse: named beside the pointer, lit in every view.
+            function hover(region, e) {
+                shapes.forEach(function (s) { s.classList.toggle('is-hover', !!region && s.getAttribute('data-region') === region); });
+                tip.hidden = !region;
+                if (!region) return;
+                tip.textContent = names[region];
+                // Above the pointer, and inside the window at the edges.
+                var half = tip.offsetWidth / 2 + 8;
+                tip.style.left = Math.min(Math.max(e.clientX, half), document.documentElement.clientWidth - half) + 'px';
+                tip.style.top = (e.clientY - 12) + 'px';
+            }
+
+            // The list opens on the side with room for it: the header and the save bar stay
+            // on screen and would cover it.
+            function placeList(dropdown) {
+                var box = list.control.getBoundingClientRect();
+                var below = document.querySelector('.cn-editor-footer').getBoundingClientRect().top - box.bottom;
+                var above = box.top - document.querySelector('.cn-editor-header').getBoundingClientRect().bottom;
+                var gap = 16;
+                var up = below < 224 + gap && above > below;
+                dropdown.classList.toggle('cn-list-up', up);
+                dropdown.querySelector('.ts-dropdown-content').style.maxHeight =
+                    Math.max(96, Math.min(224, (up ? above : below) - gap)) + 'px';
+            }
+
+            // Read before Tom Select, which moves the options around.
+            var names = {};
+            Array.prototype.forEach.call(select.options, function (o) { names[o.value] = o.text; });
+
+            if (window.TomSelect) {
+                list = new window.TomSelect(select, {
+                    plugins: { remove_button: { title: t.remove } },
+                    maxOptions: null,
+                    hideSelected: true,
+                    closeAfterSelect: true,
+                    onDropdownOpen: placeList
+                });
+                // Typing in the search box is not a change to the note.
+                list.control_input.addEventListener('input', function (e) { e.stopPropagation(); });
+            }
+
+            // Fired by the list itself, by Tom Select and by the taps below.
+            select.addEventListener('input', paint);
+
+            map.addEventListener('click', function (e) {
+                var shape = e.target.closest('[data-region]');
+                if (!shape) return;
+                var region = shape.getAttribute('data-region');
+                var option = optionOf(region);
+                var isOn = !!option && option.selected;
+                if (list) {
+                    if (isOn) list.removeItem(region); else list.addItem(region);
+                } else {
+                    option.selected = !isOn;
+                    select.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+
+            map.addEventListener('pointermove', function (e) {
+                if (e.pointerType === 'touch') return;
+                var shape = e.target.closest('[data-region]');
+                hover(shape ? shape.getAttribute('data-region') : null, e);
+            });
+            map.addEventListener('pointerleave', function () { hover(null); });
+
+            paint();
+        }
+        Array.prototype.forEach.call(form.querySelectorAll('[data-cn-bodymap]'), initBodyMap);
 
         // VAS: the line has no mark until it is touched, and the mark can be cleared.
         function setVas(vas, marked) {

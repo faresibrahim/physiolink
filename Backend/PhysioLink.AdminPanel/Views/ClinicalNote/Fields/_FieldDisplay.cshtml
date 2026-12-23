@@ -85,6 +85,7 @@
             case "textgroup":
             case "region_tests":
             case "home_exercises":
+            case "body_map":
                 var composite = new ClinicalNoteCompositeViewModel { Field = field, Template = Model.Template, Value = value, Prefix = "cn-display" };
                 <partial name="~/Views/ClinicalNote/Fields/_Composite.cshtml" model="composite" />
                 break;

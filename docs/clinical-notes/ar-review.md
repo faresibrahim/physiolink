@@ -402,3 +402,51 @@ These are the wording changes from the physiotherapists' feedback. Everything el
 | Per day (table heading) | في اليوم |
 | Minutes (table heading) | الدقائق |
 | New (an exercise assigned since the last signed note) | جديد |
+
+## Changes in form version 4 (December 2026)
+
+The initial assessment has a body illustration under "Referral & diagnosis". Each name below is a shape that can be highlighted, on the right "(يمين)" and the left "(يسار)". Please also check that the English names fit the shapes in the picture.
+
+| English | Arabic (please check) |
+|---|---|
+| **Affected muscles / areas** | العضلات / المناطق المصابة |
+| Head | الرأس |
+| Sternocleidomastoid | القصية الترقوية الخشائية |
+| Upper trapezius | شبه المنحرفة العلوية |
+| Middle / lower trapezius | شبه المنحرفة الوسطى / السفلية |
+| Anterior deltoid | الدالية الأمامية |
+| Lateral deltoid | الدالية الجانبية |
+| Posterior deltoid | الدالية الخلفية |
+| Infraspinatus / teres | تحت الشوكة / المدورة |
+| Latissimus dorsi | العريضة الظهرية |
+| Lumbar erector spinae | الناصبة للفقار القطنية |
+| Pectoralis major, upper | الصدرية الكبرى، العلوية |
+| Pectoralis major, middle | الصدرية الكبرى، الوسطى |
+| Pectoralis major, lower | الصدرية الكبرى، السفلية |
+| Serratus anterior | المنشارية الأمامية |
+| Rectus abdominis, upper | المستقيمة البطنية، العلوية |
+| Rectus abdominis, lower | المستقيمة البطنية، السفلية |
+| External oblique | المائلة الخارجية |
+| Biceps brachii | ذات الرأسين العضدية |
+| Triceps brachii | ثلاثية الرؤوس العضدية |
+| Elbow | المرفق |
+| Brachioradialis | العضدية الكعبرية |
+| Wrist flexors | قابضات الرسغ |
+| Wrist extensors | باسطات الرسغ |
+| Wrist / hand | الرسغ / اليد |
+| Gluteus medius | الألوية الوسطى |
+| Gluteus maximus | الألوية الكبرى |
+| Tensor fasciae latae | موترة اللفافة العريضة |
+| Groin / adductors | أصل الفخذ / المقربات |
+| Rectus femoris | المستقيمة الفخذية |
+| Vastus lateralis | المتسعة الوحشية |
+| Vastus medialis | المتسعة الإنسية |
+| Biceps femoris | ذات الرأسين الفخذية |
+| Semitendinosus / semimembranosus | نصف الوترية / نصف الغشائية |
+| Knee | الركبة |
+| Tibialis anterior | الظنبوبية الأمامية |
+| Peroneals | الشظويات |
+| Gastrocnemius, medial | التوأمية الإنسية |
+| Gastrocnemius, lateral | التوأمية الوحشية |
+| Achilles tendon | وتر العرقوب |
+| Ankle / foot | الكاحل / القدم |
