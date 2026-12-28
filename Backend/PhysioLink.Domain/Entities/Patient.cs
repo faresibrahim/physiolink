@@ -25,6 +25,9 @@ public class Patient : ClinicScopedEntity
     public DateOnly? DateOfBirth { get; set; }
     public Gender? Gender { get; set; }
 
+    // Optional. Where the patient lives. Personal data, never logged.
+    public string? Address { get; set; }
+
     public bool IsActive { get; set; }
 
     public string? DeviceToken { get; set; }

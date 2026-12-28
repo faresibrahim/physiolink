@@ -247,6 +247,13 @@
             </div>
 
             <div class="form-group">
+                <label class="form-label" for="edit-Address">
+                    @L["Address"] <span class="label-optional">@L["(optional)"]</span>
+                </label>
+                <input type="text" id="edit-Address" name="Address" class="form-input" dir="auto" maxlength="500" autocomplete="off" />
+            </div>
+
+            <div class="form-group">
                 <label class="form-label" for="edit-Diagnosis">@L["Diagnosis"]</label>
                 <textarea id="edit-Diagnosis" name="Diagnosis" class="form-input" rows="3"></textarea>
             </div>
@@ -308,6 +315,7 @@
                 document.getElementById('edit-Gender').value        = data.gender    || '';
                 document.getElementById('edit-Email').value         = data.email     || '';
                 document.getElementById('edit-PhoneNumber').value   = data.phoneNumber || '';
+                document.getElementById('edit-Address').value       = data.address   || '';
                 document.getElementById('edit-Diagnosis').value     = data.diagnosis || '';
                 var therapistSelect = document.getElementById('edit-TherapistId'); // owner only
                 if (therapistSelect) {

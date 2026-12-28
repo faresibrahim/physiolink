@@ -45,7 +45,7 @@
 {
     <div class="nr-pain-strip">
         <div class="nr-pain-name">@pain.Label</div>
-        @{ PainBar(Math.Clamp(ClinicalNoteText.AsInt(pain.Value) ?? 0, 0, 100), ClinicalNoteText.FormatVas(pain.Value)); }
+        @{ PainBar(Math.Clamp(ClinicalNoteText.AsInt(pain.Value) ?? 0, 0, 100), ClinicalNoteText.FormatVas(pain.Field, pain.Value)); }
     </div>
 }
 
@@ -200,7 +200,7 @@
         switch (f.Field.Type)
         {
             case "vas":
-                PainBar(Math.Clamp(ClinicalNoteText.AsInt(f.Value) ?? 0, 0, 100), ClinicalNoteText.FormatVas(f.Value));
+                PainBar(Math.Clamp(ClinicalNoteText.AsInt(f.Value) ?? 0, 0, 100), ClinicalNoteText.FormatVas(f.Field, f.Value));
                 break;
 
             case "scale":

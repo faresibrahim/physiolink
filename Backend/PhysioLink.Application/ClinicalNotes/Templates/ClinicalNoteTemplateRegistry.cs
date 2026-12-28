@@ -14,9 +14,11 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
             InitialAssessmentV2.Definition,
             InitialAssessmentV3.Definition,
             InitialAssessmentV4.Definition,
+            InitialAssessmentV5.Definition,
             SoapNoteV1.Definition,
             SoapNoteV2.Definition,
             SoapNoteV3.Definition,
+            SoapNoteV4.Definition,
         ];
 
         private const int MaxTemplateKeyLength = 50;
@@ -207,6 +209,9 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
             {
                 problems.Add($"{fieldName}: vas fields run from {FieldLimits.VasMin} to {FieldLimits.VasMax}.");
             }
+
+            if (field.Step != null && (field.Type != FieldTypes.Vas || field.Step != FieldLimits.VasWholeStep))
+                problems.Add($"{fieldName}: Step applies only to vas fields and must be {FieldLimits.VasWholeStep}.");
 
             if (field.Min is { } lo && field.Max is { } hi && lo > hi)
                 problems.Add($"{fieldName}: Min is greater than Max.");

@@ -153,6 +153,7 @@ public class ClinicalNoteFieldResponse
     [JsonPropertyName("unitAr")] public string? UnitAr { get; set; }
     [JsonPropertyName("maxLength")] public int? MaxLength { get; set; }
     [JsonPropertyName("columns")] public List<ClinicalNoteTableColumnResponse>? Columns { get; set; }
+    [JsonPropertyName("step")] public int? Step { get; set; }
     [JsonPropertyName("groupBy")] public string? GroupBy { get; set; }
 }
 

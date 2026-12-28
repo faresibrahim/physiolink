@@ -42,6 +42,7 @@ public class CreatePatientRequest
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
         public required string PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public required string Diagnosis { get; set; }
         public required string Username { get; set; }
         public string? Email { get; set; }
@@ -57,6 +58,7 @@ public class CreatePatientRequest
         public required string Username { get; set; }
         public string? Email { get; set; }
         public required string PhoneNumber { get; set; }
+        public string? Address { get; set; }
         public required string Diagnosis { get; set; }
         public Guid? TherapistId { get; set; }
         public bool IsActive { get; set; }
@@ -105,6 +107,8 @@ public class CreatePatientRequest
         public string? Email { get; set; }
         [JsonPropertyName("phoneNumber")]
         public string PhoneNumber { get; set; } = string.Empty;
+        [JsonPropertyName("address")]
+        public string? Address { get; set; }
         [JsonPropertyName("therapistId")]
         public Guid? TherapistId { get; set; }
         [JsonPropertyName("therapistName")]

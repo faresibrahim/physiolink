@@ -450,3 +450,9 @@ The initial assessment has a body illustration under "Referral & diagnosis". Eac
 | Gastrocnemius, lateral | التوأمية الوحشية |
 | Achilles tendon | وتر العرقوب |
 | Ankle / foot | الكاحل / القدم |
+
+## Changes in form version 5 (December 2026)
+
+| English | Arabic (please check) |
+|---|---|
+| **Nature of pain (replaces "Pain quality"; the Arabic is unchanged)** | طبيعة الألم |

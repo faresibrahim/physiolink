@@ -569,7 +569,8 @@
         function setVas(vas, marked) {
             var line = vas.querySelector('.cn-vas-line');
             if (!marked) line.value = 0;
-            var text = marked ? (parseInt(line.value, 10) / 10).toFixed(1) + ' / 10' : vas.getAttribute('data-empty-text');
+            var decimals = line.step === '1' ? 1 : 0; // a whole-number scale moves in tens
+            var text = marked ? (parseInt(line.value, 10) / 10).toFixed(decimals) + ' / 10' : vas.getAttribute('data-empty-text');
             vas.setAttribute('data-empty', marked ? 'false' : 'true');
             vas.querySelector('.cn-vas-value').textContent = text;
             line.setAttribute('aria-valuetext', text);

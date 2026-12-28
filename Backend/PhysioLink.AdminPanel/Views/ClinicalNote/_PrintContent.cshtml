@@ -177,7 +177,7 @@
             case "vas":
                 {
                     var mm = Math.Clamp(ClinicalNoteText.AsInt(f.Value) ?? 0, 0, 100);
-                    PainBar(mm, ClinicalNoteText.FormatVas(f.Value));
+                    PainBar(mm, ClinicalNoteText.FormatVas(f.Field, f.Value));
                 }
                 break;
 

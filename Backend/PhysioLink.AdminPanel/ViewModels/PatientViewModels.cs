@@ -77,6 +77,9 @@ public class PatientFormViewModel
     [StringLength(100, ErrorMessage = "Phone number cannot exceed 100 characters.")]
     public string PhoneNumber { get; set; } = string.Empty;
 
+    [StringLength(500, ErrorMessage = "Address cannot exceed 500 characters.")]
+    public string? Address { get; set; }
+
     [Required(ErrorMessage = "Diagnosis is required.")]
     [StringLength(500, ErrorMessage = "Diagnosis cannot exceed 500 characters.")]
     public string Diagnosis { get; set; } = string.Empty;
