@@ -128,6 +128,7 @@ namespace PhysioLink.Infrastructure.Services
                     Username = p.Username,
                     Email = p.Email,
                     PhoneNumber = p.PhoneNumber,
+                    Address = p.Address,
                     Diagnosis = p.Diagnosis,
                     DateOfBirth = p.DateOfBirth,
                     Gender = p.Gender,
@@ -257,6 +258,7 @@ namespace PhysioLink.Infrastructure.Services
             patient.TherapistId = therapistId;
             patient.DateOfBirth = createPatientDto.DateOfBirth;
             patient.Gender = createPatientDto.Gender;
+            patient.Address = NullIfBlank(createPatientDto.Address);
 
             _dbContext.Users.Add(user);
             _dbContext.Patients.Add(patient);
@@ -337,6 +339,7 @@ namespace PhysioLink.Infrastructure.Services
             patient.Diagnosis = updatePatientDto.Diagnosis;
             patient.DateOfBirth = updatePatientDto.DateOfBirth;
             patient.Gender = updatePatientDto.Gender;
+            patient.Address = NullIfBlank(updatePatientDto.Address);
             patient.IsActive = updatePatientDto.IsActive;
             if (reassigned)
             {
@@ -412,6 +415,9 @@ namespace PhysioLink.Infrastructure.Services
             if (therapistId is { } id && !await _dbContext.Therapists.AnyAsync(t => t.TherapistId == id))
                 throw new TherapistNotFoundException();
         }
+
+        private static string? NullIfBlank(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         // Read out or typed by hand, then replaced at first login. 6 is the shortest
         // the patient app's login form accepts.

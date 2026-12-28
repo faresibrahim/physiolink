@@ -746,6 +746,10 @@ namespace PhysioLink.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<Guid>("ApplicationUserId")
                         .HasColumnType("uuid");
 

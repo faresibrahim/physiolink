@@ -92,6 +92,10 @@
                     <p class="info-value">@(string.IsNullOrEmpty(Model.Patient.Email) ? "—" : Model.Patient.Email)</p>
                 </div>
                 <div class="info-item">
+                    <p class="info-label">@L["Address"]</p>
+                    <p class="info-value"><bdi>@(string.IsNullOrEmpty(Model.Patient.Address) ? "—" : Model.Patient.Address)</bdi></p>
+                </div>
+                <div class="info-item">
                     <p class="info-label">@L["Clinic"]</p>
                     <p class="info-value">@Model.Patient.ClinicName</p>
                 </div>
@@ -377,6 +381,7 @@
     Username    = Model.Patient.Username,
     Email       = Model.Patient.Email,
     PhoneNumber = Model.Patient.PhoneNumber,
+    Address     = Model.Patient.Address,
     Diagnosis   = Model.Patient.Diagnosis,
     DateOfBirth = Model.Patient.DateOfBirth,
     Gender      = Model.Patient.Gender,

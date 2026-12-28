@@ -4,13 +4,14 @@ using PhysioLink.Application.DTOs.Patients;
 
 namespace PhysioLink.Application.Validators.Patients
 {
-    // Only the optional demographics. The messages never repeat the value.
+    // Only the optional demographics and address. The messages never repeat the value.
     public class CreatePatientValidator : AbstractValidator<CreatePatientDto>
     {
         public CreatePatientValidator()
         {
             RuleFor(x => x.DateOfBirth).Must(BirthDate.IsPlausible).WithMessage(BirthDate.Message);
             RuleFor(x => x.Gender).IsInEnum();
+            RuleFor(x => x.Address).MaximumLength(500).WithMessage("Address cannot exceed 500 characters.");
         }
     }
 
@@ -20,6 +21,7 @@ namespace PhysioLink.Application.Validators.Patients
         {
             RuleFor(x => x.DateOfBirth).Must(BirthDate.IsPlausible).WithMessage(BirthDate.Message);
             RuleFor(x => x.Gender).IsInEnum();
+            RuleFor(x => x.Address).MaximumLength(500).WithMessage("Address cannot exceed 500 characters.");
         }
     }
 

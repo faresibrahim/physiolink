@@ -41,6 +41,9 @@ namespace PhysioLink.Infrastructure.Data.Configurations
             .HasConversion<string>()
             .HasMaxLength(20);
 
+            builder.Property(p => p.Address)
+            .HasMaxLength(500);
+
             builder.HasOne(p => p.Therapist)
                 .WithMany()
                 .HasForeignKey(p=>p.TherapistId)

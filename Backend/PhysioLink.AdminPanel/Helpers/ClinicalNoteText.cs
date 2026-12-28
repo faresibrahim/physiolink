@@ -70,9 +70,10 @@ public static class ClinicalNoteText
         value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var n) ? n : null;
 
     // A VAS mark is stored as 0-100 mm; clinics read it as 0.0-10.0: 64 -> "6.4 / 10".
-    public static string FormatVas(JsonElement value) =>
+    // Forms with a whole-number scale (Step) have no decimal: 60 -> "6 / 10".
+    public static string FormatVas(ClinicalNoteFieldResponse field, JsonElement value) =>
         AsInt(value) is { } mm
-            ? (mm / 10m).ToString("0.0", CultureInfo.InvariantCulture) + " / 10"
+            ? (mm / 10m).ToString(field.Step == null ? "0.0" : "0", CultureInfo.InvariantCulture) + " / 10"
             : string.Empty;
 
     public static List<JsonElement> Rows(JsonElement value) =>

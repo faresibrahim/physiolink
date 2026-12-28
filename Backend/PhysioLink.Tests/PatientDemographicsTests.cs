@@ -11,7 +11,7 @@ using PhysioLink.Infrastructure.Services;
 
 namespace PhysioLink.Tests;
 
-// The optional date of birth and gender on a patient record. The DB tests run against
+// The optional date of birth, gender and address on a patient record. The DB tests run against
 // a real Postgres (TestDb), in their own clinic.
 public class PatientDemographicsTests : IAsyncLifetime
 {
@@ -28,18 +28,21 @@ public class PatientDemographicsTests : IAsyncLifetime
         var created = await service.CreateAsync(new CreatePatientDto
         {
             FirstName = "Test", LastName = "Patient", Diagnosis = "Test fixture", PhoneNumber = "+970599200009",
-            Username = $"demographics.{Guid.NewGuid().ToString("N")[..12]}", DateOfBirth = Born, Gender = Gender.Female
+            Username = $"demographics.{Guid.NewGuid().ToString("N")[..12]}", DateOfBirth = Born, Gender = Gender.Female,
+            Address = "  12 Test Street, Ramallah  "
         });
         var read = await service.GetByIdAsync(created.PatientId);
         Assert.Equal(Born, read!.DateOfBirth);
         Assert.Equal(Gender.Female, read.Gender);
+        Assert.Equal("12 Test Street, Ramallah", read.Address);
 
-        await service.UpdateAsync(created.PatientId, Edit(read, Born.AddDays(1), Gender.Male));
+        await service.UpdateAsync(created.PatientId, Edit(read, Born.AddDays(1), Gender.Male, "شارع الاختبار"));
         read = await service.GetByIdAsync(created.PatientId);
         Assert.Equal(Born.AddDays(1), read!.DateOfBirth);
         Assert.Equal(Gender.Male, read.Gender);
+        Assert.Equal("شارع الاختبار", read.Address);
 
-        // The patient app's own profile update knows neither field and keeps them.
+        // The patient app's own profile update knows none of them and keeps them.
         Assert.True(await new PatientRepository(db).UpdatePatientProfileAsync(created.PatientId, new UpdatePatientProfileDto
         {
             FirstName = "Renamed", LastName = "Patient", PhoneNumber = "+970599200009", Diagnosis = "Test fixture"
@@ -47,11 +50,13 @@ public class PatientDemographicsTests : IAsyncLifetime
         read = await service.GetByIdAsync(created.PatientId);
         Assert.Equal(Born.AddDays(1), read!.DateOfBirth);
         Assert.Equal(Gender.Male, read.Gender);
+        Assert.Equal("شارع الاختبار", read.Address);
 
-        await service.UpdateAsync(created.PatientId, Edit(read, null, null));
+        await service.UpdateAsync(created.PatientId, Edit(read, null, null, " "));
         read = await service.GetByIdAsync(created.PatientId);
         Assert.Null(read!.DateOfBirth);
         Assert.Null(read.Gender);
+        Assert.Null(read.Address);
     }
 
     [Theory]
@@ -83,6 +88,21 @@ public class PatientDemographicsTests : IAsyncLifetime
         Assert.False(new UpdatePatientValidator().Validate(dto).IsValid);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(500, true)]
+    [InlineData(501, false)]
+    public void Address_IsLimitedTo500Characters(int length, bool valid)
+    {
+        var dto = new CreatePatientDto
+        {
+            FirstName = "Test", LastName = "Patient", Diagnosis = "Test fixture", PhoneNumber = "1", Username = "t",
+            Address = new string('a', length)
+        };
+
+        Assert.Equal(valid, new CreatePatientValidator().Validate(dto).IsValid);
+    }
+
     public async Task InitializeAsync()
     {
         await using var db = Context();
@@ -96,11 +116,11 @@ public class PatientDemographicsTests : IAsyncLifetime
         await TestClinic.RemoveAsync(db, _clinic);
     }
 
-    private static UpdatePatientDto Edit(PatientDetailDto patient, DateOnly? born, Gender? gender) => new()
+    private static UpdatePatientDto Edit(PatientDetailDto patient, DateOnly? born, Gender? gender, string? address) => new()
     {
         FirstName = patient.FirstName, LastName = patient.LastName, Username = patient.Username,
         PhoneNumber = patient.PhoneNumber, Diagnosis = patient.Diagnosis, IsActive = true,
-        DateOfBirth = born, Gender = gender
+        DateOfBirth = born, Gender = gender, Address = address
     };
 
     private AdminPatientService Service(PhysioLinkDbContext db) =>

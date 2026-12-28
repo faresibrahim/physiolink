@@ -56,6 +56,13 @@
             </div>
 
             <div class="form-group">
+                <label class="form-label" asp-for="Address">
+                    @L["Address"] <span class="label-optional">@L["(optional)"]</span>
+                </label>
+                <input asp-for="Address" class="form-input" dir="auto" maxlength="500" autocomplete="off" />
+            </div>
+
+            <div class="form-group">
                 <label class="form-label" asp-for="Diagnosis">@L["Diagnosis"]</label>
                 <textarea asp-for="Diagnosis" rows="3" class="form-input"></textarea>
             </div>

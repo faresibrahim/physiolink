@@ -4,8 +4,8 @@ using PhysioLink.AdminPanel.Helpers;
 
 namespace PhysioLink.AdminPanel.Tests;
 
-// The optional date of birth and gender: the patient forms send them to the API, and
-// the printed report shows them in the patient box.
+// The optional date of birth, gender and address: the patient forms send them to the API, and
+// the printed report shows the first two in the patient box.
 public class PatientDemographicsTests
 {
     private static readonly Guid PatientId = Guid.Parse("c0000000-0000-0000-0000-000000000001");
@@ -81,6 +81,33 @@ public class PatientDemographicsTests
         Assert.Equal(JsonValueKind.Null, edited.RootElement.GetProperty("gender").ValueKind);
     }
 
+    [Fact]
+    public async Task Address_shows_on_the_patient_page_and_prefills_both_edit_dialogs()
+    {
+        using var panel = await PrintablePanelAsync("SoapNote", null, null, "12 Test Street");
+
+        var html = await panel.Browser.GetStringAsync($"/Patients/Detail/{PatientId}");
+        var json = await panel.Browser.GetStringAsync($"/Patients/GetById/{PatientId}");
+
+        Assert.Matches("<p class=\"info-label\">Address</p>\\s*<p class=\"info-value\"><bdi>12 Test Street</bdi></p>", html);
+        Assert.Matches("<input[^>]*name=\"Address\"[^>]*value=\"12 Test Street\"", html);
+        Assert.Equal("12 Test Street", JsonDocument.Parse(json).RootElement.GetProperty("address").GetString());
+    }
+
+    [Fact]
+    public async Task Address_is_sent_when_filled_in_and_never_required()
+    {
+        using var panel = await Panel.UnlockedAsync("Therapist");
+
+        await panel.PostAsync("/Patients", "/Patients/Create", Form(("Address", "12 Test Street")));
+        await panel.PostAsync("/Patients", $"/Patients/Edit/{PatientId}", Form(("Address", "")));
+
+        using var created = Sent(panel, "admin/patients", "POST");
+        Assert.Equal("12 Test Street", created.RootElement.GetProperty("address").GetString());
+        using var edited = Sent(panel, $"admin/patients/{PatientId}", "PUT");
+        Assert.Equal(JsonValueKind.Null, edited.RootElement.GetProperty("address").ValueKind);
+    }
+
     [Theory]
     [InlineData("1899-12-31")]
     [InlineData("2999-01-01")]
@@ -106,13 +133,13 @@ public class PatientDemographicsTests
     private static JsonDocument Sent(Panel panel, string path, string method) =>
         JsonDocument.Parse(panel.Api.Calls(path).Single(c => c.Method == method).Body);
 
-    private static async Task<Panel> PrintablePanelAsync(string noteType, string? dateOfBirth, string? gender)
+    private static async Task<Panel> PrintablePanelAsync(string noteType, string? dateOfBirth, string? gender, string? address = null)
     {
         var panel = await Panel.UnlockedAsync("Therapist");
         panel.Api.Bodies[$"GET /api/v1/admin/patients/{PatientId}"] = new
         {
             patientId = PatientId, firstName = "Test", lastName = "Patient", username = "test.patient",
-            phoneNumber = "0599000000", diagnosis = "Test fixture", isActive = true, dateOfBirth, gender,
+            phoneNumber = "0599000000", diagnosis = "Test fixture", isActive = true, dateOfBirth, gender, address,
             exercises = Array.Empty<object>(), appointments = Array.Empty<object>()
         };
         panel.Api.Bodies[$"GET /api/v1/admin/clinical-notes/{NoteId}"] = new

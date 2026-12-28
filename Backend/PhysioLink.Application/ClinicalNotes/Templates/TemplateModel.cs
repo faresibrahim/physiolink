@@ -57,6 +57,10 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public string? UnitEn { get; init; }
         public string? UnitAr { get; init; }
 
+        // vas: how far apart the marks are, in mm. Null = every mm, read out as 6.4;
+        // VasWholeStep = whole numbers only, read out as 6.
+        public int? Step { get; init; }
+
         // text / textarea. Null = the type's default (FieldLimits).
         public int? MaxLength { get; init; }
 
@@ -186,6 +190,7 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
         public const int ScaleMax = 10;
         public const int VasMin = 0;
         public const int VasMax = 100;
+        public const int VasWholeStep = 10;
         public const string DateFormat = "yyyy-MM-dd";
     }
 

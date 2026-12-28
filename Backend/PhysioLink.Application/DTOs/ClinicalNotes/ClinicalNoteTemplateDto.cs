@@ -56,6 +56,9 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
         public string? UnitEn { get; set; }
         public string? UnitAr { get; set; }
 
+        // vas: mm between marks. Null = every mm.
+        public int? Step { get; set; }
+
         // The effective limit: the field's own MaxLength or the type's default.
         public int? MaxLength { get; set; }
 
@@ -79,6 +82,7 @@ namespace PhysioLink.Application.DTOs.ClinicalNotes
             Max = f.Max,
             UnitEn = f.UnitEn,
             UnitAr = f.UnitAr,
+            Step = f.Step,
             MaxLength = f.MaxLength ?? f.Type switch
             {
                 FieldTypes.Text => FieldLimits.TextMaxLength,

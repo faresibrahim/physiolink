@@ -125,6 +125,10 @@ namespace PhysioLink.Application.ClinicalNotes.Templates
                     {
                         errors.Add(path, $"Must be a whole number from {min:0} to {max:0}.");
                     }
+                    else if (field.Step is { } step && score % step != 0)
+                    {
+                        errors.Add(path, $"Must be a multiple of {step}.");
+                    }
                     break;
 
                 case FieldTypes.Select:

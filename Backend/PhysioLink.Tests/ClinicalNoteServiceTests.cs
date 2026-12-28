@@ -262,7 +262,7 @@ public class ClinicalNoteServiceTests : IAsyncLifetime
         Assert.NotNull(note);
         Assert.Equal(ClinicalNoteStatus.Draft, note!.Status);
         Assert.Equal("soap_note", note.TemplateKey);
-        Assert.Equal(SoapNoteV3.Version, note.TemplateVersion);
+        Assert.Equal(SoapNoteV4.Version, note.TemplateVersion);
         Assert.Equal("Dana Saleh", note.TherapistName);
         Assert.Equal(JsonValueKind.Object, note.Content.ValueKind);
         Assert.Empty(note.Content.EnumerateObject());
