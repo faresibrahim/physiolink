@@ -8513,52 +8513,103 @@ button.dt-page {
     justify-content: center;
 }
 
-/* ---- PIN pad ---- */
-.pin-overlay {
-    background: rgba(10, 28, 56, 0.45);
+/* ---- PIN entry ----
+   A step of its own in the picker, the page that replaces a temporary PIN, and a dialog in
+   Settings. Everything lines up with the edges of one 320px column. */
+.pp-step {
+    display: flex;
+    flex-direction: column;
+}
+
+    .pp-step[hidden],
+    .pin-step[hidden] {
+        display: none;
+    }
+
+.pin-step {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+    /* Focused only so the keyboard works; the next empty box shows where typing goes. */
+    .pin-step:focus,
+    .pin-step:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+
+/* Outdented, so its arrow sits on the column's edge */
+.pin-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    margin-inline-start: -8px;
+    margin-bottom: var(--space-3);
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+    .pin-back:hover {
+        color: var(--text-primary);
+    }
+
+.pin-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: var(--space-4);
+}
+
+.pin-avatar {
+    flex-shrink: 0;
+    width: 48px;
+}
+
+.pin-who-text {
+    min-width: 0;
+}
+
+.pin-name {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.pin-prompt {
+    margin: 2px 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+.pin-intro {
+    margin-bottom: var(--space-4);
+}
+
+.pin-forgot {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
 .pin-modal {
-    max-width: 380px;
-    border-radius: 24px;
-    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2);
-    text-align: center;
+    max-width: 368px;
 }
 
-    /* Focused only so the keyboard works: keeps its shadow, shows no ring. */
     .pin-modal:focus {
         outline: none;
-        box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2);
     }
-
-.pin-head {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 28px var(--space-4) 0;
-}
-
-    /* Room for the close button on both sides, so a long name stays centred. */
-    .pin-head .modal-title {
-        margin: 0;
-        padding-inline: 32px;
-    }
-
-    .pin-head .modal-close {
-        position: absolute;
-        top: var(--space-2);
-        inset-inline-end: var(--space-2);
-        width: 44px;
-        height: 44px;
-        background: transparent;
-    }
-
-.pin-avatar {
-    width: 72px;
-    margin-bottom: var(--space-2);
-}
 
 /* Settings > My profile: the crop dialog. The photo moves behind a fixed frame the shape of
    the avatar; what is outside the frame is dimmed. */
@@ -8637,125 +8688,118 @@ button.dt-page {
 }
 
 .pin-body {
-    padding: 20px var(--space-4);
+    padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-    .pin-body .pp-keep {
+.pin-cells {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--space-2);
+}
+
+    .pin-cells span {
+        display: flex;
+        align-items: center;
         justify-content: center;
+        height: 52px;
+        border: 1px solid var(--border-hover);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
     }
 
-/* "Not you? Choose another profile" */
-.pin-other {
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 10px;
-    color: var(--primary);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-}
-
-    .pin-other:hover {
-        background: var(--primary-soft);
-    }
-
-.pin-dots {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-    margin: 0 0 var(--space-2);
-}
-
-    .pin-dots span {
-        width: 14px;
-        height: 14px;
-        border: 2px solid var(--border-hover);
-        border-radius: 50%;
-        transition: background-color 100ms, border-color 100ms;
-    }
-
-    .pin-dots .is-filled {
+    .pin-cells .is-next {
         border-color: var(--primary);
-        background: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
     }
 
-    .pin-dots.is-wrong {
-        animation: pin-shake 360ms ease-in-out;
+    .pin-cells .is-filled::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--text-primary);
     }
 
-        .pin-dots.is-wrong span {
+    .pin-cells.is-wrong {
+        animation: pin-shake 300ms ease-in-out;
+    }
+
+        .pin-cells.is-wrong span {
             border-color: var(--danger-strong);
+            box-shadow: none;
         }
 
 @keyframes pin-shake {
-    20%, 60% { transform: translateX(-10px); }
-    40%, 80% { transform: translateX(10px); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
 }
 
 /* Two lines are always reserved, so a message doesn't move the keys under a finger. */
 .pin-message {
     min-height: 40px;
-    margin: 0 0 var(--space-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin: var(--space-2) 0;
     font-size: var(--font-size-sm);
     line-height: 20px;
     color: var(--danger-text);
 }
 
     .pin-message.is-hint {
-        color: #7A5208;
+        color: var(--text-secondary);
     }
 
+/* One ruled block: the 1px gaps show the background as lines between the keys. */
 .pin-keys {
     display: grid;
-    grid-template-columns: repeat(3, 72px);
-    justify-content: center;
-    gap: 12px 20px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    background: var(--divider);
 }
 
 .pin-key {
-    width: 72px;
     height: 60px;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     border: 0;
-    border-radius: 18px;
-    background: #F1F3F6;
+    border-radius: 0;
+    background: var(--surface);
     color: var(--text-primary);
     font: inherit;
-    font-size: var(--font-size-2xl);
+    font-size: 22px;
     font-weight: 500;
     cursor: pointer;
     user-select: none;
     touch-action: manipulation;
-    transition: background-color 100ms, transform 100ms;
 }
 
 .pin-key-text {
-    background: transparent;
     font-size: var(--font-size-sm);
     color: var(--text-secondary);
 }
 
-    .pin-key:hover:not(:disabled) {
-        background: #E3EBF7;
+    /* Only where there is a pointer: on a touch screen the last key would stay grey. */
+    @media (hover: hover) {
+        .pin-key:hover:not(:disabled) {
+            background: var(--surface-sunken);
+        }
     }
 
     .pin-key:active:not(:disabled) {
-        background: var(--primary-soft-hover);
-        transform: scale(0.96);
+        background: var(--divider);
     }
 
+    /* Inside the key: the block clips anything outside it. */
     .pin-key:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 3px var(--primary-ring);
+        box-shadow: inset 0 0 0 2px var(--primary);
     }
 
     .pin-key:disabled {
-        opacity: 0.5;
+        color: #A3A9B2;
         cursor: default;
     }
 
@@ -8853,10 +8897,6 @@ button.dt-page {
         width: 100%;
     }
 
-.cs-pin {
-    text-align: center;
-}
-
     .cs-pin:focus-visible {
         outline: none;
         box-shadow: none;
@@ -8886,33 +8926,62 @@ button.dt-page {
     .pp-logout span {
         display: none;
     }
-
-    /* The picker's pad is a sheet at the bottom of the screen. */
-    .pin-overlay {
-        align-items: flex-end;
-        padding: 0;
-    }
-
-        .pin-overlay .pin-modal {
-            max-width: none;
-            max-height: calc(100dvh - var(--space-3));
-            border-radius: 24px 24px 0 0;
-        }
 }
 
-/* Short screens (a phone on its side): the pad still fits without scrolling */
+/* Short screens */
 @media (max-height: 640px) {
     .pin-key {
         height: 48px;
     }
 
-    .pin-keys {
-        row-gap: var(--space-2);
+    .pin-cells span {
+        height: 44px;
+    }
+
+    .pin-back,
+    .pin-who {
+        margin-bottom: var(--space-2);
     }
 }
 
+/* A phone on its side: the keys go beside the boxes, so nothing needs scrolling. */
+@media (max-height: 480px) and (min-width: 600px) {
+    .pp-main:has(> .pin-step:not([hidden])) {
+        padding-block: 0 var(--space-2);
+    }
+
+    .pp-main > #pinStep:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: var(--space-5);
+        max-width: 640px;
+    }
+
+        .pp-main > #pinStep > * {
+            grid-column: 1;
+        }
+
+        .pp-main > #pinStep > .pin-back {
+            justify-self: start;
+        }
+
+        .pp-main > #pinStep > .pin-keys {
+            grid-column: 2;
+            grid-row: 1 / span 7;
+            align-self: center;
+        }
+
+        .pp-main > #pinStep > .pin-message {
+            margin-bottom: 0;
+        }
+
+        .pp-main > #pinStep > .pp-keep {
+            margin-top: 0;
+        }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .pin-dots.is-wrong {
+    .pin-cells.is-wrong {
         animation: none;
     }
 }

@@ -21,7 +21,7 @@
     //           onComplete(pin) - the sixth digit was entered
     //           onEscape() - optional
     function create(panel, options) {
-        var dots = panel.querySelector('.pin-dots');
+        var cells = panel.querySelector('.pin-cells');
         var count = panel.querySelector('[data-pin-count]');
         var message = panel.querySelector('.pin-message');
         var keys = Array.prototype.slice.call(panel.querySelectorAll('[data-pin-key]'));
@@ -29,22 +29,23 @@
         var busy = false;
 
         function render() {
-            Array.prototype.forEach.call(dots.children, function (dot, i) {
-                dot.classList.toggle('is-filled', i < pin.length);
+            Array.prototype.forEach.call(cells.children, function (cell, i) {
+                cell.classList.toggle('is-filled', i < pin.length);
+                cell.classList.toggle('is-next', i === pin.length);
             });
             count.textContent = pin.length ? count.getAttribute('data-pin-count').replace('{0}', pin.length) : '';
         }
 
-        // Empties the dots, with a message or without. shake: the PIN was refused.
+        // Empties the boxes, with a message or without. shake: the PIN was refused.
         function reset(text, shake) {
             pin = '';
             render();
             message.textContent = text || '';
             message.classList.remove('is-hint');
-            dots.classList.remove('is-wrong');
+            cells.classList.remove('is-wrong');
             if (shake) {
-                void dots.offsetWidth; // restart the animation
-                dots.classList.add('is-wrong');
+                void cells.offsetWidth; // restart the animation
+                cells.classList.add('is-wrong');
             }
         }
 
@@ -64,7 +65,7 @@
 
         function press(key) {
             if (busy) return;
-            dots.classList.remove('is-wrong');
+            cells.classList.remove('is-wrong');
             if (key === 'clear') pin = '';
             else if (key === 'back') pin = pin.slice(0, -1);
             else { pin += key; message.textContent = ''; }
@@ -85,6 +86,8 @@
             // A key held down is one press.
             if (digit !== null) { e.preventDefault(); if (!e.repeat) press(digit); }
         });
+
+        render();
 
         return { reset: reset, hint: hint, setBusy: setBusy, isBusy: function () { return busy; } };
     }

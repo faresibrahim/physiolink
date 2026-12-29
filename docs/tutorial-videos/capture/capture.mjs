@@ -61,8 +61,8 @@ function asOmar(path, language = 'en') {
     await page.fill('#Password', creds.clinicPassword);
     await Promise.all([page.waitForURL(/ProfilePicker|profiles/i), page.click('.auth-submit')]);
     await page.click('.pp-tile[data-name="Omar Khalil"]');
-    await page.waitForSelector('#pinModal .pin-key', { state: 'visible' });
-    for (const digit of creds.therapists['Omar Khalil'].pin) await page.click(`#pinModal .pin-key[data-pin-key="${digit}"]`);
+    await page.waitForSelector('#pinStep .pin-key', { state: 'visible' });
+    for (const digit of creds.therapists['Omar Khalil'].pin) await page.click(`#pinStep .pin-key[data-pin-key="${digit}"]`);
     await page.waitForURL(url => !/ProfilePicker|profiles/i.test(url.pathname));
     await page.goto(creds.panelUrl + path);
     await page.waitForLoadState('networkidle');
@@ -345,9 +345,9 @@ const scenes = {
       await s.waitSpeech(0.2);
       await s.click('.pp-tile[data-name="Omar Khalil"]');
       await s.spotlight(null);
-      await s.page.waitForSelector('#pinModal .pin-key', { state: 'visible' });
+      await s.page.waitForSelector('#pinStep .pin-key', { state: 'visible' });
       await s.hold(0.3);
-      await s.zoom('#pinModal .pin-modal', { pad: 1.25 });
+      await s.zoom('#pinStep', { pad: 1.25 });
 
       await s.say('pin');
       await s.hold(1.8); // "Then your six-digit PIN." before the first key
@@ -355,7 +355,7 @@ const scenes = {
       for (const [i, digit] of [...pin].entries()) {
         const last = i === pin.length - 1;
         if (last) await s.waitSpeech(0.1);
-        await s.click(`#pinModal .pin-key[data-pin-key="${digit}"]`, {
+        await s.click(`#pinStep .pin-key[data-pin-key="${digit}"]`, {
           label: 'PIN key', // the log must not spell out the PIN
           ...(last ? { waitFor: url => !/ProfilePicker|profiles/i.test(url.pathname) } : { travel: 0.32, after: 0.18 }),
         });

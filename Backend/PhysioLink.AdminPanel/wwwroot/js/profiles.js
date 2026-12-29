@@ -40,14 +40,14 @@
 
     // ── Therapists: PIN pad ──────────────────────────────────────────────────
     function initPinPad() {
-        var modal = document.getElementById('pinModal');
-        if (!modal) return;
+        var picker = document.getElementById('pickerStep');
+        var step = document.getElementById('pinStep');
+        if (!step) return;
 
-        var panel = modal.querySelector('.pin-modal');
         var keep = document.getElementById('pinKeep');
         var tile = null;
-        var pad = window.plPinPad.create(panel, {
-            isActive: function () { return modal.classList.contains('modal-visible'); },
+        var pad = window.plPinPad.create(step, {
+            isActive: function () { return !step.hidden; },
             onComplete: submit,
             onEscape: close
         });
@@ -61,18 +61,18 @@
             pad.reset();
             if (tile.getAttribute('data-locked') === 'true') pad.hint(cfg.i18n.lockedHint);
             keep.checked = false;
-            // Safari doesn't focus a button that is clicked; closing returns the focus here.
-            tile.focus();
-            modal.classList.add('modal-visible');
-            window.plModal.opened(modal);
-            window.requestAnimationFrame(function () { panel.focus(); });
+            picker.hidden = true;
+            step.hidden = false;
+            window.scrollTo(0, 0);
+            step.focus();
         }
 
         function close() {
             if (pad.isBusy()) return;
             pad.reset();
-            modal.classList.remove('modal-visible');
-            window.plModal.closed(modal);
+            step.hidden = true;
+            picker.hidden = false;
+            tile.focus();
         }
 
         function submit(pin) {
@@ -89,10 +89,7 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-pin-profile]'), function (t) {
             t.addEventListener('click', function () { open(t); });
         });
-        Array.prototype.forEach.call(modal.querySelectorAll('[data-pin-close]'), function (b) {
-            b.addEventListener('click', close);
-        });
-        modal.addEventListener('mousedown', function (e) { if (e.target === modal) close(); });
+        step.querySelector('[data-pin-close]').addEventListener('click', close);
     }
 
     // ── Owners: password ─────────────────────────────────────────────────────
