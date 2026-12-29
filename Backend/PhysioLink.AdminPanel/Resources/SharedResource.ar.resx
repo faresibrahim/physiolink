@@ -1297,6 +1297,9 @@
   <data name="Patient is inactive. No new appointments can be booked for them." xml:space="preserve">
     <value>المريض غير نشط. لا يمكن حجز مواعيد جديدة له.</value>
   </data>
+  <data name="That time was just taken. Please pick another open slot." xml:space="preserve">
+    <value>تم حجز هذا الوقت للتو. يرجى اختيار وقت متاح آخر.</value>
+  </data>
   <data name="This patient is inactive and can't be booked." xml:space="preserve">
     <value>هذا المريض غير نشط ولا يمكن الحجز له.</value>
   </data>

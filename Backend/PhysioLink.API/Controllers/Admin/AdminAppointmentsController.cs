@@ -66,7 +66,7 @@ namespace PhysioLink.API.Controllers.Admin
             catch (SlotConflictException ex)
             {
                 // The chosen slot was claimed between fetch and submit.
-                return Conflict(ex.Message);
+                return Conflict(new { message = ex.Message });
             }
         }
 

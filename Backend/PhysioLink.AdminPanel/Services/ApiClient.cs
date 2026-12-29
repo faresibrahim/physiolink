@@ -795,8 +795,7 @@ public class ApiClient
         var response = await ExecuteRawWithRefreshAsync(
             c => c.PostAsJsonAsync("api/v1/admin/appointments", request));
         if (response.IsSuccessStatusCode) return (true, null);
-        var body = await response.Content.ReadAsStringAsync();
-        return (false, $"{(int)response.StatusCode} {response.ReasonPhrase}: {body}");
+        return (false, await ReadErrorMessageAsync(response));
     }
 
     public async Task<(bool Success, string? Error)> UpdateAppointmentAsync(Guid id, UpdateAppointmentRequest request)
@@ -804,8 +803,7 @@ public class ApiClient
         var response = await ExecuteRawWithRefreshAsync(
             c => c.PutAsJsonAsync($"api/v1/admin/appointments/{id}", request));
         if (response.IsSuccessStatusCode) return (true, null);
-        var body = await response.Content.ReadAsStringAsync();
-        return (false, $"{(int)response.StatusCode} {response.ReasonPhrase}: {body}");
+        return (false, await ReadErrorMessageAsync(response));
     }
 
     public Task<bool> CancelAppointmentAsync(Guid id)
