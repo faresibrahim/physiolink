@@ -2053,8 +2053,8 @@
   <data name="Keep me signed in on this device" xml:space="preserve">
     <value>إبقائي مسجّل الدخول على هذا الجهاز</value>
   </data>
-  <data name="Not you? Choose another profile" xml:space="preserve">
-    <value>لست أنت؟ اختر ملفًا آخر</value>
+  <data name="Forgot your PIN? Ask your manager to reset it." xml:space="preserve">
+    <value>نسيت رقمك السري؟ اطلب من مديرك إعادة تعيينه.</value>
   </data>
   <data name="This profile is locked. Enter your PIN to unlock it." xml:space="preserve">
     <value>هذا الملف مقفل. أدخل رقمك السري لإلغاء قفله.</value>
