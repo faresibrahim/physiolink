@@ -12,6 +12,12 @@ public interface IAssistantUsage
     /// </summary>
     Task<bool> TryCountMessageAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Counts characters about to be read aloud, unless they would pass the clinic's daily
+    /// cap. False: don't read them, and nothing was counted.
+    /// </summary>
+    Task<bool> TryCountSpeechAsync(int characters, CancellationToken ct = default);
+
     /// <summary>Adds one model call's tokens to today's row.</summary>
     Task AddTokensAsync(TokenUsage usage, CancellationToken ct = default);
 }

@@ -344,7 +344,9 @@ public class SettingsController : BaseController
             LoginEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
             HasLogo = settings.HasLogo,
             LogoVersion = settings.LogoUpdatedAt?.Ticks ?? 0,
-            AssistantEnabled = settings.AssistantEnabled
+            AssistantEnabled = settings.AssistantEnabled,
+            AssistantSpeaks = settings.AssistantSpeaks,
+            AssistantVoiceProvider = settings.AssistantVoiceProvider
         };
     }
 

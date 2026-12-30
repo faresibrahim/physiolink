@@ -920,6 +920,14 @@ public class ApiClient
         return new AssistantAskResult(null, refusal);
     }
 
+    // One of Sina's answers read aloud, as MP3; null when there is no voice right now.
+    public async Task<byte[]?> SpeakAssistantAsync(string text)
+    {
+        using var response = await ExecuteRawWithRefreshAsync(
+            c => c.PostAsJsonAsync("api/v1/admin/assistant/speech", new { Text = text }));
+        return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync() : null;
+    }
+
     // -------------------------------------------------------------------------
     // Clinical notes
     // Every call keeps the status code and ProblemDetails body (ClinicalNoteApiResult),

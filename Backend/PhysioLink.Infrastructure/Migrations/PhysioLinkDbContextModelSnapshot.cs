@@ -229,6 +229,11 @@ namespace PhysioLink.Infrastructure.Migrations
                     b.Property<long>("OutputTokens")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("SpeechCharacters")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.HasKey("AssistantUsageId");
 
                     b.HasIndex("ClinicId", "Day")

@@ -185,6 +185,16 @@ builder.Services.AddScoped<ILlmClient>(sp => new MeteredLlmClient(
     sp.GetRequiredKeyedService<ILlmClient>(MeteredLlmClient.ModelKey),
     sp.GetRequiredService<IAssistantUsage>(),
     sp.GetRequiredService<ILogger<MeteredLlmClient>>()));
+// Sina's voice: Speechify with its key, otherwise Azure with its two. Optional: without any
+// of them the panel uses the browser's own voice.
+var speechifyKey = new SpeechifyKey(Environment.GetEnvironmentVariable("SPEECHIFY_API_KEY"));
+builder.Services.AddSingleton(speechifyKey);
+builder.Services.AddSingleton(new AzureSpeechKey(
+    Environment.GetEnvironmentVariable("AZURE_SPEECH_KEY"), Environment.GetEnvironmentVariable("AZURE_SPEECH_REGION")));
+if (string.IsNullOrWhiteSpace(speechifyKey.Key))
+    builder.Services.AddHttpClient<ISpeechClient, AzureSpeechClient>(http => http.Timeout = TimeSpan.FromSeconds(10));
+else
+    builder.Services.AddHttpClient<ISpeechClient, SpeechifySpeechClient>(http => http.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAssistantUsage, AssistantUsageService>();
 builder.Services.AddScoped<IAssistantTool, GetAppointmentsTool>();

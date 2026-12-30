@@ -2,10 +2,16 @@
    the page from 1200px (the page makes room), over the page on tablets, full screen on
    phones. Rendered by the layout for an unlocked profile. The script is
    wwwroot/js/assistant.js; it posts to AssistantController.Send, which forwards to the API,
-   and a proposal card's Confirm posts to AssistantController.Assign (an exercise) or
+   and a proposal card's Confirm (pressed, or said aloud) posts to AssistantController.Assign (an exercise) or
    AssistantController.Decide (an appointment request), AssistantController.Openings
    (hours on a schedule) or AssistantController.Book (an appointment). *@
 @using PhysioLink.AdminPanel.Controllers
+@inject PhysioLink.AdminPanel.Services.AssistantSwitch AssistantSwitch
+@{
+    // No voice on this server: no speak URL, and the script uses the browser's own voice
+    // where it has a good one.
+    var speaks = await AssistantSwitch.SpeaksAsync(User);
+}
 <button type="button" id="plAssistantToggle" class="assistant-launcher"
         aria-controls="plAssistant" aria-expanded="false">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
@@ -14,6 +20,7 @@
 
 <section id="plAssistant" class="assistant" role="dialog" aria-modal="false" aria-labelledby="plAssistantTitle"
          data-send-url="@Url.Action("Send", "Assistant")"
+         data-speak-url="@(speaks ? Url.Action("Speak", "Assistant") : null)"
          data-assign-url="@Url.Action("Assign", "Assistant")"
          data-decide-url="@Url.Action("Decide", "Assistant")"
          data-more-requests-url="@Url.Action("MoreRequests", "Assistant")"
@@ -79,12 +86,24 @@
          data-voice-no-mic="@L["No microphone found."]"
          data-voice-offline="@L["Voice needs an internet connection."]"
          data-voice-language="@L["This browser can't take voice in this language. Type your question instead."]"
-         data-voice-error="@L["Voice didn't work. Try again or type your question."]">
+         data-voice-error="@L["Voice didn't work. Try again or type your question."]"
+         data-voice-say="@L["Say “{0}” or “{1}”."]"
+         data-voice-several="@L["There is more than one card. Say “{0}” or “{1}”, or use the buttons."]"
+         data-read-aloud="@L["Read aloud"]"
+         data-stop-reading="@L["Stop reading"]"
+         data-sina-voice-on="@L["Sina answers spoken questions aloud. Turn off"]"
+         data-sina-voice-off="@L["Sina's voice is off. Turn on"]"
+         data-speak-error="@L["Sina can't read this aloud right now."]"
+         data-voice-press-and-say="@L["To answer by voice, press the microphone and say “{0}” or “{1}”."]">
     <header class="assistant-header">
         <div class="assistant-heading">
             <h2 id="plAssistantTitle" class="assistant-title">@L["Sina"]</h2>
         </div>
         <div class="assistant-header-actions">
+            <button type="button" id="plAssistantSpeaker" class="icon-btn assistant-icon-btn" aria-pressed="true" hidden>
+                <svg class="assistant-speaker-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
+                <svg class="assistant-speaker-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" /><path d="m22 9-6 6" /><path d="m16 9 6 6" /></svg>
+            </button>
             <button type="button" id="plAssistantNew" class="icon-btn assistant-icon-btn" aria-label="@L["New chat"]" title="@L["New chat"]" disabled>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.4 2.6a1 1 0 0 1 3 3l-9 9a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z" /></svg>
             </button>
@@ -129,7 +148,8 @@
                       aria-label="@L["Message Sina"]"
                       placeholder="@L["Message Sina"]"></textarea>
             @* Voice, where the browser can turn speech into text (assistant.js shows them).
-               What was said goes in the box, to be checked before it is sent. *@
+               What was said goes in the box, to be checked before it is sent; "confirm" or
+               "cancel" while a card is open answers the card. *@
             <button type="button" id="plAssistantVoiceLang" class="assistant-voice-lang" hidden></button>
             <button type="button" id="plAssistantMic" class="assistant-mic" aria-pressed="false"
                     aria-label="@L["Speak"]" title="@L["Speak"]" hidden>

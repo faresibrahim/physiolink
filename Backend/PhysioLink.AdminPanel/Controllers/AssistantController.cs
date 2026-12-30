@@ -66,6 +66,27 @@ public class AssistantController : BaseController
         });
     }
 
+    // An answer in Sina's voice, as MP3 for the script to play. Posted, not a URL: answers
+    // name patients.
+    public const int MaxSpeechLength = 8000;
+
+    public record SpeakForm(string? Text);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Speak([FromBody] SpeakForm? form)
+    {
+        var text = form?.Text?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > MaxSpeechLength
+            || await _apiClient.SpeakAssistantAsync(text) is not { } audio)
+            return StatusCode(string.IsNullOrEmpty(text) || text.Length > MaxSpeechLength
+                    ? StatusCodes.Status400BadRequest : StatusCodes.Status502BadGateway,
+                new { message = L["Sina can't read this aloud right now."].Value });
+
+        return File(audio, "audio/mpeg");
+    }
+
     // The assignment card's Confirm. Sina only proposed it: this is the user's own action,
     // through the same API call as the patient page's assign form, which checks the patient
     // and the numbers again.

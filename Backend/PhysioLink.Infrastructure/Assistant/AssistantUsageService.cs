@@ -32,6 +32,24 @@ public class AssistantUsageService(
         return counted == 1;
     }
 
+    public async Task<bool> TryCountSpeechAsync(int characters, CancellationToken ct = default)
+    {
+        var cap = options.Value.DailySpeechCharactersPerClinic;
+        // The first of the day makes the row, which the WHERE below doesn't check.
+        if (characters > cap || current.GetCurrentClinicId() is not { } clinicId)
+            return false;
+
+        var counted = await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "AssistantUsage" ("AssistantUsageId", "ClinicId", "Day", "MessageCount", "InputTokens", "OutputTokens", "SpeechCharacters")
+            VALUES ({Guid.NewGuid()}, {clinicId}, {Today()}, 0, 0, 0, {characters})
+            ON CONFLICT ("ClinicId", "Day") DO UPDATE
+                SET "SpeechCharacters" = "AssistantUsage"."SpeechCharacters" + {characters}
+                WHERE "AssistantUsage"."SpeechCharacters" + {characters} <= {cap}
+            """, ct);
+
+        return counted == 1;
+    }
+
     public async Task AddTokensAsync(TokenUsage usage, CancellationToken ct = default)
     {
         if (current.GetCurrentClinicId() is not { } clinicId)

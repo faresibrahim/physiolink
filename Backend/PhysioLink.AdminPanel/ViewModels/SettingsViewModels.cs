@@ -23,6 +23,10 @@ public class SettingsViewModel
 
     // The owner's switch for the AI assistant.
     public bool AssistantEnabled { get; set; }
+
+    // Sina has a voice on this server.
+    public bool AssistantSpeaks { get; set; }
+    public string? AssistantVoiceProvider { get; set; }
 }
 
 // Lengths match the Clinics columns.

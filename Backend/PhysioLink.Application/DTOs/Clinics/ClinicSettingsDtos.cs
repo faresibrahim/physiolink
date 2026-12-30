@@ -20,6 +20,12 @@ namespace PhysioLink.Application.DTOs.Clinics
 
         // The owner's switch for the AI assistant. Off until the owner turns it on.
         public bool AssistantEnabled { get; set; }
+
+        // Whether this server can read Sina's answers aloud (a key is configured). Filled in
+        // by GET settings/clinic only.
+        public bool AssistantSpeaks { get; set; }
+        /// <summary>Who makes that voice, null without one.</summary>
+        public string? AssistantVoiceProvider { get; set; }
     }
 
     public class UpdateClinicSettingsDto

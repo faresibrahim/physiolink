@@ -15,6 +15,9 @@ public class ClinicSettingsResponse
     [JsonPropertyName("openHour")] public int OpenHour { get; set; } = 8;
     [JsonPropertyName("closeHour")] public int CloseHour { get; set; } = 18;
     [JsonPropertyName("assistantEnabled")] public bool AssistantEnabled { get; set; }
+    // The API can read Sina's answers aloud.
+    [JsonPropertyName("assistantSpeaks")] public bool AssistantSpeaks { get; set; }
+    [JsonPropertyName("assistantVoiceProvider")] public string? AssistantVoiceProvider { get; set; }
 }
 
 public class UpdateWorkingHoursRequest

@@ -279,6 +279,8 @@ public class AssistantUsageTests
 
         public Task<bool> TryCountMessageAsync(CancellationToken ct = default) => Task.FromResult(true);
 
+        public Task<bool> TryCountSpeechAsync(int characters, CancellationToken ct = default) => Task.FromResult(true);
+
         public Task AddTokensAsync(TokenUsage usage, CancellationToken ct = default)
         {
             if (Fails) throw new InvalidOperationException("database down");
