@@ -397,6 +397,7 @@
             var minKey = null, maxKey = null; // first / last available day (yyyy-MM-dd)
             var selectedDate = null;
             var preferred = null;             // {date, time?} clicked on the calendar
+            var slotsRequest = 0;             // the latest load; answers to earlier ones are dropped
 
             var WD = @Json.Serialize(new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }.Select(d => L[d].Value));
             var MONTHS = @Json.Serialize(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.MonthNames.Take(12));
@@ -554,6 +555,7 @@
                 var loading = document.getElementById('slotPickerLoading');
                 var emptyAll = document.getElementById('slotPickerEmpty');
 
+                var request = ++slotsRequest;
                 clearSelectedSlot();
                 slotsByDate = {}; selectedDate = null; minKey = maxKey = null;
 
@@ -574,6 +576,7 @@
                 try {
                     var res = await fetch('/Appointments/TherapistSlots?therapistId=' + encodeURIComponent(therapistId));
                     var slots = res.ok ? await res.json() : [];
+                    if (request !== slotsRequest) return;
                     loading.style.display = 'none';
                     if (!slots || !slots.length) { emptyAll.style.display = 'block'; return; }
 
@@ -589,6 +592,7 @@
                     renderDaySlots(selectedDate);
                     applyPreferred();
                 } catch (err) {
+                    if (request !== slotsRequest) return;
                     console.error('[appt] failed to load slots:', err);
                     loading.style.display = 'none';
                     emptyAll.style.display = 'block';
@@ -710,6 +714,7 @@
                 if (!therapistSelect) document.getElementById('apptTherapistShown').hidden = !isEdit;
                 document.getElementById('dateTimeGroup').style.display = isEdit ? 'block' : 'none';
                 if (isEdit) {
+                    slotsRequest++; // a load still running would clear the appointment's time
                     document.getElementById('slotPickerGroup').style.display = 'none';
                     document.getElementById('SelectedSlotId').value = '';
                 } else {
