@@ -6,7 +6,7 @@
 // last few questions and answers live in this page only (chat below) and go back with each
 // new question, so follow-ups work; New chat or leaving the page forgets them.
 // A reply can carry proposals: cards Sina prepared. Nothing is saved until the user
-// presses a card's button, which posts to AssistantController.Assign (the same API call as
+// presses a card's button or says "confirm" (see Voice), which posts to AssistantController.Assign (the same API call as
 // the patient page's assign form), AssistantController.Decide (the same calls as the
 // Requests page's Accept and Reject) or AssistantController.Openings (the schedule grid's).
 (function () {
@@ -14,10 +14,123 @@
 
     var WIDE_KEY = 'plAssistantWide';
     var VOICE_LANG_KEY = 'plAssistantVoiceLang';
+    var SPEAKER_KEY = 'plAssistantSpeaker';
+    var SPEECH_WAIT = 10000;   // ms to wait for Sina's voice before going on without it
+    var MAX_SPOKEN = 1500;     // as the API's SpeechText
+
+    // The browser's own voices good enough for Sina, best first: women, natural-sounding,
+    // and careful with what they are given, because answers name patients. Edge's "Online
+    // (Natural)" voices are made by Microsoft, which deletes the text after converting it;
+    // Apple's speak on the device. Chrome's own voices go to Google and are left out, and so
+    // are the old robotic Windows ones. Edge lists the Arabic voices by their Arabic names.
+    var BROWSER_VOICES = {
+        ar: [
+            { lang: 'ar-JO', names: ['سناء', 'Sana'] },
+            { lang: 'ar-LB', names: ['ليلى', 'Layla'] },
+            { lang: 'ar-SY', names: ['أماني', 'Amany'] },
+            { lang: 'ar-EG', names: ['سلمى', 'Salma'] },
+            { lang: 'ar-SA', names: ['زارية', 'Zariyah'] },
+            { apple: true, lang: 'ar', names: ['Laila', 'Mariam', 'ليلى', 'مريم'] }
+        ],
+        en: [
+            { lang: 'en-US', names: ['Ava', 'Emma', 'Jenny', 'Aria'] },
+            { lang: 'en-GB', names: ['Sonia', 'Libby'] },
+            { apple: true, lang: 'en-US', names: ['Ava', 'Zoe', 'Allison', 'Samantha'] },
+            { apple: true, lang: 'en-GB', names: ['Serena', 'Kate'] }
+        ]
+    };
+
+    function pickVoice(voices, language) {
+        var found = null;
+        BROWSER_VOICES[language].some(function (want) {
+            return want.names.some(function (name) {
+                var matches = voices.filter(function (v) {
+                    if (v.lang.replace('_', '-').indexOf(want.lang) !== 0) return false;
+                    var parts = want.apple
+                        ? v.localService && /^(\S+)(?: \((?:Enhanced|Premium)\))?$/.exec(v.name)
+                        : /^Microsoft (\S+?) ?(?:Multilingual)? Online \(Natural\)/.exec(v.name);
+                    return !!parts && parts[1] === name;
+                });
+                // Apple's better recordings, when they are installed.
+                found = matches.find(function (v) { return /\((?:Enhanced|Premium)\)/.test(v.name); }) || matches[0] || null;
+                return !!found;
+            });
+        });
+        return found;
+    }
+
+    // The same two rules as the API's SpeechText: which voice reads an answer, and the
+    // answer without its formatting. Returned as sentences, because browsers cut off long
+    // ones.
+    function answerLanguage(answer) {
+        var arabic = (answer.match(/[\u0621-\u064A]/g) || []).length;
+        return arabic && arabic >= (answer.match(/[a-z]/gi) || []).length ? 'ar' : 'en';
+    }
+
+    function spokenSentences(answer) {
+        var left = MAX_SPOKEN;
+        return answer.split('\n').reduce(function (all, line) {
+            line = line.replace(/^\s*(?:#{1,6}|[-*•])\s+/, '').replace(/\*\*|`/g, '')
+                .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim();
+            return all.concat(line.match(/.+?(?:[.!?؟…](?=\s|$)|$)/g) || []);
+        }, []).map(function (s) { return s.trim(); }).filter(function (s) {
+            left -= s.length;
+            return /[\p{L}\p{N}]/u.test(s) && left >= 0;
+        });
+    }
+
+    // A moment of silence. Safari only lets a player start later, by itself, if it was
+    // first started by a click.
+    var SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
     // One language per recording. Arabic tries the Palestinian locale first; a browser
     // that doesn't know it gets the next one.
     var VOICE_LOCALES = { ar: ['ar-PS', 'ar-JO', 'ar-SA'], en: ['en-US'] };
     var MAX_INPUT_HEIGHT = 160;
+
+    // Answering a card by voice. Only these words count, and only when nothing else was
+    // said: "yes but at 11" is a message to Sina, not a confirm. No "ok" or "تمام": people
+    // mutter those while reading. Arabic is written as normalize() leaves it.
+    var CARD_WORDS = {
+        confirm: ['confirm', 'confirmed', 'yes', 'نعم', 'ايوه', 'ايوا', 'تاكيد', 'اكد', 'اكدي', 'اكده', 'اكدها', 'اكيد', 'موافق', 'موافقه', 'كونفيرم', 'كنفرم'],
+        accept: ['accept', 'قبول', 'اقبل', 'اقبلي', 'اقبله'],
+        reject: ['reject', 'decline', 'رفض', 'ارفض', 'ارفضي', 'ارفضه'],
+        cancel: ['cancel', 'cancelled', 'canceled', 'no', 'لا', 'الغاء', 'الغ', 'الغي', 'الغيه', 'الغيها', 'كنسل'],
+        all: ['all', 'everything', 'الكل', 'كلهم', 'كلها', 'كله', 'الجميع'],
+        filler: ['please', 'it', 'them', 'sina', 'سينا']
+    };
+    var CARD_PHRASES = [['go ahead', 'confirm'], ['لو سمحت', ''], ['لو سمحتي', ''], ['من فضلك', '']];
+    // The words the pane suggests, in the language the mic is listening for.
+    var SAY = {
+        en: { confirm: 'confirm', accept: 'accept', reject: 'reject', cancel: 'cancel', all: 'all' },
+        ar: { confirm: 'تأكيد', accept: 'قبول', reject: 'رفض', cancel: 'إلغاء', all: 'الكل' }
+    };
+    var COMMAND_PAUSE = 900;      // ms of quiet after the word, in case the sentence goes on
+    var ANSWER_WINDOW = 20000;    // ms the mic stays open by itself for an answer
+
+    function normalize(said) {
+        return said.toLowerCase()
+            .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+            .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+            .replace(/[^a-z0-9\u0621-\u064A]+/g, ' ')
+            .trim();
+    }
+
+    // { kind: 'confirm' | 'accept' | 'reject' | 'cancel', all } or null when it is anything else.
+    function cardCommand(said) {
+        var words = ' ' + normalize(said) + ' ';
+        CARD_PHRASES.forEach(function (p) { words = words.split(' ' + p[0] + ' ').join(' ' + p[1] + ' '); });
+        var kind = null, all = false;
+        var known = words.split(' ').filter(Boolean).every(function (word) {
+            var is = Object.keys(CARD_WORDS).find(function (k) { return CARD_WORDS[k].indexOf(word) >= 0; });
+            if (!is) return false;
+            if (is === 'filler') return true;
+            if (is === 'all') { all = true; return true; }
+            // "yes, accept" is an accept; "no, confirm" is nothing.
+            if (!kind || kind === is || (kind === 'confirm' && is !== 'cancel')) { kind = is; return true; }
+            return is === 'confirm' && kind !== 'cancel';
+        });
+        return known && kind ? { kind: kind, all: all } : null;
+    }
 
     function svg(paths, size) {
         var ns = 'http://www.w3.org/2000/svg';
@@ -48,6 +161,8 @@
         { key: 'frequencyPerWeek', label: 'perWeek', min: 1, max: 7 },
         { key: 'durationMinutes', label: 'minutes', min: 1, max: 120 }
     ];
+    var SPEAKER_ICON = ['M11 5 6 9H2v6h4l5 4z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M18.5 5.5a9 9 0 0 1 0 13'];
+    var STOP_ICON = ['M7 7h10v10H7z'];
     var CHECK_ICON = ['M20 6 9 17l-5-5'];
 
     // Request cards come five at a time (AssistantController.RequestPageSize).
@@ -193,6 +308,17 @@
         var cardCount = 0;    // for unique input ids
         var chat = [];        // [{ role: 'user' | 'assistant', text }], whole exchanges, oldest first
         var welcomeOrb = null;
+        var speaker = document.getElementById('plAssistantSpeaker');
+        // Her voice: the API's when it has one (a speak URL). Without it, or when it fails (its
+        // free characters are used up, say), the browser's own.
+        var player = text.speakUrl ? new Audio() : null;
+        var synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+        var playerUnlocked = false;
+        var speakerOn = true;
+        var answers = new WeakMap();   // Read aloud button -> its answer
+        var speaking = null;  // { controller, button, end } while Sina speaks (or is about to)
+        try { if (localStorage.getItem(SPEAKER_KEY) === '0') speakerOn = false; } catch (e) { /* private mode */ }
+        var offers = [];      // the last answer's cards that a word can answer: { card, choice, save, cancel }
 
         // ---- Open, close, wide ----------------------------------------------
 
@@ -212,7 +338,9 @@
         }
 
         function close() {
+            stopSpeaking();
             stopListening(true);
+            setVoiceStatus('');
             pane.classList.remove('is-open');
             document.body.classList.remove('assistant-open');
             launcher.setAttribute('aria-expanded', 'false');
@@ -304,6 +432,16 @@
             return p;
         }
 
+        // Confirm and Cancel, by button or by voice: the same two functions either way.
+        function answerable(card, cancelButton, save, drop) {
+            cancelButton.addEventListener('click', drop);
+            card.addEventListener('submit', function (e) {
+                e.preventDefault();
+                save();
+            });
+            offers.push({ card: card, choice: 'confirm', save: save, cancel: drop });
+        }
+
         // Exercise, patient, the numbers (editable), Confirm and Cancel.
         function assignmentCard(proposal) {
             var card = document.createElement('form');
@@ -367,12 +505,11 @@
                 return status(card, message, kind);
             }
 
-            cancel.addEventListener('click', function () {
+            function drop() {
                 finish(text.cancelled);
-            });
+            }
 
-            card.addEventListener('submit', async function (e) {
-                e.preventDefault();
+            async function save() {
                 if (!card.reportValidity()) return;
                 confirm.disabled = true;
                 cancel.disabled = true;
@@ -412,8 +549,9 @@
                     fields.disabled = false;
                     status(card, err.message && err.name === 'Error' ? err.message : text.assignError, 'error');
                 }
-            });
+            }
 
+            answerable(card, cancel, save, drop);
             return card;
         }
 
@@ -492,9 +630,16 @@
             }
             var accept = text.accept, reject = text.reject;
             if (decision) {
-                button(text.cancel, 'btn-ghost').addEventListener('click', function () {
+                var drop = function () {
                     actions.remove();
                     status(card, text.cancelled);
+                };
+                button(text.cancel, 'btn-ghost').addEventListener('click', drop);
+                offers.push({
+                    card: card,
+                    choice: decision === 'accept' ? 'accept' : 'reject',
+                    save: function () { return decide(decision === 'accept' ? 'accept' : 'decline'); },
+                    cancel: drop
                 });
                 if (decision === 'accept') button(accept, 'btn-primary', 'accept');
                 else button(reject, 'btn-danger', 'decline');
@@ -677,14 +822,13 @@
                 boxes.forEach(function (b) { if (!b.done) b.box.disabled = busy; });
             }
 
-            cancel.addEventListener('click', function () {
+            function drop() {
                 boxes.forEach(function (b) { b.box.disabled = true; });
                 actions.remove();
                 status(card, text.cancelled);
-            });
+            }
 
-            card.addEventListener('submit', async function (e) {
-                e.preventDefault();
+            async function save() {
                 var chosen = boxes.filter(function (b) { return b.box.checked && !b.done; });
                 if (!chosen.length) { status(card, text.pickHour, 'error'); return; }
                 setBusy(true);
@@ -722,8 +866,9 @@
                     setBusy(false);
                     status(card, err.message && err.name === 'Error' ? err.message : text.scheduleError, 'error');
                 }
-            });
+            }
 
+            answerable(card, cancel, save, drop);
             return card;
         }
 
@@ -771,13 +916,12 @@
             actions.appendChild(confirm);
             card.appendChild(actions);
 
-            cancel.addEventListener('click', function () {
+            function drop() {
                 actions.remove();
                 status(card, text.cancelled);
-            });
+            }
 
-            card.addEventListener('submit', async function (e) {
-                e.preventDefault();
+            async function save() {
                 confirm.disabled = true;
                 cancel.disabled = true;
                 status(card, text.booking);
@@ -811,8 +955,9 @@
                     cancel.disabled = false;
                     status(card, err.message && err.name === 'Error' ? err.message : text.bookError, 'error');
                 }
-            });
+            }
 
+            answerable(card, cancel, save, drop);
             return card;
         }
 
@@ -863,6 +1008,7 @@
                 });
             });
             actions.appendChild(copy);
+            if ((player || synth) && answer.trim()) actions.appendChild(readButton(answer));
             content.appendChild(actions);
         }
 
@@ -895,8 +1041,12 @@
             list.setAttribute('aria-busy', busy ? 'true' : 'false');
         }
 
-        async function ask(question, showQuestion) {
+        // byVoice: the question was spoken, so its cards can be answered without a click.
+        async function ask(question, showQuestion, byVoice) {
             if (pending) return;
+            stopSpeaking();
+            offers = [];
+            var answer = '';
             hideWelcome();
             if (showQuestion) addUser(question);
             var content = addTurn();
@@ -923,7 +1073,8 @@
                 if (!res.ok || !data) {
                     showError(content, (data && data.message) || text.error, question);
                 } else {
-                    showAnswer(content, data.text || '', data.proposals);
+                    answer = data.text || '';
+                    showAnswer(content, answer, data.proposals);
                     remember(question, data.historyText || data.text || '');
                 }
             } catch (e) {
@@ -942,6 +1093,187 @@
                 syncSend();
                 scrollToEnd();
             }
+            if (!byVoice) return;
+            // She finishes first: the mic would hear her. Interrupted, it stays closed.
+            var speak = answer.trim() && speakerOn && canSpeak(answer) && pane.classList.contains('is-open');
+            if (!speak || await say(answer)) listenForAnswer();
+        }
+
+        // ---- Sina's voice ------------------------------------------------------
+        // AssistantController.Speak turns an answer into MP3; without it, or when it fails, the browser speaks,
+        // where it has one of BROWSER_VOICES. Spoken questions are answered aloud unless the
+        // speaker in the header is off (remembered on the device); any answer can be played
+        // with its own button. Answers name patients, so typed questions stay silent. No
+        // voice for a language: no buttons for it.
+
+        function browserVoice(language) {
+            return synth ? pickVoice(synth.getVoices(), language) : null;
+        }
+
+        function canSpeak(answer) {
+            return !!player || !!browserVoice(answerLanguage(answer));
+        }
+
+        // Browsers load their voices late, and Edge's online ones later still.
+        function syncVoices() {
+            if (speaker) speaker.hidden = !(player || browserVoice('ar') || browserVoice('en'));
+            list.querySelectorAll('.assistant-read').forEach(function (b) {
+                b.hidden = !canSpeak(answers.get(b) || '');
+            });
+        }
+
+        function readButton(answer) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'icon-btn assistant-copy assistant-read';
+            b.addEventListener('click', function () {
+                if (speaking && speaking.button === b) { stopSpeaking(); return; }
+                stopListening(true);
+                setVoiceStatus('');
+                unlockPlayer();
+                say(answer, b);
+            });
+            answers.set(b, answer);
+            b.hidden = !canSpeak(answer);
+            syncReadButton(b, false);
+            return b;
+        }
+
+        function syncReadButton(b, on) {
+            if (!b) return;
+            b.replaceChildren(svg(on ? STOP_ICON : SPEAKER_ICON));
+            b.setAttribute('aria-label', on ? text.stopReading : text.readAloud);
+            b.title = on ? text.stopReading : text.readAloud;
+        }
+
+        function unlockPlayer() {
+            if (playerUnlocked || !(player || synth)) return;
+            playerUnlocked = true;
+            if (synth) {
+                var nothing = new SpeechSynthesisUtterance(' ');
+                nothing.volume = 0;
+                synth.speak(nothing);
+            }
+            if (!player) return;
+            player.src = SILENCE;
+            player.play().catch(function (e) { if (e.name === 'NotAllowedError') playerUnlocked = false; });
+        }
+
+        // Resolves when she has finished, or true at once if she couldn't speak; false when
+        // she was interrupted. asked: the button pressed for it, which then hears of errors.
+        async function say(answer, asked) {
+            stopSpeaking();
+            var button = asked || Array.from(list.querySelectorAll('.assistant-read')).pop();
+            var mine = speaking = { controller: new AbortController(), button: button, end: null };
+            syncReadButton(button, true);
+            try {
+                if (player) {
+                    try { await playFromServer(mine, answer); }
+                    catch (e) { if (speaking === mine) await speakInBrowser(mine, answer); }
+                } else {
+                    await speakInBrowser(mine, answer);
+                }
+                return speaking === mine;
+            } catch (e) {
+                if (speaking !== mine) return false;
+                if (asked) setVoiceStatus(text.speakError);
+                return true;
+            } finally {
+                syncReadButton(button, false);
+                if (speaking === mine) speaking = null;
+            }
+        }
+
+        async function playFromServer(mine, answer) {
+            var wait = setTimeout(function () { mine.controller.abort(); }, SPEECH_WAIT);
+            var url = null;
+            try {
+                var res = await fetch(text.speakUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({ text: answer.slice(0, 8000) }),
+                    signal: mine.controller.signal
+                });
+                if (res.status === 401) window.location.reload();
+                if (!res.ok) throw new Error('speech');
+                url = URL.createObjectURL(await res.blob());
+                clearTimeout(wait);
+                if (speaking !== mine) return;
+                await new Promise(function (resolve, reject) {
+                    mine.end = resolve;
+                    player.onended = resolve;
+                    player.onerror = reject;
+                    player.src = url;
+                    player.play().catch(reject);
+                });
+            } finally {
+                clearTimeout(wait);
+                if (url) URL.revokeObjectURL(url);
+                if (speaking === mine) player.onended = player.onerror = null;
+            }
+        }
+
+        async function speakInBrowser(mine, answer) {
+            var voice = browserVoice(answerLanguage(answer));
+            if (!voice) throw new Error('voice');
+            var sentences = spokenSentences(answer);
+            for (var i = 0; i < sentences.length && speaking === mine; i++) {
+                await speakSentence(mine, voice, sentences[i]);
+            }
+        }
+
+        function speakSentence(mine, voice, sentence) {
+            var timer = null;
+            return new Promise(function (resolve, reject) {
+                mine.end = resolve;
+                // Kept on mine: Chromium forgets the events of one nothing refers to.
+                var u = mine.utterance = new SpeechSynthesisUtterance(sentence);
+                u.voice = voice;
+                u.lang = voice.lang;
+                u.onend = resolve;
+                u.onerror = reject;
+                // Some browsers never say that they finished: longer than anyone takes to say it.
+                u.onstart = function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(resolve, 5000 + sentence.length * 200);
+                };
+                timer = setTimeout(function () { synth.cancel(); reject(new Error('voice')); }, SPEECH_WAIT);
+                synth.speak(u);
+            }).finally(function () { clearTimeout(timer); });
+        }
+
+        function stopSpeaking() {
+            if (!speaking) return;
+            var stopped = speaking;
+            speaking = null;
+            if (player) {
+                player.onended = player.onerror = null;
+                player.pause();
+            }
+            if (synth) synth.cancel();
+            stopped.controller.abort();
+            if (stopped.end) stopped.end();
+        }
+
+        function syncSpeaker() {
+            speaker.setAttribute('aria-pressed', speakerOn ? 'true' : 'false');
+            speaker.setAttribute('aria-label', speakerOn ? text.sinaVoiceOn : text.sinaVoiceOff);
+            speaker.title = speaker.getAttribute('aria-label');
+        }
+
+        syncVoices();
+        if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', syncVoices);
+        // The browser would go on talking on the next page.
+        window.addEventListener('pagehide', stopSpeaking);
+
+        if (speaker) {
+            syncSpeaker();
+            speaker.addEventListener('click', function () {
+                speakerOn = !speakerOn;
+                try { localStorage.setItem(SPEAKER_KEY, speakerOn ? '1' : '0'); } catch (e) { /* private mode */ }
+                if (!speakerOn) stopSpeaking();
+                syncSpeaker();
+            });
         }
 
         // Keeps an answered question for the next one. Unanswered ones (an error, Stop) are
@@ -959,10 +1291,13 @@
 
         function reset() {
             stop();
+            stopSpeaking();
             stopListening(true);
             setVoiceStatus('');
             pending = null;
             chat = [];
+            offers = [];
+            spoken = false;
             list.replaceChildren();
             welcome.hidden = false;
             syncOrb();
@@ -984,6 +1319,9 @@
         // The browser's own speech recognition (Google in Chrome and Edge, Apple in
         // Safari) turns speech into text in the box; nothing is sent until Send. Where
         // the browser has none (Firefox) the buttons stay hidden.
+        // The exception is a card waiting for an answer: "confirm" or "cancel" on its own
+        // answers it on the spot, and never goes to the model. After a spoken question the
+        // mic opens by itself for that, for ANSWER_WINDOW.
 
         var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         var mic = document.getElementById('plAssistantMic');
@@ -991,6 +1329,8 @@
         var voiceStatus = document.getElementById('plAssistantVoiceStatus');
         var placeholder = input.placeholder;
         var listening = null;   // the SpeechRecognition while it listens
+        var openedItself = false;   // that recording was not started by the mic button
+        var spoken = false;     // some of what is in the box was said, not typed
         var lang = (document.documentElement.lang || '').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en';
         try { var saved = localStorage.getItem(VOICE_LANG_KEY); if (saved === 'ar' || saved === 'en') lang = saved; } catch (e) { /* private mode */ }
 
@@ -1003,9 +1343,61 @@
             'language-not-supported': 'voiceLanguage'
         };
 
-        function setVoiceStatus(message) {
+        // A prompt says what to say; anything else here is a problem, in red.
+        function setVoiceStatus(message, prompt) {
             voiceStatus.textContent = message || '';
             voiceStatus.hidden = !message;
+            voiceStatus.classList.toggle('is-prompt', !!prompt);
+        }
+
+        function clearPrompt() {
+            if (voiceStatus.classList.contains('is-prompt')) setVoiceStatus('');
+        }
+
+        function openOffers() {
+            return offers.filter(function (o) {
+                return o.card.isConnected && o.card.querySelector('.assistant-card-actions button:not(:disabled)');
+            });
+        }
+
+        // The open cards a command is for: "accept" only fits a card that offers Accept.
+        function answeredBy(command) {
+            if (!command) return [];
+            return openOffers().filter(function (o) {
+                return command.kind === 'confirm' || command.kind === 'cancel' || o.choice === command.kind;
+            });
+        }
+
+        // {0} the word that confirms the open card, {1} the one that cancels it.
+        function sayTemplate(template) {
+            var open = openOffers();
+            if (!open.length) return '';
+            var say = SAY[lang];
+            var several = open.length > 1 ? ' ' + say.all : '';
+            var yes = say[several ? 'confirm' : open[0].choice] + several;
+            return template.replace('{0}', yes).replace('{1}', say.cancel + several);
+        }
+
+        async function answerCards(command, byVoice) {
+            var targets = answeredBy(command);
+            if (targets.length > 1 && !command.all) {
+                // Which one? Never guess.
+                var which = sayTemplate(text.voiceSeveral);
+                setVoiceStatus(which, true);
+                if (byVoice) setTimeout(function () { listenForAnswer(which); }, 300);
+                return;
+            }
+            setVoiceStatus('');
+            for (var i = 0; i < targets.length; i++) {
+                targets[i].card.scrollIntoView({ block: 'nearest' });
+                await (command.kind === 'cancel' ? targets[i].cancel() : targets[i].save());
+            }
+        }
+
+        function listenForAnswer(prompt) {
+            if (!Recognition || listening || pending || document.hidden || input.value.trim()
+                || !pane.classList.contains('is-open') || !openOffers().length) return;
+            listen(VOICE_LOCALES[lang], Date.now() + ANSWER_WINDOW, prompt);
         }
 
         function syncVoice() {
@@ -1024,13 +1416,16 @@
         // What was said goes after what is already in the box.
         function putInBox(before, said) {
             said = said.replace(/\s+/g, ' ').trim();
+            if (said) spoken = true;
             input.value = (before && said ? before + ' ' + said : before + said).slice(0, input.maxLength);
             fitInput();
             syncSend();
             input.scrollTop = input.scrollHeight;
         }
 
-        function listen(locales) {
+        // until: set when the mic opened by itself; it closes again then, and problems stay
+        // quiet, since nobody pressed anything.
+        function listen(locales, until, prompt) {
             var recognition = new Recognition();
             recognition.lang = locales[0];
             recognition.continuous = true;
@@ -1040,41 +1435,82 @@
             var before = input.value.trim();
             var heard = '';
             var retrying = false;
+            var failed = false;
+            var started = Date.now();
+            var pause = null;
+
+            // True when what was said answered a card instead of being a message.
+            function answered() {
+                var command = before ? null : cardCommand(heard);
+                if (!answeredBy(command).length) return false;
+                stopListening(true);
+                input.value = '';
+                spoken = false;
+                fitInput();
+                syncSend();
+                answerCards(command, true);
+                return true;
+            }
 
             recognition.onresult = function (e) {
                 if (listening !== recognition) return;   // dropped by Send, New chat or close
+                clearTimeout(pause);
                 var guess = '';
                 for (var i = e.resultIndex; i < e.results.length; i++) {
                     var said = e.results[i][0].transcript;
                     if (e.results[i].isFinal) heard += ' ' + said; else guess += ' ' + said;
                 }
                 putInBox(before, heard + guess);
+                if (!guess.trim()) pause = setTimeout(function () {
+                    if (listening === recognition) answered();
+                }, COMMAND_PAUSE);
             };
             recognition.onerror = function (e) {
                 if (e.error === 'language-not-supported' && locales.length > 1) {
                     retrying = true;
                     return;
                 }
+                if (until) {
+                    failed = e.error !== 'no-speech';
+                    return;
+                }
                 if (e.error !== 'aborted') setVoiceStatus(text[VOICE_ERRORS[e.error] || 'voiceError']);
             };
             recognition.onend = function () {
+                clearTimeout(pause);
                 if (listening !== recognition) return;
                 listening = null;
-                if (retrying) { listen(locales.slice(1)); return; }
+                if (retrying) { listen(locales.slice(1), until, prompt); return; }
+                // The browser gives up after a few quiet seconds: the card may still be being read.
+                if (until && !heard && !failed && Date.now() < until && Date.now() - started > 1000 && openOffers().length) {
+                    listen(locales, until, prompt);
+                    return;
+                }
                 putInBox(before, heard);   // drops a guess that never became final
                 syncVoice();
+                if (answered()) return;
+                if (until) {
+                    // Not into the box: on a phone that would open the keyboard over the card.
+                    setVoiceStatus(heard ? '' : sayTemplate(text.voicePressAndSay), true);
+                    return;
+                }
+                clearPrompt();
                 input.focus();
             };
 
             listening = recognition;
-            setVoiceStatus('');
+            openedItself = !!until;
+            setVoiceStatus(before ? '' : prompt || sayTemplate(text.voiceSay), true);
             syncVoice();
             try {
                 recognition.start();
+                if (until) setTimeout(function () {
+                    if (listening === recognition) recognition.stop();
+                }, Math.max(0, until - Date.now()));
             } catch (e) {
                 listening = null;
                 syncVoice();
-                setVoiceStatus(text.voiceError);
+                setVoiceStatus(until ? sayTemplate(text.voicePressAndSay) : text.voiceError, !!until);
             }
         }
 
@@ -1097,6 +1533,7 @@
             voiceLang.hidden = false;
             syncVoice();
             mic.addEventListener('click', function () {
+                stopSpeaking();
                 if (listening) stopListening(false); else listen(VOICE_LOCALES[lang]);
             });
             voiceLang.addEventListener('click', function () {
@@ -1123,9 +1560,27 @@
             setVoiceStatus('');
             var question = input.value.trim();
             if (!question) return;
+            var byVoice = spoken;
+            if (byVoice && speakerOn) unlockPlayer();
+            spoken = false;
             input.value = '';
             fitInput();
-            ask(question, true);
+            // "Confirm" sent with a card open answers the card, spoken or typed.
+            var command = cardCommand(question);
+            if (answeredBy(command).length) {
+                syncSend();
+                answerCards(command, byVoice);
+                return;
+            }
+            ask(question, true, byVoice);
+        });
+
+        // A card answered by its button: the mic that opened for it closes.
+        list.addEventListener('click', function (e) {
+            if (!e.target.closest('.assistant-card-actions button')) return;
+            stopSpeaking();
+            if (openedItself) stopListening(true);
+            clearPrompt();
         });
 
         // Enter sends; Shift+Enter starts a new line.
@@ -1136,6 +1591,9 @@
             }
         });
         input.addEventListener('input', function () {
+            stopSpeaking();
+            if (openedItself) stopListening(true);   // typing instead
+            if (!input.value.trim()) spoken = false;
             if (!listening) setVoiceStatus('');
             fitInput();
             syncSend();

@@ -224,6 +224,21 @@ _Done when:_ speaking on an iPad fills the box in Arabic and English; a wrong tr
 
 _Built first (browser speech), 2026-12-22:_ the panel uses the browser's own speech recognition (Web Speech API: Google in Chrome and Edge, Apple in Safari) instead of an upload to the API. No audio reaches our servers and there is no new key or cost. The mic and an AR/EN switch sit in the message box (one language per recording; Arabic asks for ar-PS, then ar-JO, then ar-SA; the choice is remembered on the device). Words go into the box as they are heard and nothing is sent until Send; Send, New chat and closing the panel stop listening. Hidden where the browser has none (Firefox). Settings > Sina says who turns speech into text. Not yet measured: accuracy with mixed Arabic and English, which is what task 13 decides. If it is poor, the endpoint above replaces the browser and the panel side stays.
 
+_Built, 2026-12-28 (cards by voice):_ while a card from the last answer is open, "confirm" or "cancel" on its own (also yes/no, accept/reject, and the Arabic words) answers it in the panel; it never goes to the model. After a spoken question the mic opens by itself for 20 seconds. With several cards open only "confirm all" / "cancel all" counts. Words and rules: `cardCommand` in assistant.js.
+
+- [ ] **14b. Sina's voice.** _Built 2026-12-28, needs a listen._ `POST admin/assistant/speech` turns an answer into MP3 with Speechify (`SpeechifySpeechClient`, added 2026-12-30), or with Azure Speech when only its key is set (`AzureSpeechClient`). Without a key, or when the provider fails, the browser speaks.
+
+> - **Using Speechify.** Set `SPEECHIFY_API_KEY` on the API. The free plan needs no card: 333,000 characters a month with the model that speaks Arabic (simba-3.5), one request a second (bursts of 10), then it answers 402 until next month and the browser takes over. Voice: `Assistant:SpeechifyArabicVoice` and `Assistant:SpeechifyEnglishVoice`, both aseel (Emirati woman), so Sina is one person in both languages; harper_32 is their first American woman.
+> - **Before a real clinic uses it.** Speechify says it never trains on customer data, but turns text storage off only by contract, keeps logs in the US and publishes no period. Ask them in writing, or leave the key out and stay with the browser.
+> - **Using Azure.** Set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on the API. Used only without a Speechify key. Azure rejected the owner's bank card (2026-12-28), so there is no key today.
+> - **Browser voices.** `BROWSER_VOICES` in assistant.js: Edge on a computer (سناء, then other natural women's voices; Ava in English) and Apple's own on Safari. Microsoft says Edge deletes the text right after converting it; Apple's speak on the device. Chrome's go to Google and are left out, so Chrome and Firefox have no voice buttons. Edge lists Arabic voices by their Arabic names.
+> - **Why Azure.** Answers name patients. Azure says the real-time API stores neither the text nor the audio. Fish Audio (used for the videos) may train on what it is sent, with no opt-out found, and OpenAI's speech endpoint shuts down on 2027-01-06.
+> - **Voices.** `Assistant:ArabicVoice` (ar-JO-SanaNeural) and `Assistant:EnglishVoice` (en-US-AvaMultilingualNeural), chosen by the language most of the answer is in. Picked from the documentation, not by ear. Others to try: ar-LB-LaylaNeural, ar-SY-AmanyNeural.
+> - **When she speaks.** Answers to spoken questions, unless the speaker in the header is off (remembered on the device). Any answer has a Read aloud button. The mic for a card opens after she finishes.
+> - **Limits.** `Assistant:DailySpeechCharactersPerClinic` (default 60,000, counted in `AssistantUsage.SpeechCharacters`), 1,500 characters an answer, twice the per-minute question limit.
+
+_Done when:_ someone who speaks Palestinian Arabic has listened to real answers, patient names included, and accepted the voices.
+
 - [ ] **15. Dialect tuning.** Expand evals with real transcripts; add a glossary of colloquial exercise/body-part terms to the tool descriptions or system prompt; re-run evals.
 
 _Done when:_ the voice eval pass rate is recorded and acceptable.

@@ -41,6 +41,9 @@ public static class RateLimitingExtensions
     /// <summary>Named policy for questions to the assistant: per profile, not per IP.</summary>
     public const string AssistantPolicy = "assistant";
 
+    /// <summary>Named policy for reading Sina's answers aloud: per profile, on its own count.</summary>
+    public const string AssistantSpeechPolicy = "assistant-speech";
+
     /// <summary>Header a trusted first-party server sends to bypass rate limiting.</summary>
     public const string InternalApiKeyHeader = "X-Internal-Api-Key";
 
@@ -132,7 +135,11 @@ public static class RateLimitingExtensions
             // because all panel traffic comes from one IP with the internal key, which
             // doesn't exempt this. Authorization runs first, so only profile tokens get here.
             // The clinic's daily cap is in AssistantController.
-            options.AddPolicy(AssistantPolicy, httpContext =>
+            options.AddPolicy(AssistantPolicy, httpContext => PerProfile(httpContext, "profile:", 1));
+            // Twice as many: an answer can be played again.
+            options.AddPolicy(AssistantSpeechPolicy, httpContext => PerProfile(httpContext, "speech:", 2));
+
+            static RateLimitPartition<string> PerProfile(HttpContext httpContext, string prefix, int times)
             {
                 var profileId = httpContext.User.FindFirst(AuthClaims.ProfileId)?.Value;
                 if (string.IsNullOrEmpty(profileId))
@@ -144,15 +151,15 @@ public static class RateLimitingExtensions
                     .GetRequiredService<IOptions<AssistantOptions>>().Value.MessagesPerMinutePerProfile;
 
                 return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: "profile:" + profileId,
+                    partitionKey: prefix + profileId,
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = Math.Max(1, perMinute),
+                        PermitLimit = Math.Max(1, perMinute * times),
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0
                     });
-            });
+            }
         });
 
         return services;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhysioLink.API.Authorization;
 using PhysioLink.API.Extensions;
+using PhysioLink.Application.Assistant;
 using PhysioLink.Application.DTOs.Clinics;
 using PhysioLink.Application.Exceptions;
 using PhysioLink.Application.Interfaces;
@@ -30,10 +31,12 @@ namespace PhysioLink.API.Controllers.Admin
         }
 
         [HttpGet("clinic")]
-        public async Task<IActionResult> GetClinic(CancellationToken ct)
+        public async Task<IActionResult> GetClinic([FromServices] ISpeechClient speech, CancellationToken ct)
         {
             var result = await _settings.GetAsync(ct);
             if (result == null) return NotFound();
+            result.AssistantSpeaks = speech.IsConfigured;
+            result.AssistantVoiceProvider = speech.IsConfigured ? speech.Provider : null;
             return Ok(result);
         }
 

@@ -21,5 +21,8 @@ namespace PhysioLink.Domain.Entities
         // read, cached or not.
         public long InputTokens { get; set; }
         public long OutputTokens { get; set; }
+
+        // Characters of answers read aloud (Sina's voice).
+        public long SpeechCharacters { get; set; }
     }
 }

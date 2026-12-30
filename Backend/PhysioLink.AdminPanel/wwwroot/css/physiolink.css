@@ -9702,7 +9702,9 @@ body.assistant-wide {
 }
 
 .assistant-expand-off,
-.assistant.is-wide .assistant-expand-on {
+.assistant.is-wide .assistant-expand-on,
+[aria-pressed="true"] > .assistant-speaker-off,
+[aria-pressed="false"] > .assistant-speaker-on {
     display: none;
 }
 
@@ -10246,6 +10248,11 @@ body.assistant-wide {
     font-size: var(--font-size-xs);
     text-align: center;
 }
+
+    /* What to say, not a problem */
+    .assistant-voice-status.is-prompt {
+        color: var(--text-primary);
+    }
 
 .assistant-hint {
     margin: var(--space-2) 0 0;

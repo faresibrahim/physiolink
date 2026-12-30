@@ -4,8 +4,8 @@ using PhysioLink.AdminPanel.Helpers;
 
 namespace PhysioLink.AdminPanel.Services;
 
-// Whether the clinic has the assistant on (the owner's switch on Settings), for the
-// layout's assistant button. The layout runs on every page, so the answer is kept for a
+// Whether the clinic has the assistant on (the owner's switch on Settings) and whether it
+// has a voice, for the layout's assistant button and pane. The layout runs on every page, so the answer is kept for a
 // minute per profile instead of asking the API each time. Turning it on can take that
 // long to reach other profiles; turning it off can too, but the API refuses at once.
 public class AssistantSwitch
@@ -21,11 +21,19 @@ public class AssistantSwitch
         _cache = cache;
     }
 
+    private record State(bool On, bool Speaks);
+    private static readonly State Off = new(false, false);
+
     // False when it can't be read: no button beats a button that only errors.
-    public async Task<bool> IsOnAsync(ClaimsPrincipal user)
+    public async Task<bool> IsOnAsync(ClaimsPrincipal user) => (await ReadAsync(user)).On;
+
+    // Whether the API can read answers aloud.
+    public async Task<bool> SpeaksAsync(ClaimsPrincipal user) => (await ReadAsync(user)).Speaks;
+
+    private async Task<State> ReadAsync(ClaimsPrincipal user)
     {
-        if (Key(user) is not { } key) return false;
-        if (_cache.TryGetValue(key, out bool on)) return on;
+        if (Key(user) is not { } key) return Off;
+        if (_cache.TryGetValue(key, out State? known) && known is not null) return known;
 
         ClinicSettingsResponse? settings;
         try
@@ -36,12 +44,11 @@ public class AssistantSwitch
         {
             // The layout draws this after the page itself, too late to redirect: the next
             // click does that.
-            return false;
+            return Off;
         }
-        if (settings == null) return false;
+        if (settings == null) return Off;
 
-        _cache.Set(key, settings.AssistantEnabled, KeepFor);
-        return settings.AssistantEnabled;
+        return _cache.Set(key, new State(settings.AssistantEnabled, settings.AssistantSpeaks), KeepFor);
     }
 
     // After the owner changes the switch, so their own pages follow straight away.

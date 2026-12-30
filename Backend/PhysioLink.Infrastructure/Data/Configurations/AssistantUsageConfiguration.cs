@@ -16,6 +16,9 @@ namespace PhysioLink.Infrastructure.Data.Configurations
             builder.HasKey(u => u.AssistantUsageId);
             builder.Property(u => u.AssistantUsageId).ValueGeneratedNever();
 
+            // A default, because the other upserts don't name this column.
+            builder.Property(u => u.SpeechCharacters).HasDefaultValue(0L);
+
             // The upserts' ON CONFLICT target. Not filtered: rows are never deleted.
             builder.HasIndex(u => new { u.ClinicId, u.Day }).IsUnique();
 
