@@ -132,11 +132,10 @@
                     <span aria-hidden="true">PhysioLink</span>
                 </a>
             </header>
-            @* Every page renders its own in-content header (title + subtitle +
-               CTA), so the layout adds no chrome above the content. *@
-            <div class="screens">
-                @* Success fades on its own; an error waits to be dismissed, so the
-                   admin can still read what failed after looking away. *@
+            @* What the last save, change or deletion did. Floats over the page, which must not
+               move when it comes and goes. Success fades on its own; an error waits to be
+               dismissed, so the admin can still read what failed after looking away. *@
+            <div class="page-toasts">
                 @if (TempData["SuccessMessage"] is string success)
                 {
                     <div id="pl-toast-success" class="alert alert-success alert-dismissible" role="status">
@@ -151,7 +150,10 @@
                         <button type="button" class="alert-dismiss" aria-label="@L["Dismiss"]"></button>
                     </div>
                 }
-
+            </div>
+            @* Every page renders its own in-content header (title + subtitle +
+               CTA), so the layout adds no chrome above the content. *@
+            <div class="screens">
                 @RenderBody()
                 @await RenderSectionAsync("Scripts", required: false)
             </div>
