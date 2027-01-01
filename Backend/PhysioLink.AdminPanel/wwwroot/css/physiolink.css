@@ -28,6 +28,8 @@
      the content down. Only a message about one form or card sits inside it
    · Nothing waits in silence for more than 400ms (the Doherty threshold): a button
      shows its spinner, a page change the line in PAGE PROGRESS
+   · Every screen also works in the dark theme: take colours from the variables, not
+     hex. Blue text is --primary-text; --primary is the fill under white text
    ============================================================================= */
 
 :root {
@@ -36,6 +38,8 @@
     --primary-hover: #003C8C;
     --primary-soft: #EAF1FB;          /* tinted fills behind brand-blue content */
     --primary-soft-hover: #DCE8F8;
+    --primary-text: #004AAD;          /* blue as text or an icon; --primary is the fill under white text */
+    --primary-text-hover: #003C8C;
     --primary-ring: rgba(0, 74, 173, 0.16);
     --border-hover: #C7CCD4;          /* a hovered card's outline */
     --secondary: #4CAF82;
@@ -51,6 +55,7 @@
     --warning-soft: #FFF4DE;
     --danger: #FF3B30;
     --danger-strong: #D92D20;         /* solid danger fills w/ white text (AA) */
+    --danger-strong-hover: #C0271D;
     --danger-text: #C0271D;
     --danger-soft: #FEECEB;
     --danger-soft-hover: #FBDBD8;
@@ -64,6 +69,17 @@
     --text-primary: #22262C;          /* near-black, never #000 */
     --text-secondary: #636A74;        /* AA on white */
     --text-tertiary: #636A74;         /* same as secondary: #6E7681 failed AA on tinted surfaces */
+    --text-heading: #384551;          /* headings in the data tables, settings and menus */
+    --text-body: #646E78;
+    --text-disabled: #C7C7CC;
+    --line: #E4E6E8;
+    --line-strong: #A1AAB6;           /* outline buttons */
+    --line-input: #D3D6D8;
+    --line-input-hover: #7A838B;
+    --neutral-soft: #EBEEF0;          /* grey badges and alerts */
+    --neutral-text: #5F6B7A;
+    --hover-tint: rgba(34, 48, 62, 0.06);
+    --hover-tint-soft: rgba(34, 48, 62, 0.03);
 
     /* ---- Sidebar (dark navy rail derived from brand blue) ---- */
     --rail-bg: #0A1C38;
@@ -109,6 +125,9 @@
     --shadow-xs: none;                /* flat by default — borders separate surfaces */
     --shadow-pop: 0 8px 24px rgba(15, 23, 42, 0.08);
     --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.18);
+    --shadow-chrome: 0 2px 6px rgba(34, 48, 62, 0.08);
+    --shadow-card: 0 3px 8px 0 rgba(34, 48, 62, 0.1);
+    --shadow-float: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
 
     /* ---- Controls: fixed heights, label centred; only pad-x is set ---- */
     --control-h: 40px;
@@ -193,12 +212,12 @@ input,
 textarea,
 select,
 [contenteditable] {
-    caret-color: var(--primary);
+    caret-color: var(--primary-text);
 }
 
 * {
     scrollbar-width: thin;
-    scrollbar-color: #C7CCD4 transparent;
+    scrollbar-color: var(--border-hover) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -214,7 +233,7 @@ select,
     border: 3px solid transparent;
     background-clip: padding-box;
     border-radius: var(--radius-full);
-    background-color: #C7CCD4;
+    background-color: var(--border-hover);
 }
 
 *::-webkit-scrollbar-thumb:hover {
@@ -243,7 +262,7 @@ select,
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
     background: var(--surface);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-sm);
     font-weight: 600;
     box-shadow: var(--shadow-pop);
@@ -273,7 +292,7 @@ select,
    sizes are snapped to this file's 8pt grid and type scale.
    ≥1200px: sticky column. <1200px: off-canvas, slides in from the left. */
 .layout-menu {
-    --menu-text: #384551;
+    --menu-text: var(--text-heading);
     --menu-hover-bg: #F2F3F3;
     --menu-radius: 6px;
     position: sticky;
@@ -284,7 +303,7 @@ select,
     display: flex;
     flex-direction: column;
     background: var(--surface);
-    box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08);
+    box-shadow: var(--shadow-chrome);
 }
 
 .app-brand {
@@ -440,7 +459,7 @@ select,
 /* Active = tinted pill + a bar flush with the panel's right edge */
 .menu-item.active > .menu-link {
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
 }
 
@@ -534,7 +553,7 @@ select,
     border: 1px solid var(--divider);
     border-radius: 8px;
     background: var(--surface);
-    color: var(--primary);
+    color: var(--primary-text);
     font: inherit;
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -576,7 +595,7 @@ select,
     flex-shrink: 0;
     padding-inline: var(--space-6);
     background: var(--surface);
-    box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08);
+    box-shadow: var(--shadow-chrome);
 }
 
 /* From 1200px the sidebar holds everything, so there is no bar to make room for. */
@@ -741,7 +760,7 @@ select,
 }
 
     .back-link:hover {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 /* Filter/search bars above tables and grids — boxed so lists read as one unit */
@@ -923,7 +942,7 @@ select,
 /* Secondary — tonal brand action */
 .btn-secondary {
     --btn-bg: var(--primary-soft);
-    --btn-color: var(--primary);
+    --btn-color: var(--primary-text);
     --btn-hover-bg: var(--primary-soft-hover);
 }
 
@@ -940,7 +959,7 @@ select,
 .btn-danger {
     --btn-bg: var(--danger-strong);
     --btn-color: #fff;
-    --btn-hover-bg: var(--danger-text);
+    --btn-hover-bg: var(--danger-strong-hover);
     --btn-shadow-rgb: 217, 45, 32;
     --btn-shadow: 0 2px 4px 0 rgba(var(--btn-shadow-rgb), 0.4);
 }
@@ -990,7 +1009,7 @@ select,
 }
 
     .icon-btn:hover:not(:disabled) {
-        color: var(--primary);
+        color: var(--primary-text);
         background: var(--primary-soft);
     }
 
@@ -1232,7 +1251,7 @@ textarea.input {
 
 .card-link {
     font-size: var(--font-size-sm);
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
     display: inline-flex;
     align-items: center;
@@ -1417,7 +1436,7 @@ textarea.input {
 }
 
     .cell-exercise-link:hover {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .cell-exercise-link:focus-visible {
@@ -1479,7 +1498,7 @@ textarea.input {
 
 .status-confirmed {
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .status-pending,
@@ -1554,7 +1573,7 @@ textarea.input {
 
     .chip:hover {
         border-color: var(--primary);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 .chip-active {
@@ -1647,7 +1666,7 @@ textarea.input {
 }
 
     .page-btn:hover {
-        color: var(--primary);
+        color: var(--primary-text);
         background: var(--primary-soft);
     }
 
@@ -1689,8 +1708,8 @@ textarea.input {
    ============================================================================= */
 
 .alert {
-    --alert-bg: #EBEEF0;
-    --alert-color: #5F6B7A;
+    --alert-bg: var(--neutral-soft);
+    --alert-color: var(--neutral-text);
     position: relative;
     margin-bottom: var(--space-3);
     padding: 12px var(--space-3);
@@ -1705,12 +1724,12 @@ textarea.input {
 
 .alert-primary {
     --alert-bg: var(--primary-soft);
-    --alert-color: var(--primary);
+    --alert-color: var(--primary-text);
 }
 
 .alert-secondary {
-    --alert-bg: #EBEEF0;
-    --alert-color: #5F6B7A;
+    --alert-bg: var(--neutral-soft);
+    --alert-color: var(--neutral-text);
 }
 
 .alert-success {
@@ -1759,7 +1778,7 @@ textarea.input {
         flex-shrink: 0;
         max-width: min(100%, 560px);
         margin: 0;
-        box-shadow: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
+        box-shadow: var(--shadow-float);
         pointer-events: auto;
         translate: 0 var(--space-3);
         transition: opacity 200ms ease-out, translate 200ms ease-out;
@@ -2035,7 +2054,7 @@ textarea.input {
     height: 24px;
     border-radius: var(--radius-full);
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-xs);
     font-weight: 700;
     line-height: 1;
@@ -2110,7 +2129,7 @@ textarea.input {
     font-family: 'Courier New', Courier, monospace;
     font-size: var(--font-size-xl);
     font-weight: 700;
-    color: var(--primary);
+    color: var(--primary-text);
     letter-spacing: 0.06em;
     word-break: break-all;
 }
@@ -2187,7 +2206,7 @@ textarea.input {
     padding: 0 var(--space-2);
     border-radius: var(--radius-full);
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -2351,7 +2370,7 @@ textarea.input {
     justify-content: center;
     font-size: var(--font-size-2xl);
     font-weight: 700;
-    color: var(--primary);
+    color: var(--primary-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -2514,7 +2533,7 @@ textarea.input {
 .view-all-link {
     display: inline-block;
     margin-top: var(--space-2);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-xs);
     font-weight: 500;
 }
@@ -2749,7 +2768,7 @@ textarea.input {
     }
 
         .exercise-card:hover .exercise-name {
-            color: var(--primary);
+            color: var(--primary-text);
         }
 
     .exercise-card:focus-visible {
@@ -2793,7 +2812,7 @@ textarea.input {
     height: var(--space-7);
     border-radius: var(--radius-md);
     background: rgba(255, 255, 255, 0.92);
-    color: var(--primary);
+    color: #004AAD;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2880,7 +2899,7 @@ textarea.input {
     border: none;
     background: transparent;
     cursor: pointer;
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-xl);
     line-height: 1;
     border-radius: var(--radius-sm);
@@ -2891,7 +2910,7 @@ textarea.input {
     }
 
     .slot-cal-nav:disabled {
-        color: #C7C7CC;
+        color: var(--text-disabled);
         cursor: default;
         background: transparent;
     }
@@ -2918,7 +2937,7 @@ textarea.input {
     justify-content: center;
     border-radius: var(--radius-full);
     font-size: var(--font-size-sm);
-    color: #C7C7CC;
+    color: var(--text-disabled);
     cursor: default;
     user-select: none;
 }
@@ -2934,7 +2953,7 @@ textarea.input {
 
     .slot-cal-day.today {
         background: var(--primary-soft);
-        color: var(--primary);
+        color: var(--primary-text);
         font-weight: 700;
     }
 
@@ -2978,7 +2997,7 @@ textarea.input {
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-full);
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
     font-size: var(--font-size-xs);
     font-weight: 600;
 }
@@ -3152,7 +3171,7 @@ textarea.input {
         border-style: solid;
         border-color: var(--primary);
         background: var(--primary-soft);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 /* Open — offered to patients, and clickable to withdraw */
@@ -3177,7 +3196,7 @@ textarea.input {
 .slot-booked {
     border-color: rgba(0, 74, 173, 0.35);
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .slot-requested {
@@ -3229,10 +3248,10 @@ textarea.input {
    ============================================================================= */
 
 .auth-body {
-    --auth-heading: #384551;
-    --auth-body: #646E78;
-    --auth-input-border: #D3D6D8;
-    --auth-input-border-hover: #7A838B;
+    --auth-heading: var(--text-heading);
+    --auth-body: var(--text-body);
+    --auth-input-border: var(--line-input);
+    --auth-input-border-hover: var(--line-input-hover);
     --auth-placeholder: #A7ACB2;
     --auth-radius: 6px;
     --auth-focus-shadow: 0 2px 4px 0 rgba(0, 74, 173, 0.4);
@@ -3293,7 +3312,7 @@ textarea.input {
     padding: var(--space-4);
     background: var(--surface);
     border-radius: var(--auth-radius);
-    box-shadow: 0 3px 8px 0 rgba(34, 48, 62, 0.1);
+    box-shadow: var(--shadow-card);
 }
 
 .auth-brand {
@@ -3468,11 +3487,11 @@ textarea.input {
 
 .auth-link {
     font-size: 15px;
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
     .auth-link:hover {
-        color: var(--primary-hover);
+        color: var(--primary-text-hover);
     }
 
 .auth-submit {
@@ -3828,7 +3847,7 @@ textarea.input {
 
     .auth-lang-btn:hover {
         background: rgba(0, 74, 173, 0.06);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 /* ---- Hand-off to the login page ----
@@ -3868,17 +3887,17 @@ textarea.input {
    ============================================================================= */
 
 .dt-card {
-    --dt-heading: #384551;
-    --dt-body: #646E78;
-    --dt-border: #E4E6E8;
-    --dt-input-border: #D3D6D8;
-    --dt-hover: rgba(34, 48, 62, 0.06);
+    --dt-heading: var(--text-heading);
+    --dt-body: var(--text-body);
+    --dt-border: var(--line);
+    --dt-input-border: var(--line-input);
+    --dt-hover: var(--hover-tint);
     --dt-radius: 6px;
     --dt-focus-shadow: 0 2px 4px 0 rgba(0, 74, 173, 0.4);
     min-width: 0;
     background: var(--surface);
     border-radius: var(--dt-radius);
-    box-shadow: 0 3px 8px 0 rgba(34, 48, 62, 0.1);
+    box-shadow: var(--shadow-card);
 }
 
 /* ---- Header: title + filters + primary action ---- */
@@ -3936,7 +3955,7 @@ textarea.input {
     }
 
     .dt-input:hover:not(:focus) {
-        border-color: #7A838B;
+        border-color: var(--line-input-hover);
     }
 
     .dt-input:focus,
@@ -4040,8 +4059,8 @@ textarea.input {
 }
 
 .dt-btn-outline {
-    --dt-btn-border: #A1AAB6;
-    --dt-btn-color: #5F6B7A;
+    --dt-btn-border: var(--line-strong);
+    --dt-btn-color: var(--neutral-text);
     --dt-btn-hover-bg: #5F6B7A;
     --dt-btn-hover-border: #5F6B7A;
     --dt-btn-hover-color: #fff;
@@ -4111,7 +4130,7 @@ textarea.input {
 }
 
     .dt-name:hover {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 /* Tinted label badges (Sneat bg-label-*) */
@@ -4131,8 +4150,8 @@ textarea.input {
 }
 
 .dt-badge-secondary {
-    background: #EBEEF0;
-    color: #5F6B7A;
+    background: var(--neutral-soft);
+    color: var(--neutral-text);
 }
 
 /* ---- Row "⋮" menu ---- */
@@ -4163,7 +4182,7 @@ textarea.input {
     padding: var(--space-2);
     border-radius: var(--dt-radius, 6px);
     background: var(--surface);
-    box-shadow: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
+    box-shadow: var(--shadow-float);
 }
 
 .dt-menu-item {
@@ -4177,7 +4196,7 @@ textarea.input {
     background: none;
     font: inherit;
     font-size: 15px;
-    color: #384551;
+    color: var(--text-heading);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -4185,7 +4204,7 @@ textarea.input {
 
     .dt-menu-item:hover,
     .dt-menu-item:focus-visible {
-        background: rgba(34, 48, 62, 0.06);
+        background: var(--hover-tint);
         outline: none;
     }
 
@@ -4229,7 +4248,7 @@ textarea.input {
 
     .dt-page:hover {
         background: var(--primary-soft);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 .is-active > .dt-page {
@@ -4327,7 +4346,7 @@ textarea.input {
 
 .dt-badge-primary {
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .dt-badge-warning {
@@ -4450,7 +4469,7 @@ textarea.input {
 }
 
 .spinner-primary {
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 @keyframes spinner-rotate {
@@ -4786,7 +4805,7 @@ textarea.input {
     }
 
     .picker-group-header[aria-expanded="true"] {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 .picker-group-chevron {
@@ -4797,7 +4816,7 @@ textarea.input {
 
 .picker-group-header[aria-expanded="true"] .picker-group-chevron {
     transform: rotate(90deg);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .picker-group-name {
@@ -4814,7 +4833,7 @@ textarea.input {
 }
 
 .picker-group-header[aria-expanded="true"] .picker-group-count {
-    color: var(--primary);
+    color: var(--primary-text);
     opacity: 0.9;
 }
 
@@ -4856,7 +4875,7 @@ textarea.input {
 
     .picker-option:hover .picker-option-select,
     .picker-option.is-selected .picker-option-select {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .picker-option.is-selected .picker-option-select {
@@ -4880,12 +4899,12 @@ textarea.input {
 
     .picker-option-preview:hover {
         background: var(--primary-soft-hover);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .picker-option-preview:focus-visible {
         outline: none;
-        color: var(--primary);
+        color: var(--primary-text);
         box-shadow: inset 0 0 0 2px var(--primary-ring);
     }
 
@@ -4923,7 +4942,7 @@ textarea.input {
     }
 
 .upload-zone-icon {
-    color: var(--primary);
+    color: var(--primary-text);
     margin-bottom: var(--space-1);
 }
 
@@ -4933,7 +4952,7 @@ textarea.input {
 }
 
     .upload-zone-text strong {
-        color: var(--primary);
+        color: var(--primary-text);
         font-weight: 600;
     }
 
@@ -4975,7 +4994,7 @@ textarea.input {
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
 }
 
@@ -5039,7 +5058,7 @@ textarea.input {
 }
 
     .attachment-name:hover {
-        color: var(--primary);
+        color: var(--primary-text);
         text-decoration: underline;
     }
 
@@ -5069,7 +5088,7 @@ textarea.input {
 
         .ts-dropdown .option.selected {
             background: var(--primary-soft) !important;
-            color: var(--primary) !important;
+            color: var(--primary-text) !important;
         }
 
 /* =============================================================================
@@ -5288,7 +5307,7 @@ textarea.input {
     margin: 0;
     font-size: var(--font-size-xs);
     font-weight: 600;
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .pp-hero-name {
@@ -5686,7 +5705,7 @@ textarea.input {
 
 .pp-matrix thead .is-today .pp-matrix-dname,
 .pp-matrix thead .is-today .pp-matrix-dnum {
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
 .pp-matrix .pp-matrix-ex {
@@ -6097,7 +6116,7 @@ textarea.input {
 
     .cn-date-link:hover,
     .cn-date-link:focus-visible {
-        color: var(--primary);
+        color: var(--primary-text);
         text-decoration: underline;
     }
 
@@ -6411,7 +6430,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
 
     .cn-scale-btn:hover {
         border-color: var(--primary);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .cn-scale-btn[aria-checked="true"] {
@@ -6510,7 +6529,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     padding: 0 var(--space-2);
     border: 0;
     background: none;
-    color: var(--primary);
+    color: var(--primary-text);
     font: inherit;
     font-size: var(--font-size-sm);
     cursor: pointer;
@@ -6562,7 +6581,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     .cn-chip input:checked + span {
         background: var(--primary-soft);
         border-color: var(--primary);
-        color: var(--primary);
+        color: var(--primary-text);
         font-weight: 600;
     }
 
@@ -6682,7 +6701,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     border: 0;
     background: none;
     padding: 4px 0;
-    color: var(--primary);
+    color: var(--primary-text);
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
@@ -6724,7 +6743,7 @@ details:not([open]) > .cn-section-summary .cn-section-chevron {
     border-bottom: 1px solid var(--divider);
     font-size: var(--font-size-sm);
     font-weight: 700;
-    color: var(--primary);
+    color: var(--primary-text);
     text-transform: uppercase;
     letter-spacing: 0.02em;
 }
@@ -7497,7 +7516,7 @@ button.dt-page {
 
     .cn-feedback-link:hover,
     .cn-feedback-link:focus-visible {
-        color: var(--primary);
+        color: var(--primary-text);
         background: var(--primary-soft);
     }
 
@@ -7518,7 +7537,7 @@ button.dt-page {
     max-width: calc(100vw - 2 * var(--space-4));
     margin: 0;
     transform: translateX(-50%);
-    box-shadow: 0 4px 12px 0 rgba(34, 48, 62, 0.14);
+    box-shadow: var(--shadow-float);
     transition: opacity 200ms;
 }
 
@@ -7563,10 +7582,10 @@ button.dt-page {
 .st-page {
     --st-primary: var(--primary);
     --st-primary-rgb: 0, 74, 173;
-    --st-heading: #384551;
-    --st-body: #646E78;
-    --st-muted: #7A838B;
-    --st-border: #E4E6E8;
+    --st-heading: var(--text-heading);
+    --st-body: var(--text-body);
+    --st-muted: var(--line-input-hover);
+    --st-border: var(--line);
     --st-input-border: color-mix(in srgb, #22303E 22%, #FFFFFF);
     --st-secondary: #8592A3;
     --st-radius: 6px;
@@ -7865,7 +7884,7 @@ button.dt-page {
 
     .st-input:disabled {
         color: var(--st-muted);
-        background-color: rgba(34, 48, 62, 0.06);
+        background-color: var(--hover-tint);
         border-color: rgba(34, 48, 62, 0.24);
     }
 
@@ -8102,7 +8121,7 @@ button.dt-page {
 }
 
 .st-alert-info {
-    color: var(--primary);
+    color: var(--primary-text);
     background: var(--primary-soft);
 }
 
@@ -8198,7 +8217,7 @@ button.dt-page {
 }
 
     .cn-tab:hover {
-        color: var(--primary);
+        color: var(--primary-text);
         background: rgba(255, 255, 255, 0.6);
     }
 
@@ -8208,7 +8227,7 @@ button.dt-page {
     }
 
     .cn-tab.active {
-        color: var(--primary);
+        color: var(--primary-text);
         background: var(--surface);
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(0, 74, 173, 0.12);
     }
@@ -8327,7 +8346,7 @@ button.dt-page {
 
     .pp-link:hover {
         background: var(--primary-soft);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 [dir="rtl"] .pp-flip {
@@ -8484,7 +8503,7 @@ button.dt-page {
     .pp-tile:hover:not(:disabled) .pp-tile-name,
     .pp-tile:focus-visible .pp-tile-name,
     .pp-tile[aria-pressed="true"] .pp-tile-name {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .pp-tile:disabled .pp-tile-name {
@@ -8576,7 +8595,7 @@ button.dt-page {
 
     .pp-pill:hover {
         border-color: var(--primary);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
 .pp-pill-form {
@@ -9552,7 +9571,7 @@ html[lang="en"] .nr-meta {
 
     .cn-test-btn:hover {
         border-color: var(--primary);
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .cn-test-btn[aria-checked="true"] {
@@ -9693,7 +9712,7 @@ body.assistant-wide {
 }
 
     .assistant-launcher svg {
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .assistant-launcher:hover {
@@ -10541,7 +10560,7 @@ body.assistant-wide {
     padding: 4px 10px;
     border-radius: var(--radius-sm);
     background: var(--text-primary);
-    color: #FFFFFF;
+    color: var(--surface);
     font-size: var(--font-size-sm);
     font-weight: 500;
     white-space: nowrap;
@@ -10702,7 +10721,7 @@ body.assistant-wide {
 
     .cal-mini-day.is-today {
         font-weight: 700;
-        color: var(--primary);
+        color: var(--primary-text);
     }
 
     .cal-mini-day.is-selected {
@@ -10771,7 +10790,7 @@ body.assistant-wide {
     font: inherit;
     font-size: 13px;
     font-weight: 500;
-    color: var(--primary);
+    color: var(--primary-text);
     cursor: pointer;
 }
 
@@ -10858,7 +10877,7 @@ body.assistant-wide {
 .cal-views {
     display: inline-flex;
     height: 38px;
-    border: 1px solid #A1AAB6;
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-full);
     overflow: hidden;
 }
@@ -10870,12 +10889,12 @@ body.assistant-wide {
         font: inherit;
         font-size: 14px;
         font-weight: 500;
-        color: #5F6B7A;
+        color: var(--neutral-text);
         cursor: pointer;
     }
 
         .cal-views button + button {
-            border-inline-start: 1px solid #A1AAB6;
+            border-inline-start: 1px solid var(--line-strong);
         }
 
         .cal-views button:hover {
@@ -10951,7 +10970,7 @@ body.assistant-wide {
 
     .cal-event.is-closed {
         background: none;
-        color: #5F6B7A;
+        color: var(--neutral-text);
     }
 
         .cal-event.is-closed .cal-event-name {
@@ -11009,7 +11028,7 @@ body.assistant-wide {
 }
 
     .is-bookable:hover {
-        background: rgba(34, 48, 62, 0.03);
+        background: var(--hover-tint-soft);
     }
 
 .cal-daynum {
@@ -11052,7 +11071,7 @@ body.assistant-wide {
 }
 
     .cal-more:hover {
-        color: var(--primary);
+        color: var(--primary-text);
         text-decoration: underline;
     }
 
@@ -11158,7 +11177,7 @@ body.assistant-wide {
 }
 
     .cal-row:hover {
-        background: rgba(34, 48, 62, 0.03);
+        background: var(--hover-tint-soft);
     }
 
     .cal-row:focus-visible {
@@ -11478,4 +11497,266 @@ body.assistant-wide {
 
 @keyframes confirm-message {
     0%, 30% { background: var(--success-strong); border-color: var(--success-strong); color: #fff; }
+}
+
+/* =============================================================================
+   DARK THEME (Settings > Appearance; <html data-theme="dark">)
+   -----------------------------------------------------------------------------
+   The same components with other values. First the variables, then the few places
+   that carry a colour of their own. Only on screen, so anything printed stays dark
+   on white; the printed note (.cn-print-body) never gets the attribute.
+   New CSS: use the variables and it works here too. Blue text is --primary-text,
+   --primary is the fill under white text.
+   ============================================================================= */
+@media screen {
+    [data-theme="dark"] {
+        color-scheme: dark;
+
+        --primary: #2F6FDB;
+        --primary-hover: #285FBD;
+        --primary-soft: #1C2D49;
+        --primary-soft-hover: #24395C;
+        --primary-text: #8DB6F8;
+        --primary-text-hover: #B0CDFB;
+        --primary-ring: rgba(110, 160, 245, 0.35);
+        --border-hover: #4A525E;
+        --secondary-soft: #1B3328;
+
+        --success-text: #7CCBA0;
+        --success-soft: #1B3328;
+        --warning-text: #E9BA55;
+        --warning-soft: #382D14;
+        --danger-text: #FF9C94;
+        --danger-soft: #41211F;
+        --danger-soft-hover: #522826;
+
+        --bg: #121519;
+        --surface: #1B1F25;
+        --surface-sunken: #23282F;
+        --divider: #30363F;
+        --divider-soft: #282D35;
+        --text-primary: #E6E9ED;
+        --text-secondary: #A3ABB6;
+        --text-tertiary: #A3ABB6;
+        --text-heading: #D9DDE3;
+        --text-body: #A9B1BB;
+        --text-disabled: #59616C;
+        --line: #30363F;
+        --line-strong: #59626E;
+        --line-input: #414954;
+        --line-input-hover: #7A838F;
+        --neutral-soft: #2C323A;
+        --neutral-text: #B0B8C2;
+        --hover-tint: rgba(255, 255, 255, 0.06);
+        --hover-tint-soft: rgba(255, 255, 255, 0.03);
+
+        --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45);
+        --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+        --shadow-chrome: 0 0 0 1px var(--divider);
+        --shadow-card: 0 0 0 1px var(--divider);
+        --shadow-float: 0 0 0 1px var(--divider), 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ---- Variables a page or component sets for itself ---- */
+    [data-theme="dark"] .pp-body {
+        --bg: #121519;
+        --text-primary: #E6E9ED;
+        --text-secondary: #A3ABB6;
+        --primary-ring: rgba(110, 160, 245, 0.35);
+    }
+
+    [data-theme="dark"] .layout-menu {
+        --menu-hover-bg: var(--surface-sunken);
+    }
+
+    [data-theme="dark"] .auth-body {
+        --auth-placeholder: #7F8894;
+        --auth-shape: #2A4168;
+        background: var(--bg);
+    }
+
+    [data-theme="dark"] .st-page {
+        --st-muted: #98A1AC;
+        --st-input-border: var(--line-input);
+        --st-shadow: var(--shadow-card);
+    }
+
+    [data-theme="dark"] .dm {
+        --dm-open: #37517C;
+        --dm-bar: #3F639C;
+        --dm-arrive: #24503B;
+    }
+
+    [data-theme="dark"] .swal-container {
+        --swal-backdrop: rgba(0, 0, 0, 0.6);
+        --swal-title-color: var(--text-heading);
+        --swal-text-color: var(--text-body);
+    }
+
+    [data-theme="dark"] .alert-info {
+        --alert-bg: #16343C;
+        --alert-color: #86CFE0;
+    }
+
+    [data-theme="dark"] .alert-dark {
+        --alert-bg: #343A44;
+        --alert-color: #E6E9ED;
+    }
+
+    [data-theme="dark"] :is(.btn-primary, .btn-danger, .btn-success) {
+        --btn-shadow: none;
+    }
+
+    [data-theme="dark"] .btn-ghost {
+        --btn-hover-border: var(--border-hover);
+    }
+
+    [data-theme="dark"] .st-btn-primary {
+        --st-btn-shadow: none;
+    }
+
+    [data-theme="dark"] .dt-btn-primary {
+        --dt-btn-shadow: none;
+    }
+
+    [data-theme="dark"] .st-btn-outline-secondary {
+        --st-btn-color: var(--neutral-text);
+        --st-btn-border: var(--line-strong);
+        --st-btn-hover-bg: #4A525E;
+    }
+
+    /* One colour per therapist: the tint and the text are mixed from it */
+    [data-theme="dark"] :is(.tc-0, .tc-1, .tc-2, .tc-3, .tc-4, .tc-5, .tc-6, .tc-7, .tc-8, .tc-9, .tc-other) {
+        --tc-soft: color-mix(in srgb, var(--tc) 24%, #1B1F25);
+        --tc-text: color-mix(in srgb, var(--tc) 40%, #FFFFFF);
+    }
+
+    [data-theme="dark"] .cal-swatch {
+        --tc: #98A1AC;
+        --tc-soft: #3A414B;
+    }
+
+    [data-theme="dark"] .cal-swatch.is-done {
+        background: #282D35;
+    }
+
+    /* ---- The white logo: the blue one is lost on a dark surface ---- */
+    [data-theme="dark"] img[src*="physiolink_logo.svg"] {
+        content: url("../images/physiolink_logo_white.svg");
+    }
+
+    /* ---- Switches keep a white thumb ---- */
+    [data-theme="dark"] :is(.active-switch-thumb, .st-toggle-thumb) {
+        background: #FFFFFF;
+    }
+
+    /* ---- Overlays ---- */
+    [data-theme="dark"] :is(.modal-overlay, .idle-lock, .layout-overlay) {
+        background: rgba(0, 0, 0, 0.6);
+    }
+
+    /* ---- Big blocks of brand blue are quieter ---- */
+    [data-theme="dark"] .dm-hero {
+        background: #143566;
+    }
+
+    /* ---- Form controls ---- */
+    [data-theme="dark"] :is(select.form-input, select.input, .select, .filter-select, .dt-select) {
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A3ABB6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+    }
+
+    [data-theme="dark"] .st-select {
+        background-image: url('data:image/svg+xml,%3csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" fill="none"%3e%3cpath d="M10.9999 12.0743L15.5374 7.53676L16.8336 8.83292L10.9999 14.6666L5.16626 8.83292L6.46243 7.53676L10.9999 12.0743Z" fill="%23A3ABB6"/%3e%3c/svg%3e');
+    }
+
+    [data-theme="dark"] .st-input:disabled {
+        background-color: var(--hover-tint);
+        border-color: var(--line-input);
+    }
+
+    [data-theme="dark"] .st-toggle:hover {
+        background: #59626E;
+    }
+
+    [data-theme="dark"] .st-toggle[aria-checked="true"]:hover {
+        background: var(--primary-hover);
+    }
+
+    /* Tom Select's own stylesheet loads after this one and is white */
+    [data-theme="dark"] .ts-dropdown,
+    [data-theme="dark"] .ts-dropdown .optgroup-header {
+        background: var(--surface) !important;
+        color: var(--text-primary) !important;
+    }
+
+    /* ---- Segmented control: the open section is lighter than its track ---- */
+    [data-theme="dark"] .cn-tabs {
+        background: var(--surface-sunken);
+    }
+
+    [data-theme="dark"] .cn-tab:hover {
+        background: var(--hover-tint);
+    }
+
+    [data-theme="dark"] .cn-tab.active {
+        background: #363D47;
+        box-shadow: none;
+    }
+
+    /* ---- Small text on a fixed colour ---- */
+    [data-theme="dark"] .pp-lock {
+        color: var(--warning-text);
+    }
+
+    [data-theme="dark"] .pp-tile:disabled .pp-avatar {
+        border-color: var(--border-hover);
+    }
+
+    [data-theme="dark"] .pin-key:disabled {
+        color: var(--text-disabled);
+    }
+
+    [data-theme="dark"] .dt-input::placeholder {
+        color: #8A93A0;
+    }
+
+    [data-theme="dark"] :is(.cal-mini-day.is-outside, .cal-cell.is-outside .cal-daynum) {
+        color: #949DA9;
+    }
+
+    [data-theme="dark"] .cal-event.is-closed {
+        color: var(--neutral-text);
+    }
+
+    [data-theme="dark"] .swal-btn-cancel,
+    [data-theme="dark"] .swal-credential dt,
+    [data-theme="dark"] .swal-note {
+        color: var(--text-secondary);
+    }
+
+    [data-theme="dark"] .swal-btn {
+        box-shadow: none;
+    }
+
+    [data-theme="dark"] .swal-credentials {
+        background: var(--surface-sunken);
+    }
+
+    /* ---- The muscle drawing, dimmed so the red still stands out ---- */
+    [data-theme="dark"] .bodymap-outline {
+        fill: #3A414B;
+    }
+
+    [data-theme="dark"] .bodymap-body {
+        fill: #6B7480;
+    }
+
+    [data-theme="dark"] .bodymap-muscle:not(.is-on) {
+        fill: #9BA3AE;
+    }
+
+    /* ---- Paper stays paper: the letterhead as it prints ---- */
+    [data-theme="dark"] .st-letterhead {
+        background: #FFFFFF;
+    }
 }

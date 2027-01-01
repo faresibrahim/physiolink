@@ -12,7 +12,8 @@ namespace PhysioLink.AdminPanel.Controllers;
 // Settings. The owner's tabs: Clinic (details and letterhead logo, both printed on
 // clinical notes, and the working hours the schedule is built on), Security (therapist PINs, the management password and the clinic's
 // shared login) and Language (posts to LanguageController.Set). A therapist's: My PIN and Language.
-// Every profile also has My profile: the picture on its tile in the picker.
+// Every profile also has My profile (the picture on its tile in the picker) and Appearance
+// (light or dark, for this browser).
 // Plain form posts, each redirecting back to its tab, except one's own PIN or password,
 // which posts to ProfilePickerController.ChangeSecret.
 [Authorize]
@@ -144,6 +145,19 @@ public class SettingsController : BaseController
     // GET /Settings/Language
     [HttpGet]
     public IActionResult Language() => View(BuildAccount());
+
+    // GET /Settings/Appearance
+    [HttpGet]
+    public IActionResult Appearance() => View();
+
+    // POST /Settings/SetAppearance — light, dark or the device's own, for this browser.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetAppearance(string? theme)
+    {
+        PanelTheme.Remember(Response, theme, Request.IsHttps);
+        return RedirectToAction(nameof(Appearance));
+    }
 
     // A form shown again after a failed post keeps the post's URL, so reloading
     // it sends a GET there: send that to the right tab instead of a 405.

@@ -15,7 +15,7 @@
 .swal-container {
   /* ----- theme (Sneat) ----- */
   --swal-font: inherit;
-  --swal-bg: #fff;
+  --swal-bg: var(--surface, #fff);
   --swal-backdrop: rgba(0, 0, 0, 0.4);
   --swal-title-color: #566a7f;
   --swal-text-color: #566a7f;
@@ -474,7 +474,7 @@
   padding: 0.75em 1em;
 }
 .swal-credential + .swal-credential {
-  border-top: 1px solid #e4e6e8;
+  border-top: 1px solid var(--line);
 }
 .swal-credential dt {
   color: #8592a3;
@@ -483,7 +483,7 @@
 }
 .swal-credential dd {
   margin: 0;
-  color: #384551;
+  color: var(--text-heading);
   font-weight: 600;
   overflow-wrap: anywhere;
   user-select: all;
@@ -503,8 +503,8 @@
   line-height: 1.5;
 }
 .swal-pill-inactive {
-  background: #ebeef0;
-  color: #646e78;
+  background: var(--neutral-soft);
+  color: var(--text-body);
 }
 .swal-note {
   margin: 0.875em 0 0;
