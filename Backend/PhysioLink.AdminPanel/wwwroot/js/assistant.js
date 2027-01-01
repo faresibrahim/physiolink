@@ -1227,7 +1227,9 @@
             return new Promise(function (resolve, reject) {
                 mine.end = resolve;
                 // Kept on mine: Chromium forgets the events of one nothing refers to.
-                var u = mine.utterance = new SpeechSynthesisUtterance(sentence);
+                var u = mine.utterance = new SpeechSynthesisUtterance(
+                    // "SEE-na", not "SIGH-na".
+                    sentence.replace(/\bSina\b/gi, 'Seena'));
                 u.voice = voice;
                 u.lang = voice.lang;
                 u.onend = resolve;
