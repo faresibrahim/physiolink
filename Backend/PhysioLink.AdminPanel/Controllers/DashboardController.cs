@@ -11,10 +11,12 @@ namespace PhysioLink.AdminPanel.Controllers
     public class DashboardController : BaseController
     {
         private readonly ApiClient _apiClient;
+        private readonly PendingRequests _requests;
         private readonly IConfiguration _configuration;
-        public DashboardController(ApiClient apiClient, IConfiguration configuration)
+        public DashboardController(ApiClient apiClient, PendingRequests requests, IConfiguration configuration)
         {
             _apiClient = apiClient;
+            _requests = requests;
             _configuration = configuration;
         }
 
@@ -24,9 +26,21 @@ namespace PhysioLink.AdminPanel.Controllers
             ViewData["Title"] = "Dashboard";
             var viewModel = new DashboardViewModel();
 
-            var dashboard          = await _apiClient.GetDashboardStatsAsync();
-            var appointments       = await _apiClient.GetUpcomingAppointmentsAsync(5);
-            var recentPatients     = await _apiClient.GetRecentPatientsAsync(5);
+            // DashboardDesign=Classic (appsettings or environment variable) brings back
+            // the previous dashboard, Index.cshtml, without a code change.
+            var classic = string.Equals(_configuration["DashboardDesign"], "Classic", StringComparison.OrdinalIgnoreCase);
+
+            // Asked for together, so the page waits for the slowest answer and not for their sum.
+            var dashboardTask    = _apiClient.GetDashboardStatsAsync();
+            var appointmentsTask = _apiClient.GetUpcomingAppointmentsAsync(5);
+            var patientsTask     = _apiClient.GetRecentPatientsAsync(5);
+            var insightsTask     = classic ? null : _apiClient.GetDashboardInsightsAsync();
+            var requestsTask     = classic ? null : _requests.GetAsync();
+            await Task.WhenAll(new Task?[] { dashboardTask, appointmentsTask, patientsTask, insightsTask, requestsTask }.OfType<Task>());
+
+            var dashboard      = await dashboardTask;
+            var appointments   = await appointmentsTask;
+            var recentPatients = await patientsTask;
 
             if (dashboard != null)
             {
@@ -39,13 +53,11 @@ namespace PhysioLink.AdminPanel.Controllers
             viewModel.UpcomingAppointments = appointments?.Items ?? [];
             viewModel.RecentPatients       = recentPatients?.Items ?? [];
 
-            // DashboardDesign=Classic (appsettings or environment variable) brings back
-            // the previous dashboard, Index.cshtml, without a code change.
-            if (string.Equals(_configuration["DashboardDesign"], "Classic", StringComparison.OrdinalIgnoreCase))
+            if (insightsTask == null || requestsTask == null)
                 return View(viewModel);
 
-            viewModel.Insights        = await _apiClient.GetDashboardInsightsAsync();
-            viewModel.PendingRequests = await _apiClient.GetAppointmentRequestsAsync(null) ?? [];
+            viewModel.Insights        = await insightsTask;
+            viewModel.PendingRequests = await requestsTask ?? [];
 
             return View("Modern", viewModel);
         }

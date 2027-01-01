@@ -151,6 +151,7 @@
     // Page toasts: success fades on its own, errors wait to be dismissed.
     function initToasts() {
         var success = document.getElementById('pl-toast-success');
+        confirmPost(success);
         if (success) {
             window.setTimeout(function () {
                 success.style.opacity = '0';
@@ -243,6 +244,72 @@
 
         window.addEventListener('resize', function () { close(false); });
         window.addEventListener('scroll', function () { close(false); }, true);
+        return close;
+    }
+
+    // ---- Pulse to confirm ------------------------------------------------------
+    // Once the server has said yes, the button that was pressed turns green with a tick,
+    // beats once and goes back (PULSE TO CONFIRM in physiolink.css). Never on the click
+    // itself, and never for Delete, Reject or Cancel.
+    var PULSE_SEEN_MS = 650;
+    var PULSE_HOLD_MS = 1400;
+    var FADE_MS = 200; // the icon crossfades in physiolink.css
+    var PULSE_KEY = 'pl-pulse';
+    var PULSES = '.btn-primary, .btn-success, .st-btn-primary, .dt-btn-primary, [data-pulse]';
+
+    // Resolves when the beat has been seen, for a caller that then closes or leaves.
+    function pulse(el) {
+        window.clearTimeout(el.plPulseTimer);
+        el.classList.remove('is-confirmed', 'is-settling');
+        void el.offsetWidth; // so a second save in a row beats again
+        el.classList.add('is-confirmed');
+        el.plPulseTimer = window.setTimeout(function () {
+            el.classList.remove('is-confirmed');
+            if (!el.matches('button')) return;
+            el.classList.add('is-settling');
+            el.plPulseTimer = window.setTimeout(function () { el.classList.remove('is-settling'); }, FADE_MS);
+        }, PULSE_HOLD_MS);
+        return new Promise(function (resolve) { window.setTimeout(resolve, PULSE_SEEN_MS); });
+    }
+
+    // Most saves post a form and come back on a new page, so the form is remembered across
+    // the reload: its action and the ids it posts (two rows can share an action).
+    function formKey(form) {
+        var ids = Array.prototype.filter.call(form.elements, function (el) {
+            return el.type === 'hidden' && /id$/i.test(el.name);
+        }).map(function (el) { return el.value; });
+        return [form.getAttribute('action') || location.pathname].concat(ids).join('|');
+    }
+
+    function rememberPost(form, button) {
+        if (!button.matches(PULSES)) return;
+        try { window.sessionStorage.setItem(PULSE_KEY, formKey(form)); } catch (e) { /* storage blocked */ }
+    }
+
+    function inView(el) {
+        var r = el.getClientRects()[0];
+        return !!r && r.top >= 0 && r.bottom <= window.innerHeight;
+    }
+
+    // The page after the post. No success message means it failed: nothing pulses. When the
+    // button is gone (its dialog closed) or scrolled away, the message pulses instead.
+    function confirmPost(message) {
+        var key = null;
+        try {
+            key = window.sessionStorage.getItem(PULSE_KEY);
+            window.sessionStorage.removeItem(PULSE_KEY);
+        } catch (e) { /* storage blocked */ }
+        if (!key || !message) return;
+
+        var button = null;
+        Array.prototype.forEach.call(document.forms, function (form) {
+            if (button || formKey(form) !== key) return;
+            button = Array.prototype.filter.call(form.elements, function (el) {
+                return el.type === 'submit' && el.matches(PULSES) && inView(el);
+            })[0] || null;
+        });
+        // A moment for the eye to land on the new page.
+        window.setTimeout(function () { pulse(button || message); }, 200);
     }
 
     if (document.readyState === 'loading') {
@@ -250,11 +317,245 @@
     } else {
         initToasts();
     }
-    initRowMenus();
+    var closeRowMenu = initRowMenus();
+    initRubberBand();
+    initPageProgress();
+    initMenuPreload();
+
+    // ---- Rubber band -----------------------------------------------------------
+    // A list (or the page) wheeled past its end gives a little, less the further it is
+    // pulled, then springs back. Works on anything that scrolls, with nothing to add to it.
+    // Mouse wheel only: touchscreens and touchpads are left to the browser, which has its
+    // own bounce on most devices, and two at once would fight.
+    function initRubberBand() {
+        var GIVE = 0.35;      // how easily it stretches
+        var LIMIT = 120;      // px it can approach and never reach (less in a short list)
+        var HOLD_MS = 90;     // after the last notch, before it lets go
+        var LATCH_MS = 500;   // browsers keep one wheel gesture on the box it began in
+
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var root = document.scrollingElement || document.documentElement;
+        var page = document.querySelector('.main > .screens');
+        var bands = new Map(); // box -> { axis, pull, at, until, moved }
+        var frame = 0;
+        var frameAt = 0;
+        var touchpadAt = -Infinity;
+        var last = { time: -Infinity, box: null, axis: '', dir: 0, dest: 0, over: 0 };
+
+        // Where a box is scrolled to, and the two ends (right to left, x runs from -max to 0).
+        function reach(box, axis) {
+            if (axis === 'y') return { pos: box.scrollTop, min: 0, max: box.scrollHeight - box.clientHeight };
+            var max = box.scrollWidth - box.clientWidth;
+            var rtl = window.getComputedStyle(box).direction === 'rtl';
+            return { pos: box.scrollLeft, min: rtl ? -max : 0, max: rtl ? 0 : max };
+        }
+
+        // Positions are fractional on zoomed screens, so within a pixel counts as the end.
+        function atEnd(box, axis, dir) {
+            var r = reach(box, axis);
+            return dir > 0 ? r.max - r.pos <= 1 : r.pos - r.min <= 1;
+        }
+
+        function scrolls(box, axis) {
+            var r = reach(box, axis);
+            return r.max - r.min > 1;
+        }
+
+        // The box this wheel turn belongs to: the nearest that can still move, or that keeps
+        // its scrolling to itself. Everything at its end: the nearest one.
+        function findBox(target, axis, dir) {
+            var nearest = null;
+            for (var el = target; el && el !== document.body && el !== root; el = el.parentElement) {
+                if (!scrolls(el, axis)) continue;
+                var style = window.getComputedStyle(el);
+                if (!/auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)) continue;
+                var keeps = (axis === 'y' ? style.overscrollBehaviorY : style.overscrollBehaviorX) !== 'auto';
+                if (keeps || !atEnd(el, axis, dir)) return el;
+                nearest = nearest || el;
+            }
+            // Behind an open dialog the page does not scroll.
+            var locked = window.getComputedStyle(document.body).overflowY === 'hidden';
+            if (locked || !scrolls(root, axis)) return nearest;
+            return atEnd(root, axis, dir) ? nearest || root : root;
+        }
+
+        function stretch(pull, size) {
+            var limit = Math.min(size * GIVE, LIMIT);
+            return Math.sign(pull) * limit * (1 - 1 / (Math.abs(pull) * GIVE / limit + 1));
+        }
+
+        function place(box, band) {
+            var parts = box === root ? [page] : Array.prototype.slice.call(box.children);
+            var value = band.axis === 'y' ? '0 ' + -band.at + 'px' : -band.at + 'px 0';
+            parts.forEach(function (el) {
+                el.style.translate = value;
+                band.moved.add(el);
+            });
+        }
+
+        function step(now) {
+            var dt = Math.max(0, Math.min(now - frameAt, 50)); // a frame can be stamped before the event
+            frameAt = now;
+            bands.forEach(function (band, box) {
+                if (now > band.until) band.pull = 0;
+                var size = band.axis === 'y' ? box.clientHeight : box.clientWidth;
+                var target = band.pull && size ? stretch(band.pull, size) : 0;
+                // Quick to follow the wheel, slower to come home.
+                band.at += (target - band.at) * (1 - Math.exp(-dt / (band.pull ? 45 : 110)));
+                if (!band.pull && Math.abs(band.at) < 0.3) {
+                    band.moved.forEach(function (el) { el.style.translate = ''; });
+                    bands.delete(box);
+                } else {
+                    place(box, band);
+                }
+            });
+            frame = bands.size ? window.requestAnimationFrame(step) : 0;
+        }
+
+        function pull(box, axis, px) {
+            if (box === root) {
+                // Moving the page would drag along anything pinned to the window inside it.
+                if (!page || page.querySelector('.cn-toast:not([hidden]), .cn-bodymap-tip:not([hidden])')) return;
+                closeRowMenu(false);
+            }
+            var band = bands.get(box);
+            if (!band) {
+                band = { axis: axis, pull: 0, at: 0, until: 0, moved: new Set() };
+                bands.set(box, band);
+            }
+            if (band.axis !== axis) return;
+            band.pull = band.pull * px < 0 ? px : Math.max(-400, Math.min(400, band.pull + px));
+            band.until = window.performance.now() + HOLD_MS;
+            if (!frame) {
+                frameAt = window.performance.now();
+                frame = window.requestAnimationFrame(step);
+            }
+        }
+
+        window.addEventListener('wheel', function (e) {
+            if (calm.matches || e.ctrlKey || e.defaultPrevented) return;
+            var lines = e.deltaMode === 1;
+            var now = window.performance.now();
+            var axis = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 'x' : 'y';
+            var delta = (axis === 'x' && e.deltaX || e.deltaY) * (lines ? 33 : 1);
+            if (!delta) return;
+
+            // A wheel turns in whole notches of 120; a touchpad sends whatever it likes.
+            var notch = axis === 'x' && e.wheelDeltaX || e.wheelDeltaY;
+            if (!lines && notch % 120 !== 0) touchpadAt = now;
+            if (now - touchpadAt < LATCH_MS) return;
+
+            var dir = Math.sign(delta);
+            var same = now - last.time < LATCH_MS && last.axis === axis && last.box && last.box.contains(e.target);
+            var box = same ? last.box : findBox(e.target, axis, dir);
+            if (!box) { last.box = null; return; }
+
+            // The browser glides to where the wheel sent it, so count from there, not from
+            // where the box is this instant.
+            var r = reach(box, axis);
+            var going = (same && last.dir === dir ? last.dest : r.pos) + delta;
+            var dest = Math.max(r.min, Math.min(r.max, going));
+            var over = going - dest;
+            var waiting = same && last.dir === dir ? last.over : 0;
+            last = { time: now, box: box, axis: axis, dir: dir, dest: dest, over: 0 };
+
+            var band = bands.get(box);
+            if (band && band.pull * dir < 0) band.pull = 0;
+            if (!over) return;
+            if (atEnd(box, axis, dir)) pull(box, axis, over + waiting);
+            else last.over = over + waiting; // still gliding: give when it gets there
+        }, { passive: true });
+
+        window.addEventListener('scroll', function (e) {
+            if (!last.over || e.target !== (last.box === root ? document : last.box)) return;
+            if (!atEnd(last.box, last.axis, last.dir)) return;
+            if (window.performance.now() - last.time < LATCH_MS) pull(last.box, last.axis, last.over);
+            last.over = 0;
+        }, { capture: true, passive: true });
+    }
+
+    // ---- Moving between pages ----------------------------------------------------
+    // People lose their thread after about 400ms without an answer (the Doherty threshold).
+    // A page that takes longer than this shows a thin line along the top until it arrives;
+    // a quick one never flashes it.
+    var PROGRESS_AFTER_MS = 300;
+
+    // beforeunload, because it also hears form.submit() and location.href. It hears links
+    // that leave the page where it is too: mailto:, and downloads, marked [data-download].
+    function initPageProgress() {
+        var line = null;
+        var timer = 0;
+        var staying = false;
+
+        function clear() {
+            window.clearTimeout(timer);
+            if (line) line.remove();
+            line = null;
+        }
+
+        document.addEventListener('click', function (e) {
+            var link = e.target.closest('a[href]');
+            staying = !!link && (link.hasAttribute('data-download') || !/^https?:$/.test(link.protocol));
+        }, true);
+
+        window.addEventListener('beforeunload', function (e) {
+            if (staying) return;
+            clear();
+            timer = window.setTimeout(function () {
+                // The user was asked about unsaved work, or a button already shows its spinner.
+                if (e.defaultPrevented || document.querySelector('.is-loading')) return;
+                line = document.createElement('div');
+                line.className = 'page-progress';
+                line.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(line);
+                timer = window.setTimeout(clear, 30000); // stopped from the browser's toolbar
+            }, PROGRESS_AFTER_MS);
+        });
+
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clear(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) clear(); });
+    }
+
+    // Resting the mouse on a menu link fetches its page, so the click has little left to wait
+    // for. The browser keeps it in memory only (speculation rules; browsers without them load
+    // on the click as before). Dropped on leaving the link or after a few seconds: a page
+    // kept longer could show a booking list from before somebody changed it.
+    function initMenuPreload() {
+        var REST_MS = 80;
+        var FRESH_MS = 10000;
+
+        if (!window.HTMLScriptElement.supports || !window.HTMLScriptElement.supports('speculationrules')) return;
+        var menu = document.getElementById('layout-menu');
+        if (!menu) return;
+
+        var rules = null;
+        var timer = 0;
+
+        function drop() {
+            window.clearTimeout(timer);
+            if (rules) rules.remove();
+            rules = null;
+        }
+
+        Array.prototype.forEach.call(menu.querySelectorAll('a.menu-link[href]'), function (link) {
+            link.addEventListener('pointerenter', function (e) {
+                if (e.pointerType !== 'mouse' || link.href === location.href) return;
+                drop();
+                timer = window.setTimeout(function () {
+                    rules = document.createElement('script');
+                    rules.type = 'speculationrules';
+                    rules.textContent = JSON.stringify({ prefetch: [{ urls: [link.href], eagerness: 'immediate' }] });
+                    document.head.appendChild(rules);
+                    timer = window.setTimeout(drop, FRESH_MS);
+                }, REST_MS);
+            });
+            link.addEventListener('pointerleave', drop);
+        });
+    }
 
     // ---- Loading state for buttons -------------------------------------------
-    // start(el) disables a button, hides its icon and prepends a small spinner;
-    // the returned function undoes it. A trigger that sits inside a "⋮" row menu
+    // start(el) disables a button and shows a small spinner, in place of its icon if it
+    // has one (the two crossfade); the returned function undoes it. A trigger that sits inside a "⋮" row menu
     // (already closed by the time it runs) passes the busy state to the menu's
     // own button, which is where focus went back to.
     function busyTarget(el) {
@@ -266,6 +567,19 @@
         return el;
     }
 
+    // Lays the spinner over the button's icon. False when there is no icon to cover.
+    function coverIcon(el, spinner) {
+        var icon = el.querySelector(':scope > svg');
+        var at = icon && icon.getBoundingClientRect();
+        if (!at || !at.width) return false;
+        if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        var box = el.getBoundingClientRect();
+        spinner.classList.add('spinner-over');
+        spinner.style.left = (at.left - box.left - el.clientLeft + (at.width - 16) / 2) + 'px';
+        spinner.style.top = (at.top - box.top - el.clientTop + (at.height - 16) / 2) + 'px';
+        return true;
+    }
+
     function startLoading(el) {
         el = busyTarget(el);
         if (!el || el.classList.contains('is-loading')) return function () { };
@@ -274,13 +588,19 @@
         var spinner = document.createElement('span');
         spinner.className = 'spinner spinner-sm';
         spinner.setAttribute('aria-hidden', 'true');
+        var covers = coverIcon(el, spinner);
         el.insertBefore(spinner, el.firstChild);
         var wasDisabled = el.disabled;
         if ('disabled' in el) el.disabled = true;
         return function stop() {
             el.classList.remove('is-loading');
             el.removeAttribute('aria-busy');
-            if (spinner.parentNode) spinner.parentNode.removeChild(spinner);
+            if (covers) {
+                spinner.classList.add('is-leaving');
+                window.setTimeout(function () { spinner.remove(); }, FADE_MS);
+            } else {
+                spinner.remove();
+            }
             if ('disabled' in el) el.disabled = wasDisabled;
         };
     }
@@ -297,6 +617,7 @@
         if (form.hasAttribute('data-no-loading')) return;
         var button = e.submitter || form.querySelector('[type="submit"]');
         if (!button) return;
+        rememberPost(form, button);
         window.setTimeout(function () { startLoading(button); }, 0);
     });
 
@@ -345,6 +666,7 @@
         closed: onModalClose
     };
     window.plLoading = { start: startLoading };
+    window.plConfirm = { pulse: pulse };
     window.plForm = {
         setFieldError: setFieldError,
         clearErrors: clearErrors,

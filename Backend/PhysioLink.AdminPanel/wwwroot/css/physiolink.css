@@ -16,6 +16,16 @@
    · 12-column content grid across breakpoints, 24px gutters
    · Motion is limited to short CSS transitions; all of it honours
      prefers-reduced-motion
+   · Pulse to confirm: when a save has worked, the button that was pressed turns
+     green with a tick and beats once. Only after the server says yes, only once,
+     and never for Delete, Reject or Cancel (see PULSE TO CONFIRM)
+   · An icon that changes into another crossfades with a slight blur, it never
+     snaps: put both in the button and add .icon-swap (see ICON SWAP)
+   · A list never stops dead: past its end it gives a little and springs back
+     (Rubber band in site.js, automatic). A list that opens over the page also
+     needs overscroll-behavior: contain, or the page behind it scrolls instead
+   · Nothing waits in silence for more than 400ms (the Doherty threshold): a button
+     shows its spinner, a page change the line in PAGE PROGRESS
    ============================================================================= */
 
 :root {
@@ -3376,15 +3386,6 @@ textarea.input {
     cursor: pointer;
 }
 
-    .auth-password-toggle .icon-shown,
-    .auth-password-toggle[aria-pressed="true"] .icon-hidden {
-        display: none;
-    }
-
-    .auth-password-toggle[aria-pressed="true"] .icon-shown {
-        display: block;
-    }
-
 .auth-row {
     display: flex;
     align-items: center;
@@ -4379,8 +4380,9 @@ textarea.input {
    circle with one transparent side, in the current text colour. Sizes: sm 16px,
    default 32px, lg 48px. Screen readers get "busy" from aria-busy on the
    element, or a .visually-hidden label next to the spinner.
-   Buttons: site.js / login.js add .is-loading, which hides the button icon,
-   prepends a small spinner and disables the button until the page moves on.
+   Buttons: site.js / login.js add .is-loading and a small spinner, and disable
+   the button until the page moves on. A button with an icon gets the spinner on
+   top of it (.spinner-over) and the two crossfade, so its width stays put.
    ============================================================================= */
 
 .spinner {
@@ -4422,8 +4424,34 @@ textarea.input {
 }
 
     .is-loading > svg {
-        display: none;
+        opacity: 0;
+        filter: blur(4px);
     }
+
+    .btn > svg,
+    .st-btn > svg,
+    .dt-btn > svg,
+    .dt-menu-toggle > svg,
+    .icon-btn > svg {
+        transition: opacity 200ms ease-out, filter 200ms ease-out;
+    }
+
+    .spinner-over {
+        position: absolute;
+        transition: opacity 200ms ease-out, filter 200ms ease-out;
+    }
+
+        .spinner-over.is-leaving {
+            opacity: 0;
+            filter: blur(4px);
+        }
+
+@starting-style {
+    .spinner-over {
+        opacity: 0;
+        filter: blur(4px);
+    }
+}
 
     /* Buttons that are not flex containers (login) need their own gap */
     .auth-submit > .spinner {
@@ -4559,6 +4587,7 @@ textarea.input {
 
     .ts-dropdown .ts-dropdown-content {
         max-height: 224px;
+        overscroll-behavior: contain;
     }
 
     .ts-dropdown .option {
@@ -4644,6 +4673,7 @@ textarea.input {
     z-index: 20;
     max-height: 320px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0 0 var(--space-1);
     border: 1px solid var(--divider);
     border-radius: var(--radius-sm);
@@ -9701,17 +9731,6 @@ body.assistant-wide {
     height: 40px;
 }
 
-.assistant-expand-off,
-.assistant.is-wide .assistant-expand-on,
-[aria-pressed="true"] > .assistant-speaker-off,
-[aria-pressed="false"] > .assistant-speaker-on {
-    display: none;
-}
-
-.assistant.is-wide .assistant-expand-off {
-    display: block;
-}
-
 /* ---- Conversation ---- */
 .assistant-body {
     flex: 1;
@@ -10152,15 +10171,6 @@ body.assistant-wide {
         background: var(--divider-soft);
         color: var(--text-tertiary);
         cursor: default;
-    }
-
-    .assistant-send .assistant-stop-icon,
-    .assistant-send.is-stop .assistant-send-icon {
-        display: none;
-    }
-
-    .assistant-send.is-stop .assistant-stop-icon {
-        display: block;
     }
 
 /* Voice: the language it listens in, then the mic. Red only while it listens. */
@@ -11291,4 +11301,140 @@ body.assistant-wide {
         flex-direction: column;
         align-items: flex-end;
     }
+}
+
+/* =============================================================================
+   ICON SWAP — a button whose icon changes (show / hide password, send / stop,
+   copy / copied). Both icons sit in the button, one on top of the other: the
+   first is the resting one, the second shows while the button is
+   aria-pressed="true" or .is-on. They crossfade through a slight blur.
+   ============================================================================= */
+
+.icon-swap {
+    position: relative;
+}
+
+    .icon-swap > svg {
+        transition: opacity 200ms ease-out, filter 200ms ease-out, scale 200ms ease-out;
+    }
+
+    .icon-swap > svg + svg {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+    }
+
+    .icon-swap:is([aria-pressed="true"], .is-on) > svg:first-child,
+    .icon-swap:not([aria-pressed="true"], .is-on) > svg + svg {
+        opacity: 0;
+        filter: blur(4px);
+        scale: 0.7;
+    }
+
+/* =============================================================================
+   PAGE PROGRESS — the line along the top while the next page is on its way
+   (Moving between pages in site.js). It slows down and never gets to the end:
+   the new page replaces it.
+   ============================================================================= */
+
+.page-progress {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 300;
+    height: 3px;
+    background: var(--primary);
+    transform-origin: left;
+    pointer-events: none;
+    animation: page-progress 15s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+[dir="rtl"] .page-progress {
+    transform-origin: right;
+}
+
+@keyframes page-progress {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(0.9); }
+}
+
+/* =============================================================================
+   PULSE TO CONFIRM — plConfirm.pulse(el) in site.js adds .is-confirmed for a
+   moment once a save has worked. The label hides behind a centred tick rather
+   than making room for it, so the button keeps its width. Last in the file: it
+   has to win over each button family's own :hover and :disabled.
+   ============================================================================= */
+
+.btn.is-confirmed,
+.st-btn.is-confirmed,
+.dt-btn.is-confirmed {
+    position: relative;
+    border-color: var(--success-strong);
+    background: var(--success-strong);
+    color: transparent;
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+    animation: confirm-beat 450ms ease-out;
+}
+
+    .is-confirmed::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        pointer-events: none;
+        animation: confirm-ring 650ms ease-out;
+    }
+
+    /* The tick leaves as it came, while the label fades back in */
+    .is-settling {
+        position: relative;
+    }
+
+    .is-settling::after,
+    .btn.is-confirmed::after,
+    .st-btn.is-confirmed::after,
+    .dt-btn.is-confirmed::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 18px no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 18px no-repeat;
+        animation: confirm-tick 250ms ease-out;
+    }
+
+    .is-settling::after {
+        animation: confirm-tick-out 200ms ease-out forwards;
+    }
+
+/* The success message, when the button is no longer on the page */
+.alert.is-confirmed {
+    animation: confirm-message 900ms ease-out;
+}
+
+@keyframes confirm-beat {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.07); }
+    100% { transform: scale(1); }
+}
+
+@keyframes confirm-ring {
+    from { box-shadow: 0 0 0 0 rgba(44, 122, 79, 0.5); }
+    to   { box-shadow: 0 0 0 12px rgba(44, 122, 79, 0); }
+}
+
+@keyframes confirm-tick {
+    from { opacity: 0; filter: blur(4px); transform: scale(0.5); }
+    to   { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+
+@keyframes confirm-tick-out {
+    from { opacity: 1; filter: blur(0); }
+    to   { opacity: 0; filter: blur(4px); }
+}
+
+@keyframes confirm-message {
+    0%, 30% { background: var(--success-strong); border-color: var(--success-strong); color: #fff; }
 }
