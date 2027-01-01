@@ -26,9 +26,12 @@ namespace PhysioLink.API.RateLimiting;
 /// header (<see cref="InternalApiKeyHeader"/>) and is exempted entirely.
 ///
 /// IP note: behind a reverse proxy (Railway / Docker) the socket address is the
-/// proxy for every request, so we read the left-most <c>X-Forwarded-For</c> entry
-/// first. That header is client-supplied and spoofable — adequate for coarse abuse
-/// protection, not a hard security boundary.
+/// proxy for every request, so we read the client IP from <c>X-Forwarded-For</c>.
+/// The header is a chain appended left-to-right as the request crosses each proxy,
+/// so the LEFT-most entry is client-supplied and trivially spoofable (rotating it
+/// would defeat per-IP limits). We take the RIGHT-most entry instead — the address
+/// our own trusted edge (Railway) actually saw and appended — which a forged header
+/// can't control. Assumes a single trusted proxy hop in front of the app.
 /// </summary>
 public static class RateLimitingExtensions
 {
@@ -181,12 +184,14 @@ public static class RateLimitingExtensions
         var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(forwardedFor))
         {
-            // X-Forwarded-For may be a comma-separated chain; the original client is left-most.
-            var first = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                                    .FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(first))
+            // The chain is client, proxy1, proxy2, … appended left-to-right. The left-most
+            // entry is attacker-controlled; the right-most is the one our trusted edge
+            // appended (the address it actually observed), so partition on that.
+            var last = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                   .LastOrDefault();
+            if (!string.IsNullOrWhiteSpace(last))
             {
-                return first;
+                return last;
             }
         }
 
