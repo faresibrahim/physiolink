@@ -92,6 +92,24 @@ public class AssistantSpeechTests
     }
 
     [Theory]
+    [InlineData("Hello, I'm Sina.", true)]
+    [InlineData("مرحبا، أنا سينا.", false)]   // already right in Arabic
+    public async Task Speechify_is_told_how_to_say_her_name_in_English(string text, bool told)
+    {
+        var provider = new StubProvider();
+        var client = new SpeechifySpeechClient(new HttpClient(provider), new SpeechifyKey("test-key"),
+            Options.Create(new AssistantOptions()));
+
+        await client.SpeakAsync(text, default);
+
+        var list = System.Text.Json.JsonDocument.Parse(provider.Body).RootElement.GetProperty("pronunciations");
+        Assert.Equal(told ? 1 : 0, list.GetArrayLength());
+        if (!told) return;
+        Assert.Equal("Sina", list[0].GetProperty("text").GetString());
+        Assert.Equal("s ˈiː n ə", list[0].GetProperty("ipa").GetString());
+    }
+
+    [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.PaymentRequired)]   // the month's free characters are used up
     [InlineData(HttpStatusCode.TooManyRequests)]
