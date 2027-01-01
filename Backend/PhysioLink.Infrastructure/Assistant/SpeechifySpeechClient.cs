@@ -17,6 +17,9 @@ public class SpeechifySpeechClient(HttpClient http, SpeechifyKey key, IOptions<A
     private const string Url = "https://api.speechify.ai/v1/audio/stream";
     private const string Model = "simba-3.5";   // the only one that speaks Arabic
 
+    // "SEE-na". Left to itself the English voice says "SIGH-na"; the Arabic is right already.
+    private static readonly object[] EnglishPronunciations = [new { text = "Sina", ipa = "s ˈiː n ə" }];
+
     public string Provider => "Speechify";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(key.Key);
@@ -37,7 +40,8 @@ public class SpeechifySpeechClient(HttpClient http, SpeechifyKey key, IOptions<A
             model = Model,
             language = arabic ? "ar" : "en",
             // Times and counts, which most answers have, as words.
-            options = new { text_normalization = true }
+            options = new { text_normalization = true },
+            pronunciations = arabic ? [] : EnglishPronunciations
         });
 
         // Read to the end here, so audio that breaks off is an error and is never played.
