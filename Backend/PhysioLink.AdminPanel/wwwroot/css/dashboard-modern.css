@@ -12,6 +12,8 @@
     --dm-on-hero: rgba(255, 255, 255, 0.84);
     --dm-line: rgba(255, 255, 255, 0.2);
     --dm-open: #B5D0F5;
+    --dm-bar: #7FAAE3;
+    --dm-arrive: #CDEBDB;
     --dm-gap: var(--space-3);
 }
 
@@ -45,8 +47,8 @@
 
 /* A row that arrived while the page was open */
 @keyframes dm-arrive {
-    0%   { opacity: 0; transform: translateY(-12px); background: #CDEBDB; }
-    12%  { opacity: 1; transform: none; background: #CDEBDB; }
+    0%   { opacity: 0; transform: translateY(-12px); background: var(--dm-arrive); }
+    12%  { opacity: 1; transform: none; background: var(--dm-arrive); }
     100% { background: transparent; }
 }
 
@@ -256,7 +258,7 @@
     margin: -10px calc(var(--space-2) * -1);
     padding: 10px var(--space-2);
     border-radius: var(--radius-sm);
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 500;
     line-height: 24px;
     white-space: nowrap;
@@ -458,7 +460,7 @@
     max-width: 24px;
     min-height: 4px;
     border-radius: 4px 4px 0 0;
-    background: #7FAAE3;
+    background: var(--dm-bar);
     transform-origin: bottom;
     animation: dm-grow-y 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -485,7 +487,7 @@
 }
 
 .dm-bar-today .dm-bar-day {
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 700;
 }
 
@@ -497,7 +499,7 @@
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
     background: var(--text-primary);
-    color: #fff;
+    color: var(--surface);
     font-size: var(--font-size-xs);
     white-space: nowrap;
     pointer-events: none;
@@ -699,7 +701,7 @@
 
 .dm-day-today .dm-day-name,
 .dm-day-today .dm-day-date {
-    color: var(--primary);
+    color: var(--primary-text);
     font-weight: 700;
 }
 
@@ -799,7 +801,7 @@
     height: 32px;
     border-radius: 50%;
     background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-text);
 }
 
     .dm-event-icon svg {

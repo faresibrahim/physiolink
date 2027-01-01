@@ -2824,4 +2824,22 @@
   <data name="Filters" xml:space="preserve">
     <value>عوامل التصفية</value>
   </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>المظهر</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>السمة</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>فاتح</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>داكن</value>
+  </data>
+  <data name="Same as this device" xml:space="preserve">
+    <value>مثل إعداد الجهاز</value>
+  </data>
+  <data name="Saved on this browser. Notes always print on white." xml:space="preserve">
+    <value>يُحفظ على هذا المتصفح. تُطبع الملاحظات دائمًا على خلفية بيضاء.</value>
+  </data>
 </root>

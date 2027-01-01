@@ -1,0 +1,17 @@
+@* In <head>, before the stylesheets, of every page that can be dark. Only needed when the
+   theme follows the device: the server can't know which one that is, and setting it here
+   happens before anything is drawn. *@
+@if (PanelTheme.Current(Context.Request) == PanelTheme.Device)
+{
+    <script>
+        (function () {
+            var dark = window.matchMedia('(prefers-color-scheme: dark)');
+            function apply() {
+                if (dark.matches) document.documentElement.setAttribute('data-theme', 'dark');
+                else document.documentElement.removeAttribute('data-theme');
+            }
+            apply();
+            dark.addEventListener('change', apply);
+        })();
+    </script>
+}

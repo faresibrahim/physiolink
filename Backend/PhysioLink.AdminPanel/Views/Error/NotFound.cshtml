@@ -2,10 +2,11 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(PanelLanguages.IsArabic ? "ar" : "en")" dir="@(PanelLanguages.IsArabic ? "rtl" : "ltr")">
+<html lang="@(PanelLanguages.IsArabic ? "ar" : "en")" dir="@(PanelLanguages.IsArabic ? "rtl" : "ltr")" data-theme="@PanelTheme.Attribute(Context.Request)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <partial name="_ThemeScript" />
     <meta name="robots" content="noindex" />
     <title>@L["Page not found"] - @L["PhysioLink Admin"]</title>
     <link rel="icon" type="image/svg+xml" href="~/images/physiolink_logo.svg" />

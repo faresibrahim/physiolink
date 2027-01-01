@@ -10,7 +10,7 @@ public class PageAccessTests
         ["/", "/Dashboard", "/Dashboard/Activity", "/Therapists", "/Therapists/Detail/" + Id, "/Settings", "/Settings/Security"];
 
     private static readonly string[] SharedPages =
-        ["/Patients", "/Appointments", "/Appointments/Requests", "/Appointments/History", "/Exercises", "/Settings/Language", "/Settings/Profile"];
+        ["/Patients", "/Appointments", "/Appointments/Requests", "/Appointments/History", "/Exercises", "/Settings/Language", "/Settings/Appearance", "/Settings/Profile"];
 
     private static readonly string[] TherapistPages = ["/Settings/Pin"];
 

@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["ActivePage"] = "Settings";
+    var current = PanelTheme.Current(Context.Request);
+}
+
+@* Settings → Appearance: light or dark, for this browser. *@
+<div class="st-page">
+    <partial name="_SettingsTabs" model="@("Appearance")" />
+
+    <section class="st-card" aria-labelledby="appearanceTitle">
+        <h2 class="st-card-header" id="appearanceTitle">@L["Appearance"]</h2>
+        <div class="st-card-body">
+            <form asp-action="SetAppearance" asp-controller="Settings" method="post">
+                <div class="st-grid">
+                    <div class="st-field">
+                        <label class="st-label" for="theme">@L["Theme"]</label>
+                        <select id="theme" name="theme" class="st-select">
+                            <option value="@PanelTheme.Light" selected="@(current == PanelTheme.Light)">@L["Light"]</option>
+                            <option value="@PanelTheme.Dark" selected="@(current == PanelTheme.Dark)">@L["Dark"]</option>
+                            <option value="@PanelTheme.Device" selected="@(current == PanelTheme.Device)">@L["Same as this device"]</option>
+                        </select>
+                        <span class="st-hint">@L["Saved on this browser. Notes always print on white."]</span>
+                    </div>
+                </div>
+
+                <div class="st-actions">
+                    <button type="submit" class="st-btn st-btn-primary">@L["Save Changes"]</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
