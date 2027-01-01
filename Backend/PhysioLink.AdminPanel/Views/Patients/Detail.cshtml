@@ -128,7 +128,7 @@
                         var remindedToday = Model.Patient.TherapistReminderSentOn == DateOnly.FromDateTime(ClinicTime.Today);
                         <form method="post" asp-action="SendExerciseReminder" asp-controller="Patients" asp-route-id="@Model.Patient.PatientId"
                               onsubmit="this.querySelector('button').disabled = true;">
-                            <button type="submit" class="dt-btn dt-btn-outline" disabled="@remindedToday">
+                            <button type="submit" class="dt-btn dt-btn-outline" data-pulse disabled="@remindedToday">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                                 @L[remindedToday ? "Reminder sent today" : "Send reminder"]
                             </button>
@@ -294,7 +294,7 @@
                             </div>
                             <div class="attachment-actions">
                                 <a class="icon-btn"
-                                   asp-action="DownloadAttachment" asp-controller="Patients"
+                                   asp-action="DownloadAttachment" asp-controller="Patients" data-download
                                    asp-route-patientId="@Model.Patient.PatientId"
                                    asp-route-attachmentId="@att.PatientAttachmentId"
                                    title="@L["Download"]" aria-label="@L["Download {0}", att.FileName]">

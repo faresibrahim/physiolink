@@ -357,12 +357,15 @@
                 }).then(function (res) {
                     if (res.status === 401) { window.location.reload(); return; }
                     return res.json().catch(function () { return {}; }).then(function (data) {
-                        stopLoading();
                         if (res.ok) {
-                            close();
-                            showToast(data.message || '');
+                            window.plConfirm.pulse(submit).then(function () {
+                                stopLoading();
+                                close();
+                                showToast(data.message || '');
+                            });
                             return;
                         }
+                        stopLoading();
                         var errors = data.errors || {};
                         var key = Object.keys(errors).filter(function (k) { return k.toLowerCase() === 'message'; })[0];
                         if (key) window.plForm.setFieldError(message, errors[key][0]);

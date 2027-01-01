@@ -8,11 +8,11 @@ namespace PhysioLink.AdminPanel.ViewComponents;
 // page; a failed/empty fetch degrades to a count of 0 (no badge).
 public class RequestsNavViewComponent : ViewComponent
 {
-    private readonly ApiClient _apiClient;
+    private readonly PendingRequests _requests;
 
-    public RequestsNavViewComponent(ApiClient apiClient)
+    public RequestsNavViewComponent(PendingRequests requests)
     {
-        _apiClient = apiClient;
+        _requests = requests;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
@@ -21,7 +21,7 @@ public class RequestsNavViewComponent : ViewComponent
         // expired session: the next click does that.
         try
         {
-            var requests = await _apiClient.GetAppointmentRequestsAsync(null);
+            var requests = await _requests.GetAsync();
             return View(requests?.Count ?? 0);
         }
         catch (SessionExpiredException)

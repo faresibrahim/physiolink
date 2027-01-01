@@ -736,8 +736,12 @@
         });
 
         document.getElementById('cnSaveNow').addEventListener('click', function () {
-            var stopLoading = window.plLoading.start(this);
-            saveNow().then(stopLoading, stopLoading);
+            var button = this;
+            var stopLoading = window.plLoading.start(button);
+            saveNow().then(function (saved) {
+                stopLoading();
+                if (saved) window.plConfirm.pulse(button);
+            }, stopLoading);
         });
 
         // The side panel starts closed below the form on narrow screens.
@@ -824,8 +828,9 @@
                 return post(cfg.urls.sign, JSON.stringify({ version: version }), false)
                     .then(function (res) {
                         if (res.ok && res.data.redirectUrl) {
-                            window.location.href = res.data.redirectUrl;
-                            return;
+                            return window.plConfirm.pulse(signSubmit).then(function () {
+                                window.location.href = res.data.redirectUrl;
+                            });
                         }
                         leaving = false;
                         stopLoading();

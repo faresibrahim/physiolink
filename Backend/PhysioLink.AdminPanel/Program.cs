@@ -20,6 +20,7 @@ builder.Services.AddControllersWithViews(options =>
     // Turns a dead session (ApiClient throws SessionExpiredException) into a clean
     // redirect to the picker or login page instead of a silently-empty view full of zeros.
     options.Filters.Add<SessionExpiredExceptionFilter>();
+    options.Filters.Add<LayoutDataFilter>();
 })
 .AddDataAnnotationsLocalization(options =>
 {
@@ -112,6 +113,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
 builder.Services.AddScoped<PanelSession>();
 builder.Services.AddScoped<ApiClient>();
+builder.Services.AddScoped<PendingRequests>();
 // The assistant button's switch, kept a minute per profile (AssistantSwitch).
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<AssistantSwitch>();

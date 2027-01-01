@@ -198,8 +198,10 @@
                     if (res.status === 401) { window.location.reload(); return; }
                     return res.json().catch(function () { return {}; }).then(function (data) {
                         if (res.ok && data.redirectUrl) {
-                            window.location.href = data.redirectUrl;
-                            window.location.reload();
+                            window.plConfirm.pulse(submit).then(function () {
+                                window.location.href = data.redirectUrl;
+                                window.location.reload();
+                            });
                             return;
                         }
                         stopLoading();

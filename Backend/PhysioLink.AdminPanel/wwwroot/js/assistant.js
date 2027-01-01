@@ -432,6 +432,11 @@
             return p;
         }
 
+        // Done: the card says so at once, and its buttons go once the pressed one has pulsed.
+        function settle(actions, button) {
+            window.plConfirm.pulse(button).then(function () { actions.remove(); });
+        }
+
         // Confirm and Cancel, by button or by voice: the same two functions either way.
         function answerable(card, cancelButton, save, drop) {
             cancelButton.addEventListener('click', drop);
@@ -499,14 +504,10 @@
             actions.appendChild(confirm);
             card.appendChild(actions);
 
-            function finish(message, kind) {
+            function drop() {
                 fields.disabled = true;
                 actions.remove();
-                return status(card, message, kind);
-            }
-
-            function drop() {
-                finish(text.cancelled);
+                status(card, text.cancelled);
             }
 
             async function save() {
@@ -535,7 +536,8 @@
                     if (res.status === 401) { window.location.reload(); return; }
                     var data = await res.json().catch(function () { return null; });
                     if (!res.ok) throw new Error((data && data.message) || text.assignError);
-                    var done = finish(text.assigned, 'done');
+                    settle(actions, confirm);
+                    var done = status(card, text.assigned, 'done');
                     if (data && data.patientUrl) {
                         var link = document.createElement('a');
                         link.href = data.patientUrl;
@@ -629,6 +631,7 @@
                 return b;
             }
             var accept = text.accept, reject = text.reject;
+            var acceptButton = null;
             if (decision) {
                 var drop = function () {
                     actions.remove();
@@ -641,11 +644,11 @@
                     save: function () { return decide(decision === 'accept' ? 'accept' : 'decline'); },
                     cancel: drop
                 });
-                if (decision === 'accept') button(accept, 'btn-primary', 'accept');
+                if (decision === 'accept') acceptButton = button(accept, 'btn-primary', 'accept');
                 else button(reject, 'btn-danger', 'decline');
             } else {
                 button(reject, 'btn-danger-outline', 'decline');
-                button(accept, 'btn-primary', 'accept');
+                acceptButton = button(accept, 'btn-primary', 'accept');
             }
             row.appendChild(actions);
             card.appendChild(row);
@@ -672,7 +675,8 @@
                         return;
                     }
                     if (!res.ok) throw new Error((data && data.message) || text.decideError);
-                    actions.remove();
+                    if (choice === 'accept') settle(actions, acceptButton);
+                    else actions.remove();
                     status(card, choice === 'accept' ? text.accepted : text.rejected, 'done');
                 } catch (err) {
                     setBusy(false);
@@ -854,7 +858,7 @@
                         return;
                     }
                     boxes.forEach(function (b) { b.box.disabled = true; });
-                    actions.remove();
+                    settle(actions, confirm);
                     var p = status(card, opening ? text.hoursOpened : text.hoursClosed, 'done');
                     if (data.scheduleUrl) {
                         var link = document.createElement('a');
@@ -942,7 +946,7 @@
                         return;
                     }
                     if (!res.ok) throw new Error((data && data.message) || text.bookError);
-                    actions.remove();
+                    settle(actions, confirm);
                     var p = status(card, text.booked, 'done');
                     if (data && data.appointmentsUrl) {
                         var link = document.createElement('a');
@@ -990,18 +994,18 @@
             actions.className = 'assistant-msg-actions';
             var copy = document.createElement('button');
             copy.type = 'button';
-            copy.className = 'icon-btn assistant-copy';
+            copy.className = 'icon-btn assistant-copy icon-swap';
             copy.setAttribute('aria-label', text.copy);
             copy.title = text.copy;
-            copy.appendChild(svg(COPY_ICON));
+            copy.append(svg(COPY_ICON), svg(CHECK_ICON));
             copy.addEventListener('click', function () {
                 if (!navigator.clipboard) return;
                 navigator.clipboard.writeText(answer).then(function () {
-                    copy.replaceChildren(svg(CHECK_ICON));
+                    copy.classList.add('is-on');
                     copy.setAttribute('aria-label', text.copied);
                     copy.title = text.copied;
                     setTimeout(function () {
-                        copy.replaceChildren(svg(COPY_ICON));
+                        copy.classList.remove('is-on');
                         copy.setAttribute('aria-label', text.copy);
                         copy.title = text.copy;
                     }, 1500);
@@ -1034,7 +1038,7 @@
 
         function syncSend() {
             var busy = !!pending;
-            send.classList.toggle('is-stop', busy);
+            send.classList.toggle('is-on', busy);
             send.setAttribute('aria-label', busy ? text.stop : text.send);
             send.title = busy ? text.stop : text.send;
             send.disabled = !busy && !input.value.trim();
@@ -1125,7 +1129,8 @@
         function readButton(answer) {
             var b = document.createElement('button');
             b.type = 'button';
-            b.className = 'icon-btn assistant-copy assistant-read';
+            b.className = 'icon-btn assistant-copy assistant-read icon-swap';
+            b.append(svg(SPEAKER_ICON), svg(STOP_ICON));
             b.addEventListener('click', function () {
                 if (speaking && speaking.button === b) { stopSpeaking(); return; }
                 stopListening(true);
@@ -1141,7 +1146,7 @@
 
         function syncReadButton(b, on) {
             if (!b) return;
-            b.replaceChildren(svg(on ? STOP_ICON : SPEAKER_ICON));
+            b.classList.toggle('is-on', on);
             b.setAttribute('aria-label', on ? text.stopReading : text.readAloud);
             b.title = on ? text.stopReading : text.readAloud;
         }
