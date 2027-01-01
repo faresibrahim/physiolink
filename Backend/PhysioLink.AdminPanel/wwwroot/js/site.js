@@ -148,21 +148,25 @@
         return !firstBad;
     }
 
+    // A message floating over the page (.page-toasts) fades; one that is part of it just goes.
+    function dismissAlert(el) {
+        if (!el.closest('.page-toasts')) { el.hidden = true; return; }
+        el.classList.add('is-leaving');
+        window.setTimeout(function () { el.hidden = true; }, FADE_MS);
+    }
+
     // Page toasts: success fades on its own, errors wait to be dismissed.
     function initToasts() {
         var success = document.getElementById('pl-toast-success');
         confirmPost(success);
         if (success) {
-            window.setTimeout(function () {
-                success.style.opacity = '0';
-                window.setTimeout(function () { success.hidden = true; }, 200);
-            }, 4000);
+            window.setTimeout(function () { dismissAlert(success); }, 4000);
         }
 
         Array.prototype.forEach.call(document.querySelectorAll('.alert-dismiss'), function (btn) {
             btn.addEventListener('click', function () {
                 var alertEl = btn.closest('.alert');
-                if (alertEl) alertEl.hidden = true;
+                if (alertEl) dismissAlert(alertEl);
             });
         });
 
