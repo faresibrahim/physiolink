@@ -1,38 +1,35 @@
 @model string
-@* Pill tabs across the top of every Settings page (settings-export design).
-   The model is the active action. Clinic and Security are the owner's, My PIN is a
-   therapist's. *@
+@* The menu beside every Settings page, in two groups: what belongs to the clinic (owner
+   only) and what belongs to whoever is unlocked. The model is the active action. *@
 @{
-    var lockIcon = "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>";
-    var profileIcon = "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>";
-    var tabs = new[]
-    {
-        (Action: "Profile",  Label: "My profile", Icon: profileIcon),
-        (Action: "Pin",      Label: "My PIN", Icon: lockIcon),
-        (Action: "Index",    Label: "Clinic",
-         Icon: "<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M10 9h4\"/><path d=\"M12 7v4\"/><path d=\"M9 21v-4h6v4\"/>"),
-        (Action: "Security", Label: "Security", Icon: lockIcon),
-        (Action: "Language", Label: "Language",
-         Icon: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/>"),
-        (Action: "Appearance", Label: "Appearance",
-         Icon: "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z\"/>")
-    };
-    // Owner: Clinic, My profile, Security, Language, Appearance.
-    // Therapist: My profile, My PIN, Language, Appearance.
-    tabs = User.IsOwner() ? [tabs[2], tabs[0], tabs[3], tabs[4], tabs[5]] : [tabs[0], tabs[1], tabs[4], tabs[5]];
+    var clinic = (Title: "Clinic",
+        Icon: "<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M10 9h4\"/><path d=\"M12 7v4\"/><path d=\"M9 21v-4h6v4\"/>",
+        Items: new[] { (Action: "Index", Label: "Clinic details"), (Action: "Security", Label: "Security") });
+    var account = (Title: "My account",
+        Icon: "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>",
+        Items: User.IsOwner()
+            ? new[] { (Action: "Profile", Label: "My profile"), (Action: "Language", Label: "Language"), (Action: "Appearance", Label: "Appearance") }
+            : new[] { (Action: "Profile", Label: "My profile"), (Action: "Pin", Label: "My PIN"), (Action: "Language", Label: "Language"), (Action: "Appearance", Label: "Appearance") });
+    var groups = User.IsOwner() ? new[] { clinic, account } : new[] { account };
 }
-<nav class="st-tabs-wrap" aria-label="@L["Settings"]">
-    <ul class="st-tabs">
-        @foreach (var tab in tabs)
-        {
-            var active = tab.Action == Model;
-            <li>
-                <a class="st-tab @(active ? "active" : "")" asp-controller="Settings" asp-action="@tab.Action"
-                   aria-current="@(active ? "page" : null)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@Html.Raw(tab.Icon)</svg>
-                    @L[tab.Label]
-                </a>
-            </li>
-        }
-    </ul>
+<nav class="st-menu" aria-label="@L["Settings"]">
+    @foreach (var group in groups)
+    {
+        <div class="st-menu-group">
+            <p class="st-menu-title" id="settingsMenu@(group.Items[0].Action)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@Html.Raw(group.Icon)</svg>
+                @L[group.Title]
+            </p>
+            <ul class="st-menu-list" aria-labelledby="settingsMenu@(group.Items[0].Action)">
+                @foreach (var item in group.Items)
+                {
+                    var active = item.Action == Model;
+                    <li>
+                        <a class="st-menu-link @(active ? "active" : "")" asp-controller="Settings" asp-action="@item.Action"
+                           aria-current="@(active ? "page" : null)">@L[item.Label]</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 </nav>

@@ -2824,6 +2824,9 @@
   <data name="Filters" xml:space="preserve">
     <value>عوامل التصفية</value>
   </data>
+  <data name="My account" xml:space="preserve">
+    <value>حسابي</value>
+  </data>
   <data name="Appearance" xml:space="preserve">
     <value>المظهر</value>
   </data>

@@ -6,226 +6,229 @@
     var logoUrl = Url.Action("Logo", "Settings", new { v = Model.LogoVersion });
 }
 
-@* Settings → Clinic (layout from settings-export/account.html): the logo row and
-   the clinic details form in one card, then the letterhead preview card. Both
-   print at the top of assessment reports and SOAP notes. *@
-<div class="st-page">
+@* Settings → Clinic details: the logo and the details form, working hours, Sina, and a
+   preview of the letterhead that prints on assessment reports and SOAP notes. *@
+<div class="st-page st-layout">
     <partial name="_SettingsTabs" model="@("Index")" />
 
-    <section class="st-card" aria-labelledby="clinicDetailsTitle">
-        <h2 class="visually-hidden" id="clinicDetailsTitle">@L["Clinic details"]</h2>
+    <div class="st-content">
+        <header class="st-head">
+            <h1 class="page-title">@L["Clinic details"]</h1>
+        </header>
 
-        @* --- Logo ----------------------------------------------------- *@
-        <div class="st-card-body">
-            <div class="st-photo-row">
-                @if (Model.HasLogo)
-                {
-                    <img src="@logoUrl" alt="@L["Clinic logo"]" class="st-photo" width="100" height="100" />
-                }
-                else
-                {
-                    <div class="st-photo st-photo-empty" aria-hidden="true">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
-                    </div>
-                }
-
-                <div class="st-photo-actions">
-                    <div class="st-photo-buttons">
-                        <form method="post" asp-action="UploadLogo" enctype="multipart/form-data" id="logoUploadForm">
-                            @Html.AntiForgeryToken()
-                            <label for="logoFile" class="btn btn-primary" tabindex="0" id="logoUploadButton">
-                                <span class="btn-label">@L[Model.HasLogo ? "Upload new logo" : "Upload logo"]</span>
-                                <span class="btn-busy">@L["Uploading…"]</span>
-                                <input type="file" name="file" id="logoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
-                            </label>
-                        </form>
-                        @if (Model.HasLogo)
-                        {
-                            <form method="post" asp-action="RemoveLogo"
-                                  data-confirm="@L["Remove the clinic logo? Reports will print without a logo."]" onsubmit="return confirm(this.dataset.confirm);">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-ghost">@L["Remove"]</button>
-                            </form>
-                        }
-                    </div>
-                    <div class="st-photo-hint">@L["Allowed PNG, JPEG or WebP. Max size of 2 MB."]</div>
-                    <p class="st-error" id="logoError" role="alert" hidden></p>
-                </div>
-            </div>
-        </div>
-
-        @* --- Clinic details form ------------------------------------- *@
-        <div class="st-card-body st-card-body-follow">
-            <form method="post" asp-action="UpdateClinic" id="clinicForm" novalidate>
-                @Html.AntiForgeryToken()
-                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
-                {
-                    <div class="st-alert st-alert-danger" role="alert">
-                        @foreach (var e in ViewData.ModelState[string.Empty]!.Errors)
-                        {
-                            <div>@L[e.ErrorMessage]</div>
-                        }
-                    </div>
-                }
-
-                <div class="st-grid">
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Clinic.Name">@L["Clinic name"]</label>
-                        <input asp-for="Clinic.Name" class="st-input" dir="auto" autocomplete="organization" data-preview="name" />
-                        <span asp-validation-for="Clinic.Name" class="st-error"></span>
-                    </div>
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Clinic.Email">@L["Email"]</label>
-                        <input asp-for="Clinic.Email" class="st-input" type="email" dir="ltr" autocomplete="email" data-preview="email" />
-                        <span asp-validation-for="Clinic.Email" class="st-error"></span>
-                    </div>
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Clinic.PhoneNumber">@L["Phone"]</label>
-                        <input asp-for="Clinic.PhoneNumber" class="st-input" type="tel" dir="ltr" autocomplete="tel" data-preview="phone" />
-                        <span asp-validation-for="Clinic.PhoneNumber" class="st-error"></span>
-                    </div>
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Clinic.Address">@L["Address"]</label>
-                        <input asp-for="Clinic.Address" class="st-input" dir="auto" autocomplete="street-address" data-preview="address" />
-                        <span asp-validation-for="Clinic.Address" class="st-error"></span>
-                    </div>
-                </div>
-
-                <div class="st-actions">
-                    <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
-                    <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
-                </div>
-            </form>
-        </div>
-    </section>
-
-    @* --- Working hours -------------------------------------------------- *@
-    @{
-        string HourLabel(int h) => h.ToString("00") + ":00";
-        var hoursSummary = ViewData.ModelState[SettingsController.HoursSummaryKey]?.Errors;
-    }
-    <section class="st-card" aria-labelledby="workingHoursTitle">
-        <h2 class="st-card-header" id="workingHoursTitle">@L["Working hours"]</h2>
-        <div class="st-card-body">
-            <form method="post" asp-action="UpdateHours" id="hoursForm" novalidate>
-                @Html.AntiForgeryToken()
-                <p class="st-hint st-hint-lead">@L["The schedule grid and the times therapists can open for patients follow these hours. They apply to every day of the week."]</p>
-
-                @if (hoursSummary is { Count: > 0 })
-                {
-                    <div class="st-alert st-alert-danger" role="alert">
-                        @foreach (var e in hoursSummary)
-                        {
-                            <div>@L[e.ErrorMessage]</div>
-                        }
-                    </div>
-                }
-
-                <div class="st-grid">
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Hours.OpenHour">@L["Opens at"]</label>
-                        <select asp-for="Hours.OpenHour" class="st-select" dir="ltr" id="hoursOpen">
-                            @for (var h = WorkingHoursForm.MinOpenHour; h < WorkingHoursForm.MaxCloseHour; h++)
-                            {
-                                <option value="@h">@HourLabel(h)</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Hours.OpenHour" class="st-error"></span>
-                    </div>
-                    <div class="st-field">
-                        <label class="st-label" asp-for="Hours.CloseHour">@L["Closes at"]</label>
-                        <select asp-for="Hours.CloseHour" class="st-select" dir="ltr" id="hoursClose">
-                            @for (var h = WorkingHoursForm.MinOpenHour + 1; h <= WorkingHoursForm.MaxCloseHour; h++)
-                            {
-                                <option value="@h">@HourLabel(h)</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Hours.CloseHour" class="st-error" id="hoursCloseError"></span>
-                    </div>
-                </div>
-
-                <p class="st-hint" id="hoursSummary" aria-live="polite"></p>
-                <p class="st-hint">@L["Open slots outside the new hours are withdrawn. Hours can't be narrowed while booked or requested appointments fall outside them."]</p>
-
-                <div class="st-actions">
-                    <button type="submit" class="btn btn-primary">@L["Save hours"]</button>
-                    <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
-                </div>
-            </form>
-        </div>
-    </section>
-
-    @* --- Assistant ------------------------------------------------------ *@
-    <section class="st-card" aria-labelledby="assistantTitle">
-        <h2 class="st-card-header" id="assistantTitle">@L["Sina"]</h2>
-        <div class="st-card-body">
-            <div class="st-setting">
-                <div class="st-setting-text">
-                    <p class="st-setting-title" id="assistantLabel">@L["Let staff use Sina"]</p>
-                    <p class="st-setting-hint" id="assistantHint">@L["Staff ask about appointments, patients and schedules from any page, and Sina prepares changes for them to confirm."]</p>
-                </div>
-                <form method="post" asp-action="UpdateAssistant" class="st-setting-control">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="enabled" value="@(Model.AssistantEnabled ? "false" : "true")" />
-                    <button type="submit" class="st-toggle" role="switch" id="assistantSwitch"
-                            aria-checked="@(Model.AssistantEnabled ? "true" : "false")"
-                            aria-labelledby="assistantLabel" aria-describedby="assistantHint">
-                        <span class="st-toggle-thumb" aria-hidden="true"></span>
-                    </button>
-                </form>
-            </div>
-            <dl class="st-facts">
-                <div class="st-fact">
-                    <dt>@L["Who can use it"]</dt>
-                    <dd>@L["The owner and every therapist. Each sees only what their own profile can open."]</dd>
-                </div>
-                <div class="st-fact">
-                    <dt>@L["Data"]</dt>
-                    <dd>@L["Questions, and the clinic data needed to answer them, are sent to Anthropic, the AI provider."]</dd>
-                </div>
-                <div class="st-fact">
-                    <dt>@L["Voice"]</dt>
-                    <dd>
-                        @L["Spoken questions are turned into text by the browser: Google in Chrome and Edge, Apple in Safari."]
-                        @if (Model.AssistantSpeaks && Model.AssistantVoiceProvider == "Speechify")
-                        {
-                            @L["Sina's own voice is computer-generated by Speechify in the United States, which receives the answers it reads aloud and may keep them. When Speechify is unavailable the browser speaks instead: Microsoft in Edge, Apple in Safari."]
-                        }
-                        else if (Model.AssistantSpeaks)
-                        {
-                            @L["Sina's own voice is computer-generated by Microsoft Azure, which receives the answers it reads aloud and doesn't store them."]
-                        }
-                        else
-                        {
-                            @L["Sina's own voice is computer-generated by the browser: by Microsoft in Edge, which deletes the text right after, and on the device itself in Safari. In other browsers Sina answers in writing."]
-                        }
-                    </dd>
-                </div>
-            </dl>
-        </div>
-    </section>
-
-    @* --- Letterhead preview (the export's second, titled card) --------- *@
-    <section class="st-card" aria-labelledby="letterheadTitle">
-        <h2 class="st-card-header" id="letterheadTitle">@L["Report letterhead"]</h2>
-        <div class="st-card-body">
-            <p class="st-hint st-hint-lead">@L["Assessment reports and SOAP notes print with your clinic's logo, name, address, phone and email."]</p>
-            <div class="st-letterhead" aria-live="polite">
-                <div class="cn-letterhead">
+        <section class="st-card">
+            @* --- Logo ----------------------------------------------------- *@
+            <div class="st-card-body">
+                <div class="st-photo-row">
                     @if (Model.HasLogo)
                     {
-                        <img src="@logoUrl" alt="" class="cn-letterhead-logo" />
+                        <img src="@logoUrl" alt="@L["Clinic logo"]" class="st-photo" width="100" height="100" />
                     }
-                    <div class="cn-letterhead-name" dir="auto" data-preview-out="name">@Model.Clinic.Name</div>
-                    <div class="cn-letterhead-text">
-                        <div dir="auto" data-preview-out="address">@Model.Clinic.Address</div>
-                        <div dir="ltr" class="cn-ltr-inline" data-preview-out="phone">@Model.Clinic.PhoneNumber</div>
-                        <div dir="ltr" class="cn-ltr-inline" data-preview-out="email">@Model.Clinic.Email</div>
+                    else
+                    {
+                        <div class="st-photo st-photo-empty" aria-hidden="true">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
+                        </div>
+                    }
+
+                    <div class="st-photo-actions">
+                        <div class="st-photo-buttons">
+                            <form method="post" asp-action="UploadLogo" enctype="multipart/form-data" id="logoUploadForm">
+                                @Html.AntiForgeryToken()
+                                <label for="logoFile" class="btn btn-primary" tabindex="0" id="logoUploadButton">
+                                    <span class="btn-label">@L[Model.HasLogo ? "Upload new logo" : "Upload logo"]</span>
+                                    <span class="btn-busy">@L["Uploading…"]</span>
+                                    <input type="file" name="file" id="logoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
+                                </label>
+                            </form>
+                            @if (Model.HasLogo)
+                            {
+                                <form method="post" asp-action="RemoveLogo"
+                                      data-confirm="@L["Remove the clinic logo? Reports will print without a logo."]" onsubmit="return confirm(this.dataset.confirm);">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-ghost">@L["Remove"]</button>
+                                </form>
+                            }
+                        </div>
+                        <div class="st-photo-hint">@L["Allowed PNG, JPEG or WebP. Max size of 2 MB."]</div>
+                        <p class="st-error" id="logoError" role="alert" hidden></p>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+
+            @* --- Clinic details form ------------------------------------- *@
+            <div class="st-card-body st-card-body-follow">
+                <form method="post" asp-action="UpdateClinic" id="clinicForm" novalidate>
+                    @Html.AntiForgeryToken()
+                    @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                    {
+                        <div class="st-alert st-alert-danger" role="alert">
+                            @foreach (var e in ViewData.ModelState[string.Empty]!.Errors)
+                            {
+                                <div>@L[e.ErrorMessage]</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="st-grid">
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Clinic.Name">@L["Clinic name"]</label>
+                            <input asp-for="Clinic.Name" class="st-input" dir="auto" autocomplete="organization" data-preview="name" />
+                            <span asp-validation-for="Clinic.Name" class="st-error"></span>
+                        </div>
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Clinic.Email">@L["Email"]</label>
+                            <input asp-for="Clinic.Email" class="st-input" type="email" dir="ltr" autocomplete="email" data-preview="email" />
+                            <span asp-validation-for="Clinic.Email" class="st-error"></span>
+                        </div>
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Clinic.PhoneNumber">@L["Phone"]</label>
+                            <input asp-for="Clinic.PhoneNumber" class="st-input" type="tel" dir="ltr" autocomplete="tel" data-preview="phone" />
+                            <span asp-validation-for="Clinic.PhoneNumber" class="st-error"></span>
+                        </div>
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Clinic.Address">@L["Address"]</label>
+                            <input asp-for="Clinic.Address" class="st-input" dir="auto" autocomplete="street-address" data-preview="address" />
+                            <span asp-validation-for="Clinic.Address" class="st-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="st-actions">
+                        <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
+                        <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        @* --- Working hours -------------------------------------------------- *@
+        @{
+            string HourLabel(int h) => h.ToString("00") + ":00";
+            var hoursSummary = ViewData.ModelState[SettingsController.HoursSummaryKey]?.Errors;
+        }
+        <section class="st-card" aria-labelledby="workingHoursTitle">
+            <h2 class="st-card-header" id="workingHoursTitle">@L["Working hours"]</h2>
+            <div class="st-card-body">
+                <form method="post" asp-action="UpdateHours" id="hoursForm" novalidate>
+                    @Html.AntiForgeryToken()
+                    <p class="st-hint st-hint-lead">@L["The schedule grid and the times therapists can open for patients follow these hours. They apply to every day of the week."]</p>
+
+                    @if (hoursSummary is { Count: > 0 })
+                    {
+                        <div class="st-alert st-alert-danger" role="alert">
+                            @foreach (var e in hoursSummary)
+                            {
+                                <div>@L[e.ErrorMessage]</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="st-grid">
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Hours.OpenHour">@L["Opens at"]</label>
+                            <select asp-for="Hours.OpenHour" class="st-select" dir="ltr" id="hoursOpen">
+                                @for (var h = WorkingHoursForm.MinOpenHour; h < WorkingHoursForm.MaxCloseHour; h++)
+                                {
+                                    <option value="@h">@HourLabel(h)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Hours.OpenHour" class="st-error"></span>
+                        </div>
+                        <div class="st-field">
+                            <label class="st-label" asp-for="Hours.CloseHour">@L["Closes at"]</label>
+                            <select asp-for="Hours.CloseHour" class="st-select" dir="ltr" id="hoursClose">
+                                @for (var h = WorkingHoursForm.MinOpenHour + 1; h <= WorkingHoursForm.MaxCloseHour; h++)
+                                {
+                                    <option value="@h">@HourLabel(h)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Hours.CloseHour" class="st-error" id="hoursCloseError"></span>
+                        </div>
+                    </div>
+
+                    <p class="st-hint" id="hoursSummary" aria-live="polite"></p>
+                    <p class="st-hint">@L["Open slots outside the new hours are withdrawn. Hours can't be narrowed while booked or requested appointments fall outside them."]</p>
+
+                    <div class="st-actions">
+                        <button type="submit" class="btn btn-primary">@L["Save hours"]</button>
+                        <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        @* --- Assistant ------------------------------------------------------ *@
+        <section class="st-card" aria-labelledby="assistantTitle">
+            <h2 class="st-card-header" id="assistantTitle">@L["Sina"]</h2>
+            <div class="st-card-body">
+                <div class="st-setting">
+                    <div class="st-setting-text">
+                        <p class="st-setting-title" id="assistantLabel">@L["Let staff use Sina"]</p>
+                        <p class="st-setting-hint" id="assistantHint">@L["Staff ask about appointments, patients and schedules from any page, and Sina prepares changes for them to confirm."]</p>
+                    </div>
+                    <form method="post" asp-action="UpdateAssistant" class="st-setting-control">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="enabled" value="@(Model.AssistantEnabled ? "false" : "true")" />
+                        <button type="submit" class="st-toggle" role="switch" id="assistantSwitch"
+                                aria-checked="@(Model.AssistantEnabled ? "true" : "false")"
+                                aria-labelledby="assistantLabel" aria-describedby="assistantHint">
+                            <span class="st-toggle-thumb" aria-hidden="true"></span>
+                        </button>
+                    </form>
+                </div>
+                <dl class="st-facts">
+                    <div class="st-fact">
+                        <dt>@L["Who can use it"]</dt>
+                        <dd>@L["The owner and every therapist. Each sees only what their own profile can open."]</dd>
+                    </div>
+                    <div class="st-fact">
+                        <dt>@L["Data"]</dt>
+                        <dd>@L["Questions, and the clinic data needed to answer them, are sent to Anthropic, the AI provider."]</dd>
+                    </div>
+                    <div class="st-fact">
+                        <dt>@L["Voice"]</dt>
+                        <dd>
+                            @L["Spoken questions are turned into text by the browser: Google in Chrome and Edge, Apple in Safari."]
+                            @if (Model.AssistantSpeaks && Model.AssistantVoiceProvider == "Speechify")
+                            {
+                                @L["Sina's own voice is computer-generated by Speechify in the United States, which receives the answers it reads aloud and may keep them. When Speechify is unavailable the browser speaks instead: Microsoft in Edge, Apple in Safari."]
+                            }
+                            else if (Model.AssistantSpeaks)
+                            {
+                                @L["Sina's own voice is computer-generated by Microsoft Azure, which receives the answers it reads aloud and doesn't store them."]
+                            }
+                            else
+                            {
+                                @L["Sina's own voice is computer-generated by the browser: by Microsoft in Edge, which deletes the text right after, and on the device itself in Safari. In other browsers Sina answers in writing."]
+                            }
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        @* --- Letterhead preview (the export's second, titled card) --------- *@
+        <section class="st-card" aria-labelledby="letterheadTitle">
+            <h2 class="st-card-header" id="letterheadTitle">@L["Report letterhead"]</h2>
+            <div class="st-card-body">
+                <p class="st-hint st-hint-lead">@L["Assessment reports and SOAP notes print with your clinic's logo, name, address, phone and email."]</p>
+                <div class="st-letterhead" aria-live="polite">
+                    <div class="cn-letterhead">
+                        @if (Model.HasLogo)
+                        {
+                            <img src="@logoUrl" alt="" class="cn-letterhead-logo" />
+                        }
+                        <div class="cn-letterhead-name" dir="auto" data-preview-out="name">@Model.Clinic.Name</div>
+                        <div class="cn-letterhead-text">
+                            <div dir="auto" data-preview-out="address">@Model.Clinic.Address</div>
+                            <div dir="ltr" class="cn-ltr-inline" data-preview-out="phone">@Model.Clinic.PhoneNumber</div>
+                            <div dir="ltr" class="cn-ltr-inline" data-preview-out="email">@Model.Clinic.Email</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
 </div>
 
 <script>

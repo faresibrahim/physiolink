@@ -2,32 +2,42 @@
     ViewData["Title"] = "Settings";
     ViewData["ActivePage"] = "Settings";
     var current = PanelTheme.Current(Context.Request);
+    var themes = new[]
+    {
+        (Value: PanelTheme.Light,  Label: "Light"),
+        (Value: PanelTheme.Dark,   Label: "Dark"),
+        (Value: PanelTheme.Device, Label: "Same as this device")
+    };
 }
 
 @* Settings → Appearance: light or dark, for this browser. *@
-<div class="st-page">
+<div class="st-page st-layout">
     <partial name="_SettingsTabs" model="@("Appearance")" />
 
-    <section class="st-card" aria-labelledby="appearanceTitle">
-        <h2 class="st-card-header" id="appearanceTitle">@L["Appearance"]</h2>
-        <div class="st-card-body">
+    <div class="st-content">
+        <header class="st-head">
+            <h1 class="page-title">@L["Appearance"]</h1>
+            <p class="page-sub">@L["Saved on this browser. Notes always print on white."]</p>
+        </header>
+
+        <section class="st-card">
             <form asp-action="SetAppearance" asp-controller="Settings" method="post">
-                <div class="st-grid">
-                    <div class="st-field">
-                        <label class="st-label" for="theme">@L["Theme"]</label>
-                        <select id="theme" name="theme" class="st-select">
-                            <option value="@PanelTheme.Light" selected="@(current == PanelTheme.Light)">@L["Light"]</option>
-                            <option value="@PanelTheme.Dark" selected="@(current == PanelTheme.Dark)">@L["Dark"]</option>
-                            <option value="@PanelTheme.Device" selected="@(current == PanelTheme.Device)">@L["Same as this device"]</option>
-                        </select>
-                        <span class="st-hint">@L["Saved on this browser. Notes always print on white."]</span>
-                    </div>
-                </div>
+                <fieldset class="st-themes">
+                    <legend class="st-card-header">@L["Theme"]</legend>
+                    @foreach (var theme in themes)
+                    {
+                        <label class="st-theme">
+                            <input type="radio" name="theme" value="@theme.Value" checked="@(theme.Value == current)" class="st-theme-input" />
+                            <partial name="_ThemePreview" model="@theme.Value" />
+                            <span class="st-theme-name">@L[theme.Label]</span>
+                        </label>
+                    }
+                </fieldset>
 
                 <div class="st-actions">
                     <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
                 </div>
             </form>
-        </div>
-    </section>
+        </section>
+    </div>
 </div>
