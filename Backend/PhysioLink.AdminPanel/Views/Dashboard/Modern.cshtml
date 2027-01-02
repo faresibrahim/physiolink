@@ -192,6 +192,44 @@
             </section>
         }
 
+        @if (insights != null)
+        {
+            <section class="dm-card dm-team" aria-labelledby="dm-team-title">
+                <header class="dm-card-head">
+                    <div>
+                        <h2 class="dm-card-title" id="dm-team-title">@L["Therapist workload"]</h2>
+                        <p class="dm-card-sub">@L["Booked share of their slots, next 7 days"]</p>
+                    </div>
+                    <a asp-controller="Therapists" asp-action="Index" class="dm-link">@L["View all"]</a>
+                </header>
+                @if (insights.Therapists.Count == 0)
+                {
+                    <div class="dm-empty"><p>@L["No therapists yet."]</p></div>
+                }
+                else
+                {
+                    <ul class="dm-rows">
+                        @foreach (var t in insights.Therapists.OrderByDescending(t => t.Booked).ThenByDescending(t => t.PatientCount).Take(5))
+                        {
+                            var slots = t.Booked + t.Open;
+                            <li>
+                                <a class="dm-row dm-row-team" asp-controller="Therapists" asp-action="Schedule" asp-route-id="@t.TherapistId">
+                                    <span class="dm-row-text">
+                                        <span class="dm-name"><bdi>@t.FirstName @t.LastName</bdi></span>
+                                        <span class="dm-meta">@L["Patients"]: @t.PatientCount</span>
+                                    </span>
+                                    <span class="dm-row-end">
+                                        <span class="dm-slot-time"><bdi>@t.Booked/@slots</bdi></span>
+                                        <span class="dm-load @(slots == 0 ? "dm-load-none" : "")" aria-hidden="true"><span style="width:@(slots == 0 ? 0 : (int)Math.Round(100d * t.Booked / slots))%"></span></span>
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+
         <section class="dm-card dm-requests" aria-labelledby="dm-requests-title">
             <header class="dm-card-head">
                 <h2 class="dm-card-title" id="dm-requests-title">
@@ -232,44 +270,6 @@
                 </ul>
             }
         </section>
-
-        @if (insights != null)
-        {
-            <section class="dm-card dm-team" aria-labelledby="dm-team-title">
-                <header class="dm-card-head">
-                    <div>
-                        <h2 class="dm-card-title" id="dm-team-title">@L["Therapist workload"]</h2>
-                        <p class="dm-card-sub">@L["Booked share of their slots, next 7 days"]</p>
-                    </div>
-                    <a asp-controller="Therapists" asp-action="Index" class="dm-link">@L["View all"]</a>
-                </header>
-                @if (insights.Therapists.Count == 0)
-                {
-                    <div class="dm-empty"><p>@L["No therapists yet."]</p></div>
-                }
-                else
-                {
-                    <ul class="dm-rows">
-                        @foreach (var t in insights.Therapists.OrderByDescending(t => t.Booked).ThenByDescending(t => t.PatientCount).Take(5))
-                        {
-                            var slots = t.Booked + t.Open;
-                            <li>
-                                <a class="dm-row dm-row-team" asp-controller="Therapists" asp-action="Schedule" asp-route-id="@t.TherapistId">
-                                    <span class="dm-row-text">
-                                        <span class="dm-name"><bdi>@t.FirstName @t.LastName</bdi></span>
-                                        <span class="dm-meta">@L["Patients"]: @t.PatientCount</span>
-                                    </span>
-                                    <span class="dm-row-end">
-                                        <span class="dm-slot-time"><bdi>@t.Booked/@slots</bdi></span>
-                                        <span class="dm-load @(slots == 0 ? "dm-load-none" : "")" aria-hidden="true"><span style="width:@(slots == 0 ? 0 : (int)Math.Round(100d * t.Booked / slots))%"></span></span>
-                                    </span>
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                }
-            </section>
-        }
 
         <section class="dm-card dm-patients" aria-labelledby="dm-patients-title">
             <header class="dm-card-head">
