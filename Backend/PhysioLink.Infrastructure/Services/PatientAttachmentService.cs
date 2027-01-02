@@ -19,6 +19,11 @@ namespace PhysioLink.Infrastructure.Services
         // raw 413 before the friendly MaxFileSizeBytes validation can run.
         public const long MaxUploadRequestBytes = 12 * 1024 * 1024;
 
+        // Per-patient caps on stored attachments, so no single (possibly compromised) profile
+        // can bloat the database with 10 MB bytea rows.
+        public const int MaxAttachmentsPerPatient = 100;
+        public const long MaxTotalBytesPerPatient = 200L * 1024 * 1024;
+
         // Whitelist by content type — documents and images a clinic would attach to a
         // record. Anything executable/unknown is refused rather than stored blind.
         private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -85,6 +90,12 @@ namespace PhysioLink.Infrastructure.Services
             if (!AllowedContentTypes.Contains(contentType))
                 throw new AttachmentValidationException("That file type isn't allowed.");
 
+            // The content type came from the uploader's browser and is otherwise unverified,
+            // so confirm the actual bytes match it — a file can't be stored as one type while
+            // really being an executable, HTML, etc.
+            if (!ContentMatchesType(contentType, content))
+                throw new AttachmentValidationException("The file's contents don't match its type.");
+
             var clinicId = _currentClinicService.GetCurrentClinicId()
                 ?? throw new InvalidOperationException("No clinic in context.");
 
@@ -94,6 +105,22 @@ namespace PhysioLink.Infrastructure.Services
                 .AsNoTracking()
                 .AnyAsync(p => p.PatientId == patientId);
             if (!patientExists) return null;
+
+            // Cap how much one patient's record can hold. Counted on the filtered set (this
+            // clinic, and for a therapist their own patient), so it never leaks another
+            // tenant's totals.
+            var existingSizes = await _dbContext.PatientAttachments
+                .AsNoTracking()
+                .Where(a => a.PatientId == patientId)
+                .Select(a => a.SizeBytes)
+                .ToListAsync();
+            if (existingSizes.Count >= MaxAttachmentsPerPatient)
+                throw new AttachmentValidationException(
+                    $"This patient already has the maximum of {MaxAttachmentsPerPatient} attachments. " +
+                    "Remove one before adding another.");
+            if (existingSizes.Sum() + content.Length > MaxTotalBytesPerPatient)
+                throw new AttachmentValidationException(
+                    $"This patient's attachments would exceed the {MaxTotalBytesPerPatient / (1024 * 1024)} MB total limit.");
 
             var safeName = SanitizeFileName(fileName);
 
@@ -141,6 +168,36 @@ namespace PhysioLink.Infrastructure.Services
             attachment.IsDeleted = true;
             await _dbContext.SaveChangesAsync();
             return true;
+        }
+
+        // Cheap magic-number check: the declared (already whitelisted) content type must
+        // match the file's actual leading bytes. Text types have no signature, so they pass.
+        private static bool ContentMatchesType(string contentType, byte[] content)
+        {
+            bool Starts(params byte[] sig) =>
+                content.Length >= sig.Length && content.Take(sig.Length).SequenceEqual(sig);
+
+            return contentType.ToLowerInvariant() switch
+            {
+                "application/pdf" => Starts(0x25, 0x50, 0x44, 0x46),                     // %PDF
+                "image/png" => Starts(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+                "image/jpeg" => Starts(0xFF, 0xD8, 0xFF),
+                "image/gif" => Starts(0x47, 0x49, 0x46, 0x38),                          // GIF8
+                "image/webp" => content.Length >= 12
+                    && content.Take(4).SequenceEqual(new byte[] { 0x52, 0x49, 0x46, 0x46 })          // RIFF
+                    && content.Skip(8).Take(4).SequenceEqual(new byte[] { 0x57, 0x45, 0x42, 0x50 }), // WEBP
+                "image/heic" => content.Length >= 12
+                    && content.Skip(4).Take(4).SequenceEqual(new byte[] { 0x66, 0x74, 0x79, 0x70 }), // ....ftyp
+                // .docx / .xlsx are ZIP containers; .doc / .xls are OLE compound files.
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => Starts(0x50, 0x4B, 0x03, 0x04),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => Starts(0x50, 0x4B, 0x03, 0x04),
+                "application/msword" => Starts(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1),
+                "application/vnd.ms-excel" => Starts(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1),
+                // No reliable magic number for plain text.
+                "text/plain" => true,
+                "text/csv" => true,
+                _ => false,
+            };
         }
 
         // Strip any path the browser may have sent and cap the length, so a crafted

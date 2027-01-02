@@ -19,6 +19,13 @@ namespace PhysioLink.Domain.Entities
         // The patient must set their own password on first login; cleared once they do.
         public bool MustChangePassword { get; set; }
 
+        // Patient-login brute-force protection (clinic-admin logins are never locked, being
+        // a shared login). Consecutive failed logins; reset on success or once a lockout is set.
+        public int FailedLoginCount { get; set; }
+
+        // When set and still in the future, patient logins are refused until it passes.
+        public DateTime? LockoutEnd { get; set; }
+
         //??
         public DateTime? RefreshTokenExpiry {get; set;}
 

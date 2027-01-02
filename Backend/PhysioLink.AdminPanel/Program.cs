@@ -137,6 +137,29 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Security response headers on every panel response. frame-ancestors/DENY stop the panel
+// being framed (clickjacking); nosniff pins content types; the CSP allows the panel's own
+// inline scripts/styles and its known CDNs (Google Fonts, jsDelivr for Tom Select) but
+// keeps everything else same-origin.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
+        "font-src 'self' https://fonts.gstatic.com data:; " +
+        "img-src 'self' data: https:; " +
+        "media-src 'self' https:; " +
+        "connect-src 'self' https:; " +
+        "frame-src 'self' https:; " +
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+    await next();
+});
+
 app.UseStaticFiles();
 
 // A browser's first page view goes to the language screen; the choice is kept in

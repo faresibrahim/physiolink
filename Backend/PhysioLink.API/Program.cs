@@ -291,6 +291,21 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 
+// Security response headers on every response (JSON API + the static privacy/support
+// pages). nosniff pins declared content types; DENY/frame-ancestors block clickjacking;
+// the CSP allows the inline styles those static pages use but nothing cross-origin.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Content-Security-Policy"] =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    await next();
+});
+
 // Serve wwwroot/ (e.g. /images/*.mov demo videos) so the mobile app can stream
 // exercise videos over the network. Placed before auth so files stay public.
 app.UseStaticFiles();
