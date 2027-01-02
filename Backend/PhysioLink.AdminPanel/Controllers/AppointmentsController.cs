@@ -97,6 +97,11 @@ public class AppointmentsController : BaseController
             date = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         });
 
+    // What failed, then the API's reason when it gave one (a time that was just taken, an
+    // inactive patient), both in the page's language.
+    private string WithReason(string failed, string? reason) =>
+        reason == null ? L[failed].Value : $"{L[failed].Value} {L[reason].Value}";
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateAppointmentViewModel model, string? view, DateTime? date)
@@ -122,7 +127,7 @@ public class AppointmentsController : BaseController
 
         if (!ok)
         {
-            TempData["ErrorMessage"] = $"{L["Failed to create a new appointment."]} {error}".TrimEnd();
+            TempData["ErrorMessage"] = WithReason("Failed to create a new appointment.", error);
             return RedirectToCalendar(view, date);
         }
 
@@ -154,7 +159,7 @@ public class AppointmentsController : BaseController
         var (ok, error) = await _apiClient.UpdateAppointmentAsync(model.AppointmentId, appointment);
         if (!ok)
         {
-            TempData["ErrorMessage"] = $"{L["Failed to update the appointment."]} {error}".TrimEnd();
+            TempData["ErrorMessage"] = WithReason("Failed to update the appointment.", error);
             return RedirectToCalendar(view, date);
         }
 

@@ -123,4 +123,41 @@ public class AppointmentsCalendarTests
 
         Assert.Equal("/Appointments?view=week&date=2026-12-28", response.Headers.Location!.OriginalString);
     }
+
+    private static Task<HttpResponseMessage> BookAsync(Panel panel) =>
+        panel.PostAsync("/Appointments", "/Appointments/Create",
+            ("PatientId", Guid.NewGuid().ToString()), ("TherapistName", "Tala Therapist"), ("Title", "Follow-up"),
+            ("AppointmentTime", "2026-12-28T10:00"), ("SlotId", Guid.NewGuid().ToString()));
+
+    [Theory]
+    [InlineData("en", "Failed to create a new appointment. That time was just taken. Please pick another open slot.")]
+    [InlineData("ar-PS", "تعذّر إنشاء موعد جديد. تم حجز هذا الوقت للتو. يرجى اختيار وقت متاح آخر.")]
+    public async Task A_refused_booking_says_why_in_the_panels_language(string culture, string expected)
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+        await panel.PostAsync("/Settings/Language", "/Language/Set", ("culture", culture));
+        panel.Api.Replies["POST /api/v1/admin/appointments"] =
+            (HttpStatusCode.Conflict, new { message = "That time was just taken. Please pick another open slot." });
+
+        await BookAsync(panel);
+
+        var html = WebUtility.HtmlDecode(await panel.Browser.GetStringAsync("/Appointments"));
+        Assert.Contains(expected, html);
+        Assert.DoesNotContain("409", html);
+    }
+
+    [Fact]
+    public async Task A_booking_the_api_breaks_on_shows_nothing_technical()
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+        panel.Api.Replies["POST /api/v1/admin/appointments"] =
+            (HttpStatusCode.InternalServerError, new { title = "Npgsql.PostgresException" });
+
+        await BookAsync(panel);
+
+        var html = await panel.Browser.GetStringAsync("/Appointments");
+        Assert.Contains("Failed to create a new appointment.", html);
+        Assert.DoesNotContain("Internal Server Error", html);
+        Assert.DoesNotContain("Npgsql", html);
+    }
 }
