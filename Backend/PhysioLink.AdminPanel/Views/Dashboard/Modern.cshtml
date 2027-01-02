@@ -19,9 +19,6 @@
     // The day on the schedule: today, or the next booked day once today's sessions are over.
     var schedule = Model.Schedule;
     var scheduleIsToday = schedule.Count > 0 && ClinicTime.ToLocal(schedule[0].AppointmentTime).Date == nowLocal.Date;
-    // A schedule about as tall as the live activity beside it; a shorter one leaves room
-    // for a second row of cards there.
-    var fullDay = schedule.Select(a => a.AppointmentTime).Distinct().Count() >= 7;
 
     var loggedLast7 = insights?.Activity.TakeLast(7).Sum(d => d.ExercisesLogged) ?? 0;
 
@@ -97,7 +94,7 @@
         </div>
     </section>
 
-    <div class="dm-grid @(insights == null ? "dm-grid-plain" : fullDay ? "dm-grid-full-day" : "")">
+    <div class="dm-grid @(insights == null ? "dm-grid-plain" : "")">
 
         <section class="dm-card dm-today" aria-labelledby="dm-today-title">
             <header class="dm-card-head">
@@ -144,42 +141,49 @@
             }
         </section>
 
-        @if (insights != null)
-        {
-            <section class="dm-card dm-week" aria-labelledby="dm-week-title">
-                <header class="dm-card-head">
-                    <h2 class="dm-card-title" id="dm-week-title">@L["Next 7 days"]</h2>
-                    <p class="dm-legend">
-                        <span class="dm-key dm-key-booked">@L["Booked"] <b>@bookedThisWeek</b></span>
-                        <span class="dm-key dm-key-open">@L["Open"] <b>@openThisWeek</b></span>
-                    </p>
-                </header>
-                <ul class="dm-days">
-                    @foreach (var day in week)
+        <section class="dm-card dm-requests" aria-labelledby="dm-requests-title">
+            <header class="dm-card-head">
+                <h2 class="dm-card-title" id="dm-requests-title">
+                    @L["Requests"]
+                    @if (Model.PendingRequests.Count > 0)
                     {
-                        var isToday = day.Day == week[0].Day;
-                        <li class="dm-day @(isToday ? "dm-day-today" : "")">
-                            <span class="dm-day-name">@(isToday ? L["Today"].Value : day.Day.ToString("ddd"))</span>
-                            <span class="dm-day-date">@day.Day.Day</span>
-                            <span class="dm-day-bar" aria-hidden="true">
-                                @if (day.Booked > 0)
-                                {
-                                    <span class="dm-seg-booked" style="width:@((int)Math.Round(100d * day.Booked / weekMax))%"></span>
-                                }
-                                @if (day.Open > 0)
-                                {
-                                    <span class="dm-seg-open" style="width:@((int)Math.Round(100d * day.Open / weekMax))%"></span>
-                                }
-                            </span>
-                            <span class="dm-day-count" title="@L["Booked"] @day.Booked · @L["Open"] @day.Open">
-                                <span class="visually-hidden">@L["Booked"]</span> <b>@day.Booked</b>
-                                <span class="visually-hidden">@L["Open"]</span> <span>@day.Open</span>
-                            </span>
+                        <span class="dm-count-alert">@Model.PendingRequests.Count</span>
+                    }
+                </h2>
+                <a asp-controller="Appointments" asp-action="Requests" class="dm-link">@L["View all"]</a>
+            </header>
+            @if (Model.PendingRequests.Count == 0)
+            {
+                <div class="dm-empty">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 5-5.5" /></svg>
+                    <p>@L["All caught up. New booking requests appear here."]</p>
+                </div>
+            }
+            else
+            {
+                <ul class="dm-rows">
+                    @foreach (var request in Model.PendingRequests.Take(6))
+                    {
+                        var local = ClinicTime.ToLocal(request.ScheduledAt);
+                        <li>
+                            <a class="dm-row" asp-controller="Appointments" asp-action="Requests">
+                                <span class="dm-row-text">
+                                    <span class="dm-name"><bdi>@request.PatientName</bdi></span>
+                                    <span class="dm-meta"><bdi>@request.TherapistName</bdi></span>
+                                </span>
+                                <span class="dm-row-end">
+                                    <span class="dm-slot-time">@local.ToString("h:mm tt")</span>
+                                    <span class="dm-meta">@L[ClinicTime.DayLabel(local)]</span>
+                                </span>
+                            </a>
                         </li>
                     }
                 </ul>
-            </section>
+            }
+        </section>
 
+        @if (insights != null)
+        {
             <section class="dm-card dm-feed" aria-labelledby="dm-feed-title">
                 <header class="dm-card-head">
                     <div>
@@ -230,46 +234,42 @@
             </section>
         }
 
-        <section class="dm-card dm-requests" aria-labelledby="dm-requests-title">
-            <header class="dm-card-head">
-                <h2 class="dm-card-title" id="dm-requests-title">
-                    @L["Requests"]
-                    @if (Model.PendingRequests.Count > 0)
+        @if (insights != null)
+        {
+            <section class="dm-card dm-week" aria-labelledby="dm-week-title">
+                <header class="dm-card-head">
+                    <h2 class="dm-card-title" id="dm-week-title">@L["Next 7 days"]</h2>
+                    <p class="dm-legend">
+                        <span class="dm-key dm-key-booked">@L["Booked"] <b>@bookedThisWeek</b></span>
+                        <span class="dm-key dm-key-open">@L["Open"] <b>@openThisWeek</b></span>
+                    </p>
+                </header>
+                <ul class="dm-days">
+                    @foreach (var day in week)
                     {
-                        <span class="dm-count-alert">@Model.PendingRequests.Count</span>
-                    }
-                </h2>
-                <a asp-controller="Appointments" asp-action="Requests" class="dm-link">@L["View all"]</a>
-            </header>
-            @if (Model.PendingRequests.Count == 0)
-            {
-                <div class="dm-empty">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.5 2.5 5-5.5" /></svg>
-                    <p>@L["All caught up. New booking requests appear here."]</p>
-                </div>
-            }
-            else
-            {
-                <ul class="dm-rows">
-                    @foreach (var request in Model.PendingRequests.Take(5))
-                    {
-                        var local = ClinicTime.ToLocal(request.ScheduledAt);
-                        <li>
-                            <a class="dm-row" asp-controller="Appointments" asp-action="Requests">
-                                <span class="dm-row-text">
-                                    <span class="dm-name"><bdi>@request.PatientName</bdi></span>
-                                    <span class="dm-meta"><bdi>@request.TherapistName</bdi></span>
-                                </span>
-                                <span class="dm-row-end">
-                                    <span class="dm-slot-time">@local.ToString("h:mm tt")</span>
-                                    <span class="dm-meta">@L[ClinicTime.DayLabel(local)]</span>
-                                </span>
-                            </a>
+                        var isToday = day.Day == week[0].Day;
+                        <li class="dm-day @(isToday ? "dm-day-today" : "")">
+                            <span class="dm-day-name">@(isToday ? L["Today"].Value : day.Day.ToString("ddd"))</span>
+                            <span class="dm-day-date">@day.Day.Day</span>
+                            <span class="dm-day-bar" aria-hidden="true">
+                                @if (day.Booked > 0)
+                                {
+                                    <span class="dm-seg-booked" style="width:@((int)Math.Round(100d * day.Booked / weekMax))%"></span>
+                                }
+                                @if (day.Open > 0)
+                                {
+                                    <span class="dm-seg-open" style="width:@((int)Math.Round(100d * day.Open / weekMax))%"></span>
+                                }
+                            </span>
+                            <span class="dm-day-count" title="@L["Booked"] @day.Booked · @L["Open"] @day.Open">
+                                <span class="visually-hidden">@L["Booked"]</span> <b>@day.Booked</b>
+                                <span class="visually-hidden">@L["Open"]</span> <span>@day.Open</span>
+                            </span>
                         </li>
                     }
                 </ul>
-            }
-        </section>
+            </section>
+        }
 
         <section class="dm-card dm-patients" aria-labelledby="dm-patients-title">
             <header class="dm-card-head">
