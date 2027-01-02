@@ -678,16 +678,39 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .dm-today {
+    .dm-today,
+    .dm-requests,
+    .dm-patients {
         grid-column: 1 / -1;
     }
+
+    /* A wide, low card: the requests sit side by side */
+    .dm-requests .dm-rows {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+        column-gap: var(--space-4);
+    }
+
+        .dm-requests .dm-rows > li {
+            min-width: 0;
+            border-top: none;
+        }
+
+    .dm-requests .dm-empty {
+        flex-direction: row;
+        padding: 0;
+    }
+
+        .dm-requests .dm-empty p {
+            max-width: none;
+        }
 
     .dm-feed {
         grid-row: span 2;
     }
 }
 
-/* ---- Desktop: three columns, live activity down the side ------------------- */
+/* ---- Desktop: appointments over requests, live activity beside both --------- */
 
 @media (min-width: 1000px) {
     .dm-kpi {
@@ -706,30 +729,24 @@
         padding-inline-end: 304px;
     }
 
+    /* The appointments get 70% of the height beside the live activity, requests 30% */
     .dm-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: 7fr 3fr;
     }
 
-    .dm-today {
+    .dm-today,
+    .dm-requests {
         grid-column: 1 / span 2;
     }
 
-    .dm-feed {
+    .dm-feed,
+    .dm-grid-plain .dm-patients {
         grid-column: 3;
         grid-row: 1 / span 2;
     }
 
-    .dm-grid-full-day .dm-feed {
-        grid-row: 1;
-    }
-
     .dm-patients {
-        grid-column: span 2;
-    }
-
-    /* No card beside it */
-    .dm-grid-plain .dm-patients,
-    .dm-grid-full-day .dm-patients {
-        grid-column: 1 / -1;
+        grid-column: auto;
     }
 }
