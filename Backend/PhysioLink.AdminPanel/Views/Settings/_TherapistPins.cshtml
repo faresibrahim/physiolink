@@ -57,10 +57,10 @@
                                     {
                                         <form method="post" asp-controller="Settings" asp-action="UnlockTherapist">
                                             <input type="hidden" name="profileId" value="@therapist.ProfileId" />
-                                            <button type="submit" class="st-btn st-btn-primary">@L["Unlock"]</button>
+                                            <button type="submit" class="btn btn-primary btn-sm">@L["Unlock"]</button>
                                         </form>
                                     }
-                                    <button type="button" class="st-btn st-btn-outline-secondary" data-reset-pin="@therapist.ProfileId"
+                                    <button type="button" class="btn btn-ghost btn-sm" data-reset-pin="@therapist.ProfileId"
                                             data-name="@therapist.DisplayName" data-title="@action">
                                         @action
                                     </button>

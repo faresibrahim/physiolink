@@ -26,9 +26,9 @@
                         <form method="post" asp-action="UploadProfilePhoto" enctype="multipart/form-data" id="photoUploadForm"
                               data-no-loading>
                             @Html.AntiForgeryToken()
-                            <label for="photoFile" class="st-btn st-btn-primary" tabindex="0" id="photoUploadButton">
-                                <span class="st-btn-label">@L[hasPhoto ? "Upload new photo" : "Upload photo"]</span>
-                                <span class="st-btn-busy">@L["Uploading…"]</span>
+                            <label for="photoFile" class="btn btn-primary" tabindex="0" id="photoUploadButton">
+                                <span class="btn-label">@L[hasPhoto ? "Upload new photo" : "Upload photo"]</span>
+                                <span class="btn-busy">@L["Uploading…"]</span>
                                 <input type="file" name="file" id="photoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
                             </label>
                         </form>
@@ -37,7 +37,7 @@
                             <form method="post" asp-action="RemoveProfilePhoto"
                                   data-confirm="@L["Remove your photo? The physiotherapist icon will be shown instead."]" onsubmit="return confirm(this.dataset.confirm);">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="st-btn st-btn-outline-secondary">@L["Remove"]</button>
+                                <button type="submit" class="btn btn-ghost">@L["Remove"]</button>
                             </form>
                         }
                     </div>

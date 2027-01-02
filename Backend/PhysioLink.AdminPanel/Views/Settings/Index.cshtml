@@ -33,9 +33,9 @@
                     <div class="st-photo-buttons">
                         <form method="post" asp-action="UploadLogo" enctype="multipart/form-data" id="logoUploadForm">
                             @Html.AntiForgeryToken()
-                            <label for="logoFile" class="st-btn st-btn-primary" tabindex="0" id="logoUploadButton">
-                                <span class="st-btn-label">@L[Model.HasLogo ? "Upload new logo" : "Upload logo"]</span>
-                                <span class="st-btn-busy">@L["Uploading…"]</span>
+                            <label for="logoFile" class="btn btn-primary" tabindex="0" id="logoUploadButton">
+                                <span class="btn-label">@L[Model.HasLogo ? "Upload new logo" : "Upload logo"]</span>
+                                <span class="btn-busy">@L["Uploading…"]</span>
                                 <input type="file" name="file" id="logoFile" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
                             </label>
                         </form>
@@ -44,7 +44,7 @@
                             <form method="post" asp-action="RemoveLogo"
                                   data-confirm="@L["Remove the clinic logo? Reports will print without a logo."]" onsubmit="return confirm(this.dataset.confirm);">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="st-btn st-btn-outline-secondary">@L["Remove"]</button>
+                                <button type="submit" class="btn btn-ghost">@L["Remove"]</button>
                             </form>
                         }
                     </div>
@@ -92,8 +92,8 @@
                 </div>
 
                 <div class="st-actions">
-                    <button type="submit" class="st-btn st-btn-primary">@L["Save Changes"]</button>
-                    <button type="reset" class="st-btn st-btn-outline-secondary">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
+                    <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
                 </div>
             </form>
         </div>
@@ -148,8 +148,8 @@
                 <p class="st-hint">@L["Open slots outside the new hours are withdrawn. Hours can't be narrowed while booked or requested appointments fall outside them."]</p>
 
                 <div class="st-actions">
-                    <button type="submit" class="st-btn st-btn-primary">@L["Save hours"]</button>
-                    <button type="reset" class="st-btn st-btn-outline-secondary">@L["Cancel"]</button>
+                    <button type="submit" class="btn btn-primary">@L["Save hours"]</button>
+                    <button type="reset" class="btn btn-ghost">@L["Cancel"]</button>
                 </div>
             </form>
         </div>

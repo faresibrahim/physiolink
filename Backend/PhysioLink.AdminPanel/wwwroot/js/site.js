@@ -259,7 +259,7 @@
     var PULSE_HOLD_MS = 1400;
     var FADE_MS = 200; // the icon crossfades in physiolink.css
     var PULSE_KEY = 'pl-pulse';
-    var PULSES = '.btn-primary, .btn-success, .st-btn-primary, .dt-btn-primary, [data-pulse]';
+    var PULSES = '.btn-primary, .btn-success, .dt-btn-primary, [data-pulse]';
 
     // Resolves when the beat has been seen, for a caller that then closes or leaves.
     function pulse(el) {
