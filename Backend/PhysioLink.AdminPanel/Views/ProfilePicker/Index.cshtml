@@ -7,7 +7,6 @@
     ViewData["Title"] = "Choose your profile";
 }
 
-<div class="pp-step" id="pickerStep">
 <h1 class="pp-title">@L["Who's using PhysioLink?"]</h1>
 <p class="pp-subtitle">@L["Choose your profile to continue."]</p>
 
@@ -41,31 +40,33 @@ else
     @L["Management"]
 </a>
 
-</div>
+@* ── The PIN, over the tiles once one is chosen ── *@
+<div class="modal-overlay" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinName" aria-describedby="pinPrompt">
+    <div class="modal pin-modal" tabindex="-1">
+        <div class="modal-header">
+            <div class="pin-who">
+                @* A copy of the chosen tile's avatar. *@
+                <span class="pin-avatar" id="pinAvatar"></span>
+                <div class="pin-who-text">
+                    <h2 class="pin-name" id="pinName" dir="auto"></h2>
+                    <p class="pin-prompt" id="pinPrompt">@L["Enter your 6-digit PIN"]</p>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-pin-close aria-label="@L["Close"]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+        </div>
+        <div class="pin-body">
+            <partial name="_PinKeys" />
 
-@* ── The PIN, in place of the tiles once one is chosen ── *@
-<section class="pin-step" id="pinStep" aria-labelledby="pinName" tabindex="-1" hidden>
-    <button type="button" class="pin-back" data-pin-close>
-        <svg class="pp-flip" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></svg>
-        @L["Back to profiles"]
-    </button>
-    <div class="pin-who">
-        @* A copy of the chosen tile's avatar. *@
-        <span class="pin-avatar" id="pinAvatar"></span>
-        <div class="pin-who-text">
-            <h1 class="pin-name" id="pinName" dir="auto"></h1>
-            <p class="pin-prompt">@L["Enter your 6-digit PIN"]</p>
+            <label class="pp-keep">
+                <input type="checkbox" id="pinKeep" autocomplete="off" />
+                <span>@L["Keep me signed in on this device"]</span>
+            </label>
+            <p class="pin-forgot">@L["Forgot your PIN? Ask your manager to reset it."]</p>
         </div>
     </div>
-
-    <partial name="_PinKeys" />
-
-    <label class="pp-keep">
-        <input type="checkbox" id="pinKeep" autocomplete="off" />
-        <span>@L["Keep me signed in on this device"]</span>
-    </label>
-    <p class="pin-forgot">@L["Forgot your PIN? Ask your manager to reset it."]</p>
-</section>
+</div>
 
 <script>
     window.ppConfig = {
