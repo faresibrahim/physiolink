@@ -11725,7 +11725,6 @@ body.assistant-wide {
 
     [data-theme="dark"] .dm {
         --dm-open: #37517C;
-        --dm-bar: #3F639C;
         --dm-arrive: #24503B;
     }
 

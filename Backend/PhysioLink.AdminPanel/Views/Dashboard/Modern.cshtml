@@ -16,16 +16,14 @@
     var insights = Model.Insights;
     var next = Model.UpcomingAppointments.FirstOrDefault();
 
-    var activity = insights?.Activity ?? new List<DashboardActivityDay>();
-    var loggedLast7 = activity.TakeLast(7).Sum(d => d.ExercisesLogged);
-    var loggedPrevious7 = activity.SkipLast(7).Sum(d => d.ExercisesLogged);
-    var change = loggedLast7 - loggedPrevious7;
-    var peak = activity.Count > 0 ? Math.Max(1, activity.Max(d => d.ExercisesLogged)) : 1;
-    var peakDay = activity.FirstOrDefault(d => d.ExercisesLogged == peak)?.Day;
+    // The day on the schedule: today, or the next booked day once today's sessions are over.
+    var schedule = Model.Schedule;
+    var scheduleIsToday = schedule.Count > 0 && ClinicTime.ToLocal(schedule[0].AppointmentTime).Date == nowLocal.Date;
+    // A schedule about as tall as the live activity beside it; a shorter one leaves room
+    // for a second row of cards there.
+    var fullDay = schedule.Select(a => a.AppointmentTime).Distinct().Count() >= 7;
 
-    var exercisingPct = insights is { PatientsWithExercises: > 0 }
-        ? (int)Math.Round(100d * insights.PatientsExercising / insights.PatientsWithExercises)
-        : 0;
+    var loggedLast7 = insights?.Activity.TakeLast(7).Sum(d => d.ExercisesLogged) ?? 0;
 
     var week = insights?.Week ?? new List<DashboardWeekDay>();
     var weekMax = week.Count > 0 ? Math.Max(1, week.Max(d => d.Booked + d.Open)) : 1;
@@ -99,91 +97,20 @@
         </div>
     </section>
 
-    <div class="dm-grid @(insights == null ? "dm-grid-plain" : "")">
+    <div class="dm-grid @(insights == null ? "dm-grid-plain" : fullDay ? "dm-grid-full-day" : "")">
 
-        @if (insights != null)
-        {
-            <section class="dm-card dm-activity" aria-labelledby="dm-activity-title">
-                <header class="dm-card-head">
-                    <div>
-                        <h2 class="dm-card-title" id="dm-activity-title">@L["Home exercise activity"]</h2>
-                        <p class="dm-card-sub">@L["Exercises patients logged in the app, last 14 days"]</p>
-                    </div>
-                </header>
-                <div class="dm-activity-body">
-                    <div class="dm-chart-side">
-                        <p class="dm-figure">
-                            <span class="dm-figure-value">@loggedLast7</span>
-                            <span class="dm-figure-label">@L["logged in the last 7 days"]</span>
-                        </p>
-                        <span class="dm-delta @(change > 0 ? "dm-delta-up" : "")">
-                            @if (change != 0)
-                            {
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@(change > 0 ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6")" /></svg>
-                            }
-                            <bdi>@(change == 0 ? "0" : change.ToString("+0;-0"))</bdi> @L["vs previous 7 days"]
-                        </span>
-                    </div>
-
-                    <div class="dm-bars" aria-hidden="true">
-                        @foreach (var day in activity)
-                        {
-                            var isToday = day.Day == activity[^1].Day;
-                            var pct = (int)Math.Round(100d * day.ExercisesLogged / peak);
-                            <div class="dm-bar-col @(isToday ? "dm-bar-today" : "")">
-                                <div class="dm-bar-track">
-                                    @if (day.ExercisesLogged > 0)
-                                    {
-                                        <div class="dm-bar" style="height:@(pct)%">
-                                            @if (isToday || day.Day == peakDay)
-                                            {
-                                                <span class="dm-bar-value">@day.ExercisesLogged</span>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                                <span class="dm-bar-day">@day.Day.Day</span>
-                                <span class="dm-tip"><b>@day.ExercisesLogged</b> @day.Day.ToString(DatePatterns.ShortWeekdayMonthDay)</span>
-                            </div>
-                        }
-                    </div>
-                    <table class="visually-hidden">
-                        <caption>@L["Home exercise activity"]</caption>
-                        @foreach (var day in activity)
-                        {
-                            <tr><th scope="row">@day.Day.ToString(DatePatterns.MonthDay)</th><td>@day.ExercisesLogged</td></tr>
-                        }
-                    </table>
-
-                    <div class="dm-engage">
-                        <div class="dm-ring">
-                            <svg viewBox="0 0 100 100" aria-hidden="true">
-                                <circle class="dm-ring-track" cx="50" cy="50" r="43" pathLength="100" />
-                                @if (exercisingPct > 0)
-                                {
-                                    <circle class="dm-ring-fill" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="@exercisingPct 100" />
-                                }
-                            </svg>
-                            <span class="dm-ring-value"><bdi>@exercisingPct%</bdi></span>
-                        </div>
-                        <div class="dm-engage-text">
-                            <p class="dm-engage-line">@L["{0} of {1} patients with a program exercised in the last 7 days", insights.PatientsExercising, insights.PatientsWithExercises]</p>
-                            @if (insights.AverageEffort is double effort)
-                            {
-                                <p class="dm-effort">@L["Average effort"] <b><bdi>@effort.ToString("0.0")/10</bdi></b></p>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </section>
-        }
-
-        <section class="dm-card dm-next" aria-labelledby="dm-next-title">
+        <section class="dm-card dm-today" aria-labelledby="dm-today-title">
             <header class="dm-card-head">
-                <h2 class="dm-card-title" id="dm-next-title">@L["Upcoming Appointments"]</h2>
+                <div>
+                    <h2 class="dm-card-title" id="dm-today-title">@L[scheduleIsToday ? "Today's Appointments" : "Upcoming Appointments"]</h2>
+                    @if (schedule.Count > 0 && !scheduleIsToday)
+                    {
+                        <p class="dm-card-sub">@L[ClinicTime.DayLabel(ClinicTime.ToLocal(schedule[0].AppointmentTime))]</p>
+                    }
+                </div>
                 <a asp-controller="Appointments" asp-action="Index" class="dm-link">@L["View all"]</a>
             </header>
-            @if (Model.UpcomingAppointments.Count == 0)
+            @if (schedule.Count == 0)
             {
                 <div class="dm-empty">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" /><path d="m9 16 2 2 4-4" /></svg>
@@ -193,22 +120,24 @@
             }
             else
             {
-                <ol class="dm-timeline">
-                    @foreach (var appt in Model.UpcomingAppointments)
+                <ol class="dm-hours">
+                    @foreach (var hour in schedule.GroupBy(a => ClinicTime.ToLocal(a.AppointmentTime)))
                     {
-                        var local = ClinicTime.ToLocal(appt.AppointmentTime);
-                        <li>
-                            <a class="dm-slot" asp-controller="Patients" asp-action="Detail" asp-route-id="@appt.PatientId">
-                                <span class="dm-slot-when">
-                                    <span class="dm-slot-time">@local.ToString("h:mm tt")</span>
-                                    <span class="dm-meta">@L[ClinicTime.DayLabel(local)]</span>
-                                </span>
-                                <span class="dm-slot-dot" aria-hidden="true"></span>
-                                <span class="dm-row-text">
-                                    <span class="dm-name"><bdi>@appt.PatientName</bdi></span>
-                                    <span class="dm-meta"><bdi>@appt.TherapistName</bdi></span>
-                                </span>
-                            </a>
+                        var isOver = hour.Key.Add(DashboardViewModel.SessionLength) <= nowLocal;
+                        var isNow = !isOver && hour.Key <= nowLocal;
+                        <li class="dm-hour @(isOver ? "dm-hour-over" : isNow ? "dm-hour-now" : "")" aria-current="@(isNow ? "time" : null)">
+                            <span class="dm-hour-time">@hour.Key.ToString("h:mm tt")</span>
+                            <ul class="dm-visits">
+                                @foreach (var appt in hour)
+                                {
+                                    <li>
+                                        <a class="dm-visit" asp-controller="Patients" asp-action="Detail" asp-route-id="@appt.PatientId">
+                                            <span class="dm-name"><bdi>@appt.PatientName</bdi></span>
+                                            <span class="dm-meta"><bdi>@appt.TherapistName</bdi></span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
                         </li>
                     }
                 </ol>

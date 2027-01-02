@@ -12,7 +12,6 @@
     --dm-on-hero: rgba(255, 255, 255, 0.84);
     --dm-line: rgba(255, 255, 255, 0.2);
     --dm-open: #B5D0F5;
-    --dm-bar: #7FAAE3;
     --dm-arrive: #CDEBDB;
     --dm-gap: var(--space-3);
 }
@@ -22,18 +21,9 @@
     to   { opacity: 1; transform: none; }
 }
 
-@keyframes dm-grow-y {
-    from { transform: scaleY(0); }
-    to   { transform: none; }
-}
-
 @keyframes dm-grow-x {
     from { transform: scaleX(0); }
     to   { transform: none; }
-}
-
-@keyframes dm-ring {
-    from { stroke-dasharray: 0 100; }
 }
 
 @keyframes dm-arm {
@@ -282,7 +272,8 @@
 /* ---- Rows shared by the lists ---------------------------------------------- */
 
 .dm-rows,
-.dm-timeline,
+.dm-hours,
+.dm-visits,
 .dm-days,
 .dm-events {
     list-style: none;
@@ -294,8 +285,7 @@
         border-top: 1px solid var(--divider-soft);
     }
 
-.dm-row,
-.dm-slot {
+.dm-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -306,8 +296,7 @@
     transition: background-color 150ms;
 }
 
-    .dm-row:hover,
-    .dm-slot:hover {
+    .dm-row:hover {
         background: var(--surface-sunken);
     }
 
@@ -370,272 +359,58 @@
         color: var(--secondary);
     }
 
-/* ---- Home exercise activity ------------------------------------------------ */
+/* ---- Today's appointments: a row per hour, a cell per patient ---------------- */
 
-.dm-activity-body {
-    flex: 1;
+.dm-hour {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-}
-
-.dm-chart-side {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    grid-template-columns: 72px minmax(0, 1fr);
     gap: var(--space-2);
+    padding-block: var(--space-1);
 }
 
-.dm-figure {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    margin: 0;
-}
+    .dm-hour + .dm-hour {
+        border-top: 1px solid var(--divider-soft);
+    }
 
-.dm-figure-value {
-    font-size: var(--font-size-3xl);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1;
-}
-
-.dm-figure-label {
-    color: var(--text-secondary);
-}
-
-.dm-delta {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-full);
-    background: var(--divider-soft);
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
+.dm-hour-time {
+    padding-top: var(--space-1);
     font-weight: 600;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-    .dm-delta svg {
-        width: 12px;
-        height: 12px;
-    }
-
-.dm-delta-up {
-    background: var(--success-soft);
-    color: var(--success-text);
+.dm-hour-now .dm-hour-time {
+    color: var(--primary-text);
 }
 
-.dm-bars {
+.dm-hour-over .dm-hour-time,
+.dm-hour-over .dm-name {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.dm-visits {
     display: grid;
-    grid-template-columns: repeat(14, minmax(0, 1fr));
-    min-height: 152px;
+    grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
+    gap: 0 var(--space-2);
+    min-width: 0;
 }
 
-.dm-bar-col {
-    position: relative;
+.dm-visit {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    min-width: 0;
-    border-radius: var(--radius-sm);
-}
-
-.dm-bar-track {
-    flex: 1;
-    display: flex;
-    align-items: flex-end;
     justify-content: center;
-    width: 100%;
-    /* Room for the value above the tallest bar */
-    padding-top: 20px;
-    border-bottom: 1px solid var(--divider);
-}
-
-.dm-bar {
-    position: relative;
-    width: 62%;
-    max-width: 24px;
-    min-height: 4px;
-    border-radius: 4px 4px 0 0;
-    background: var(--dm-bar);
-    transform-origin: bottom;
-    animation: dm-grow-y 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.dm-bar-today .dm-bar,
-.dm-bar-col:hover .dm-bar {
-    background: var(--primary);
-}
-
-.dm-bar-value {
-    position: absolute;
-    bottom: 100%;
-    inset-inline: -8px;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    text-align: center;
-}
-
-.dm-bar-day {
-    padding-top: var(--space-1);
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-}
-
-.dm-bar-today .dm-bar-day {
-    color: var(--primary-text);
-    font-weight: 700;
-}
-
-.dm-tip {
-    position: absolute;
-    bottom: 100%;
-    inset-inline-start: 50%;
-    z-index: 2;
+    min-height: 44px;
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--text-primary);
-    color: var(--surface);
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateX(-50%);
-    transition: opacity 120ms;
+    line-height: 20px;
+    transition: background-color 150ms;
 }
 
-[dir="rtl"] .dm-tip {
-    transform: translateX(50%);
-}
-
-/* First and last columns: keep the tooltip inside the card */
-.dm-bar-col:nth-child(-n + 3) .dm-tip {
-    inset-inline-start: 0;
-    transform: none;
-}
-
-.dm-bar-col:nth-last-of-type(-n + 3) .dm-tip {
-    inset-inline: auto 0;
-    transform: none;
-}
-
-.dm-bar-col:hover .dm-tip {
-    opacity: 1;
-}
-
-.dm-engage {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--divider-soft);
-}
-
-.dm-ring {
-    position: relative;
-    flex-shrink: 0;
-    width: 96px;
-    height: 96px;
-}
-
-    .dm-ring svg {
-        width: 100%;
-        height: 100%;
-        transform: rotate(-90deg);
+    .dm-visit:hover {
+        background: var(--surface-sunken);
     }
-
-    .dm-ring circle {
-        fill: none;
-        stroke-width: 10;
-    }
-
-.dm-ring-track {
-    stroke: var(--secondary-soft);
-}
-
-.dm-ring-fill {
-    stroke: var(--secondary);
-    stroke-linecap: round;
-    animation: dm-ring 700ms ease-out both;
-}
-
-.dm-ring-value {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: var(--font-size-xl);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-.dm-engage-line,
-.dm-effort {
-    margin: 0;
-}
-
-.dm-effort {
-    margin-top: var(--space-1);
-    color: var(--text-secondary);
-}
-
-    .dm-effort b {
-        color: var(--text-primary);
-    }
-
-/* ---- Upcoming appointments: a timeline ------------------------------------- */
-
-.dm-slot-when {
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    width: 80px;
-}
-
-/* The dot sits on a rule that runs through every row */
-.dm-slot-dot {
-    position: relative;
-    align-self: stretch;
-    flex-shrink: 0;
-    width: 12px;
-    margin-block: calc(var(--space-1) * -1);
-    background: linear-gradient(var(--divider), var(--divider)) center / 2px 100% no-repeat;
-}
-
-    .dm-slot-dot::after {
-        content: "";
-        position: absolute;
-        top: calc(50% - 5px);
-        inset-inline-start: 1px;
-        width: 10px;
-        height: 10px;
-        border: 2px solid var(--primary);
-        border-radius: 50%;
-        background: var(--surface);
-    }
-
-.dm-timeline > li:first-child .dm-slot-dot {
-    background-position: center bottom;
-    background-size: 2px 50%;
-}
-
-    .dm-timeline > li:first-child .dm-slot-dot::after {
-        background: var(--primary);
-        box-shadow: 0 0 0 4px var(--primary-soft);
-    }
-
-.dm-timeline > li:last-child .dm-slot-dot {
-    background-position: center top;
-    background-size: 2px 50%;
-}
-
-.dm-timeline > li:only-child .dm-slot-dot {
-    background: none;
-}
 
 /* ---- Next 7 days ----------------------------------------------------------- */
 
@@ -903,51 +678,12 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .dm-activity,
-    .dm-patients {
+    .dm-today {
         grid-column: 1 / -1;
     }
 
     .dm-feed {
         grid-row: span 2;
-    }
-
-    .dm-grid-plain .dm-patients {
-        grid-column: auto;
-    }
-
-    .dm-activity-body {
-        grid-template-columns: minmax(0, 1fr) 176px;
-        grid-template-areas:
-            "figure engage"
-            "chart  engage";
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: var(--space-2) var(--space-4);
-    }
-
-    .dm-chart-side {
-        grid-area: figure;
-    }
-
-    .dm-bars {
-        grid-area: chart;
-    }
-
-    .dm-engage {
-        grid-area: engage;
-        flex-direction: column;
-        justify-content: center;
-        gap: var(--space-2);
-        padding: 0;
-        padding-inline-start: var(--space-4);
-        border-top: none;
-        border-inline-start: 1px solid var(--divider-soft);
-        text-align: center;
-    }
-
-    .dm-ring {
-        width: 112px;
-        height: 112px;
     }
 }
 
@@ -974,7 +710,7 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .dm-activity {
+    .dm-today {
         grid-column: 1 / span 2;
     }
 
@@ -983,7 +719,17 @@
         grid-row: 1 / span 2;
     }
 
+    .dm-grid-full-day .dm-feed {
+        grid-row: 1;
+    }
+
     .dm-patients {
-        grid-column: auto;
+        grid-column: span 2;
+    }
+
+    /* No card beside it */
+    .dm-grid-plain .dm-patients,
+    .dm-grid-full-day .dm-patients {
+        grid-column: 1 / -1;
     }
 }
