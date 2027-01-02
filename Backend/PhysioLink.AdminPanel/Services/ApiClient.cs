@@ -1,4 +1,6 @@
 
+using PhysioLink.AdminPanel.Helpers;
+
 namespace PhysioLink.AdminPanel.Services;
 
 public class ApiClient
@@ -691,6 +693,15 @@ public class ApiClient
         // or a rejected/cancelled/expired one doesn't show as if it were happening.
         return ExecuteWithRefreshAsync<PagedResult<AppointmentSummaryResponse>>(
                    c => c.GetAsync($"api/v1/admin/appointments?page=1&pageSize={count}&from={from}&status=Confirmed"));
+    }
+
+    // The dashboard's schedule: confirmed appointments from the start of the clinic's day,
+    // soonest first. One page is more than a clinic books in a day.
+    public Task<PagedResult<AppointmentSummaryResponse>?> GetConfirmedAppointmentsFromTodayAsync()
+    {
+        var from = Uri.EscapeDataString(ClinicTime.ToUtc(ClinicTime.Today).ToString("yyyy-MM-ddTHH:mm:ss"));
+        return ExecuteWithRefreshAsync<PagedResult<AppointmentSummaryResponse>>(
+                   c => c.GetAsync($"api/v1/admin/appointments?page=1&pageSize=100&from={from}&status=Confirmed"));
     }
 
     public Task<PagedResult<PatientResponse>?> GetRecentPatientsAsync(int count)

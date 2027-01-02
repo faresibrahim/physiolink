@@ -32,7 +32,9 @@ namespace PhysioLink.AdminPanel.Controllers
 
             // Asked for together, so the page waits for the slowest answer and not for their sum.
             var dashboardTask    = _apiClient.GetDashboardStatsAsync();
-            var appointmentsTask = _apiClient.GetUpcomingAppointmentsAsync(5);
+            var appointmentsTask = classic
+                ? _apiClient.GetUpcomingAppointmentsAsync(5)
+                : _apiClient.GetConfirmedAppointmentsFromTodayAsync();
             var patientsTask     = _apiClient.GetRecentPatientsAsync(5);
             var insightsTask     = classic ? null : _apiClient.GetDashboardInsightsAsync();
             var requestsTask     = classic ? null : _requests.GetAsync();
@@ -55,6 +57,10 @@ namespace PhysioLink.AdminPanel.Controllers
 
             if (insightsTask == null || requestsTask == null)
                 return View(viewModel);
+
+            var now = DateTime.UtcNow;
+            viewModel.Schedule             = DashboardViewModel.ScheduleOf(viewModel.UpcomingAppointments, now);
+            viewModel.UpcomingAppointments = viewModel.UpcomingAppointments.Where(a => a.AppointmentTime >= now).ToList();
 
             viewModel.Insights        = await insightsTask;
             viewModel.PendingRequests = await requestsTask ?? [];

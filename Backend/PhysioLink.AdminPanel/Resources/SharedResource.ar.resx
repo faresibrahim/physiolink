@@ -1312,18 +1312,6 @@
   <data name="open slots, next 7 days" xml:space="preserve">
     <value>مواعيد متاحة خلال 7 أيام</value>
   </data>
-  <data name="Home exercise activity" xml:space="preserve">
-    <value>نشاط التمارين المنزلية</value>
-  </data>
-  <data name="Exercises patients logged in the app, last 14 days" xml:space="preserve">
-    <value>التمارين التي سجّلها المرضى في التطبيق خلال آخر 14 يومًا</value>
-  </data>
-  <data name="vs previous 7 days" xml:space="preserve">
-    <value>مقارنة بالأيام السبعة السابقة</value>
-  </data>
-  <data name="{0} of {1} patients with a program exercised in the last 7 days" xml:space="preserve">
-    <value>{0} من أصل {1} من المرضى ذوي البرامج تمرّنوا خلال آخر 7 أيام</value>
-  </data>
   <data name="Next 7 days" xml:space="preserve">
     <value>الأيام السبعة القادمة</value>
   </data>
