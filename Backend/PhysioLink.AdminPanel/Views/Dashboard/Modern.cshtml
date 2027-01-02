@@ -20,8 +20,6 @@
     var schedule = Model.Schedule;
     var scheduleIsToday = schedule.Count > 0 && ClinicTime.ToLocal(schedule[0].AppointmentTime).Date == nowLocal.Date;
 
-    var loggedLast7 = insights?.Activity.TakeLast(7).Sum(d => d.ExercisesLogged) ?? 0;
-
     var week = insights?.Week ?? new List<DashboardWeekDay>();
     var weekMax = week.Count > 0 ? Math.Max(1, week.Max(d => d.Booked + d.Open)) : 1;
     var openThisWeek = week.Sum(d => d.Open);
@@ -75,12 +73,13 @@
                     }
                 </span>
             </a>
-            <a class="dm-kpi" asp-controller="Exercises" asp-action="Index">
-                <span class="dm-kpi-label">@L["Active Assignments"]</span>
-                <span class="dm-kpi-value">@Model.ActiveAssignment</span>
+            <a class="dm-kpi" asp-controller="Appointments" asp-action="Index">
+                <span class="dm-kpi-label">@L["Open Slots Today"]</span>
+                @* Times still to come. A dash, not a zero, when the API could not say *@
+                <span class="dm-kpi-value">@(week.Count > 0 ? week[0].Open.ToString() : "–")</span>
                 @if (insights != null)
                 {
-                    <span class="dm-kpi-note"><b>@loggedLast7</b> @L["logged in the last 7 days"]</span>
+                    <span class="dm-kpi-note"><b>@openThisWeek</b> @L["in the next 7 days"]</span>
                 }
             </a>
             <a class="dm-kpi" asp-controller="Therapists" asp-action="Index">
@@ -88,7 +87,7 @@
                 <span class="dm-kpi-value">@Model.TherapistCount</span>
                 @if (insights != null)
                 {
-                    <span class="dm-kpi-note"><b>@openThisWeek</b> @L["open slots, next 7 days"]</span>
+                    <span class="dm-kpi-note"><b>@bookedThisWeek</b> @L["booked in the next 7 days"]</span>
                 }
             </a>
         </div>
