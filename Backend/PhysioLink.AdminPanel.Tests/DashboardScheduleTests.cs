@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using PhysioLink.AdminPanel.Services;
 using PhysioLink.AdminPanel.ViewModels;
 
@@ -83,4 +84,33 @@ public class DashboardScheduleTests
 
         Assert.Contains("No upcoming appointments.", html);
     }
+
+    [Fact]
+    public async Task The_open_slots_left_today_are_counted_at_the_top()
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+        panel.Api.Bodies["GET /api/v1/admin/dashboard/insights"] = new
+        {
+            week = new[] { new { day = "2027-01-05", booked = 11, open = 6 }, new { day = "2027-01-06", booked = 20, open = 30 } }
+        };
+
+        var html = await panel.Browser.GetStringAsync("/Dashboard");
+
+        Assert.Equal("6", OpenSlotsToday(html));
+        Assert.Contains("<b>36</b> in the next 7 days", html);
+        Assert.Contains("<b>31</b> booked in the next 7 days", html);
+        Assert.DoesNotContain("Active Assignments", html);
+    }
+
+    [Fact]
+    public async Task Open_slots_that_cannot_be_loaded_are_not_shown_as_none()
+    {
+        using var panel = await Panel.UnlockedAsync("Owner");
+        panel.Api.Status["GET /api/v1/admin/dashboard/insights"] = HttpStatusCode.InternalServerError;
+
+        Assert.Equal("–", OpenSlotsToday(await panel.Browser.GetStringAsync("/Dashboard")));
+    }
+
+    private static string OpenSlotsToday(string html) =>
+        WebUtility.HtmlDecode(Regex.Match(html, "Open Slots Today</span>\\s*<span class=\"dm-kpi-value\">([^<]*)<").Groups[1].Value);
 }

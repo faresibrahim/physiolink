@@ -1306,11 +1306,14 @@
   <data name="Next:" xml:space="preserve">
     <value>التالي:</value>
   </data>
-  <data name="logged in the last 7 days" xml:space="preserve">
-    <value>تمرينًا مسجّلًا خلال آخر 7 أيام</value>
+  <data name="Open Slots Today" xml:space="preserve">
+    <value>مواعيد متاحة اليوم</value>
   </data>
-  <data name="open slots, next 7 days" xml:space="preserve">
-    <value>مواعيد متاحة خلال 7 أيام</value>
+  <data name="in the next 7 days" xml:space="preserve">
+    <value>خلال 7 أيام</value>
+  </data>
+  <data name="booked in the next 7 days" xml:space="preserve">
+    <value>مواعيد محجوزة خلال 7 أيام</value>
   </data>
   <data name="Next 7 days" xml:space="preserve">
     <value>الأيام السبعة القادمة</value>
