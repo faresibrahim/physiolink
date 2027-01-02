@@ -206,6 +206,8 @@ public class PageAccessTests
         var picker = await (await panel.GetAsync("/profiles")).Content.ReadAsStringAsync();
         Assert.Contains("Tala Therapist", picker);
         Assert.DoesNotContain("Olfat Owner", picker);
+        // The PIN is asked for in a dialog over the tiles, closed until one is chosen.
+        Assert.Contains("<div class=\"modal-overlay\" id=\"pinModal\" role=\"dialog\"", picker);
 
         var management = await (await panel.GetAsync("/profiles/management")).Content.ReadAsStringAsync();
         Assert.Contains("Olfat Owner", management);

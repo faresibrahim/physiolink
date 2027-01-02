@@ -8604,30 +8604,13 @@ button.dt-page {
 }
 
 /* ---- PIN entry ----
-   A step of its own in the picker, the page that replaces a temporary PIN, and a dialog in
-   Settings. Everything lines up with the edges of one 320px column. */
-.pp-step {
-    display: flex;
-    flex-direction: column;
-}
-
-    .pp-step[hidden],
-    .pin-step[hidden] {
-        display: none;
-    }
-
+   A dialog in the picker and in Settings, and the page that replaces a temporary PIN.
+   Everything lines up with the edges of one 320px column. */
 .pin-step {
     width: 100%;
     max-width: 320px;
     margin: 0 auto;
 }
-
-    /* Focused only so the keyboard works; the next empty box shows where typing goes. */
-    .pin-step:focus,
-    .pin-step:focus-visible {
-        outline: none;
-        box-shadow: none;
-    }
 
 /* Outdented, so its arrow sits on the column's edge */
 .pin-back {
@@ -8656,7 +8639,7 @@ button.dt-page {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: var(--space-4);
+    min-width: 0;
 }
 
 .pin-avatar {
@@ -8697,8 +8680,11 @@ button.dt-page {
     max-width: 368px;
 }
 
-    .pin-modal:focus {
+    /* Focused only so the keyboard works; the next empty box shows where typing goes. */
+    .pin-modal:focus,
+    .pin-modal:focus-visible {
         outline: none;
+        box-shadow: var(--shadow-modal);
     }
 
 /* Settings > My profile: the crop dialog. The photo moves behind a fixed frame the shape of
@@ -8779,6 +8765,10 @@ button.dt-page {
 
 .pin-body {
     padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+#pinModal .pin-body {
+    padding-top: var(--space-4);
 }
 
 .pin-cells {
@@ -9028,44 +9018,43 @@ button.dt-page {
         height: 44px;
     }
 
-    .pin-back,
-    .pin-who {
+    .pin-back {
         margin-bottom: var(--space-2);
+    }
+
+    #pinModal .pin-body {
+        padding-top: var(--space-3);
     }
 }
 
 /* A phone on its side: the keys go beside the boxes, so nothing needs scrolling. */
 @media (max-height: 480px) and (min-width: 600px) {
-    .pp-main:has(> .pin-step:not([hidden])) {
-        padding-block: 0 var(--space-2);
-    }
-
-    .pp-main > #pinStep:not([hidden]) {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        column-gap: var(--space-5);
+    #pinModal .pin-modal {
         max-width: 640px;
     }
 
-        .pp-main > #pinStep > * {
+    #pinModal .pin-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: var(--space-4);
+        align-content: start;
+    }
+
+        #pinModal .pin-body > * {
             grid-column: 1;
         }
 
-        .pp-main > #pinStep > .pin-back {
-            justify-self: start;
-        }
-
-        .pp-main > #pinStep > .pin-keys {
+        #pinModal .pin-keys {
             grid-column: 2;
-            grid-row: 1 / span 7;
-            align-self: center;
+            grid-row: 1 / span 5;
+            align-self: start;
         }
 
-        .pp-main > #pinStep > .pin-message {
+        #pinModal .pin-message {
             margin-bottom: 0;
         }
 
-        .pp-main > #pinStep > .pp-keep {
+        #pinModal .pp-keep {
             margin-top: 0;
         }
 }
