@@ -8,30 +8,35 @@
 @* Settings → Language: the panel language for this browser. Posts to
    LanguageController.Set. This is the only switch once signed in (the login
    page and the first-visit chooser have their own). *@
-<div class="st-page">
+<div class="st-page st-layout">
     <partial name="_SettingsTabs" model="@("Language")" />
 
-    <section class="st-card" aria-labelledby="languageTitle">
-        <h2 class="st-card-header" id="languageTitle">@L["Language"]</h2>
-        <div class="st-card-body">
-            <form asp-action="Set" asp-controller="Language" method="post">
-                <input type="hidden" name="returnUrl" value="@Url.Action("Language", "Settings")" />
+    <div class="st-content">
+        <header class="st-head">
+            <h1 class="page-title">@L["Language"]</h1>
+            <p class="page-sub">@L["Saved on this browser. Reports print in the language the panel is in."]</p>
+        </header>
 
-                <div class="st-grid">
-                    <div class="st-field">
-                        <label class="st-label" for="culture">@L["Admin panel language"]</label>
-                        <select id="culture" name="culture" class="st-select">
-                            <option value="@PanelLanguages.English" lang="en" selected="@(current == PanelLanguages.English)">English</option>
-                            <option value="@PanelLanguages.Arabic" lang="ar" selected="@(current == PanelLanguages.Arabic)">العربية</option>
-                        </select>
-                        <span class="st-hint">@L["Saved on this browser. Reports print in the language the panel is in."]</span>
+        <section class="st-card">
+            <div class="st-card-body">
+                <form asp-action="Set" asp-controller="Language" method="post">
+                    <input type="hidden" name="returnUrl" value="@Url.Action("Language", "Settings")" />
+
+                    <div class="st-grid">
+                        <div class="st-field">
+                            <label class="st-label" for="culture">@L["Admin panel language"]</label>
+                            <select id="culture" name="culture" class="st-select">
+                                <option value="@PanelLanguages.English" lang="en" selected="@(current == PanelLanguages.English)">English</option>
+                                <option value="@PanelLanguages.Arabic" lang="ar" selected="@(current == PanelLanguages.Arabic)">العربية</option>
+                            </select>
+                        </div>
                     </div>
-                </div>
 
-                <div class="st-actions">
-                    <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
-                </div>
-            </form>
-        </div>
-    </section>
+                    <div class="st-actions">
+                        <button type="submit" class="btn btn-primary">@L["Save Changes"]</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
 </div>

@@ -4,19 +4,24 @@
 }
 
 @* Settings → My PIN: a therapist's own. *@
-<div class="st-page">
+<div class="st-page st-layout">
     <partial name="_SettingsTabs" model="@("Pin")" />
 
-    <section class="st-card" aria-labelledby="pinTitle">
-        <h2 class="st-card-header" id="pinTitle">@L["My PIN"]</h2>
-        <div class="st-card-body">
-            <p class="cs-text">@L["The 6 digits that open your profile. Don't share them, not even with your manager."]</p>
-            <p class="cs-text">@L["After a change, your other devices will ask for the new PIN."]</p>
-            <div class="st-actions">
-                <button type="button" class="btn btn-primary" id="changePinOpen">@L["Change my PIN"]</button>
+    <div class="st-content">
+        <header class="st-head">
+            <h1 class="page-title">@L["My PIN"]</h1>
+            <p class="page-sub">@L["The 6 digits that open your profile. Don't share them, not even with your manager."]</p>
+        </header>
+
+        <section class="st-card">
+            <div class="st-card-body">
+                <p class="cs-text">@L["After a change, your other devices will ask for the new PIN."]</p>
+                <div class="st-actions">
+                    <button type="button" class="btn btn-primary" id="changePinOpen">@L["Change my PIN"]</button>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 </div>
 
 <div class="modal-overlay" id="changePinModal" role="dialog" aria-modal="true" aria-labelledby="changePinTitle">

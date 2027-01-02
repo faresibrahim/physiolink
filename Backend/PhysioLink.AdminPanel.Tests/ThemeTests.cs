@@ -10,6 +10,8 @@ public class ThemeTests
 
     private static bool IsDark(string html) => Regex.IsMatch(html, "<html[^>]* data-theme=\"dark\"");
     private static bool FollowsDevice(string html) => html.Contains("prefers-color-scheme: dark");
+    private static string Chosen(string html) =>
+        Assert.Single(Regex.Matches(html, "name=\"theme\" value=\"(\\w+)\" checked")).Groups[1].Value;
 
     [Theory]
     [InlineData("Owner")]
@@ -22,7 +24,7 @@ public class ThemeTests
 
         Assert.False(IsDark(html));
         Assert.False(FollowsDevice(html));
-        Assert.Matches("<option value=\"light\" selected", html);
+        Assert.Equal("light", Chosen(html));
     }
 
     [Theory]
@@ -41,6 +43,7 @@ public class ThemeTests
         var html = await panel.Browser.GetStringAsync("/Patients");
         Assert.Equal(dark, IsDark(html));
         Assert.Equal(followsDevice, FollowsDevice(html));
+        Assert.Equal(theme is "dark" or "device" ? theme : "light", Chosen(await panel.Browser.GetStringAsync(Page)));
     }
 
     [Fact]
